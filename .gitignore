@@ -1,0 +1,14 @@
+.env
+.circuit/
+__pycache__/
+.pytest_cache/
+# Never commit real trades, audio or keys
+*.csv
+!sample_trades.csv
+*.wav
+*.m4a
+*.mp3
+*.ogg
+
+# Not public yet: move files out of here when you are ready to show them
+private/
