@@ -88,6 +88,7 @@ class Visit(app.Practice):
         self.today, self.turns = date.fromisoformat(d["today"]), d["turns"]
         self.broker = MemoryBroker(d["orders"], d["flags"])
         self.day = Day(self.today, MemoryLog(d["rows"]), self.broker)
+        self.day.open_result = self._open
         self.base, self.zero = datetime.fromisoformat(d["base"]), d["zero"]
         self.lang, self.voice = d.get("lang", "hi"), d.get("voice", "shubh")
         self.prices, self.said, self.answers = d["prices"], d["said"], d["answers"]
@@ -99,6 +100,7 @@ class Visit(app.Practice):
         self.turns = getattr(self, "turns", 0)                    # a new practice day does not reset the credits used
         self.today, self.broker = date.today(), MemoryBroker()
         self.day = Day(self.today, MemoryLog(), self.broker)
+        self.day.open_result = self._open
         self.base, self.zero = datetime.combine(self.today, time(9, 0)), clock.time()
         self.pending, self.said, self.answers = None, [], 0
         self.prices, self.candles, self.fresh = {"NIFTY CE": 120.0, "NIFTY PE": 110.0}, {}, True

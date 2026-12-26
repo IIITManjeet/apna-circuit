@@ -61,7 +61,7 @@ A person can pick one of twelve pictures (Bablu is the default) and one of four 
 ## How a day goes
 
 1. **Vaada.** "Agar do loss hue, toh main band karunga, kyunki recover karne mein aur doobta hoon."
-2. **Watch.** Losing trades, booked loss, number of trades and stop time are counted by plain code.
+2. **Watch.** Losing trades, booked and open loss, number of trades and stop time are counted by plain code.
 3. **Call.** At the limit a bell rings, your recording plays, and you are asked: "Ab kya badal gaya?"
 4. **Close.** You close any open position yourself. The app never sells for you.
 5. **Band.** Locked till tomorrow, even if you ignore the call. There is no unlock.
@@ -127,7 +127,8 @@ After changing the page, run `python build_public.py`.
 
 - It uses a **practice market with pretend money**. No real broker is connected.
 - It is for traders who only buy options. Multi-leg strategies are not covered.
-- The rupee limit counts booked losses, not open ones, and results are before charges.
+- Results are before charges, so a trade that ends level is not counted as a loss. The rupee limit counts open losses too.
+- The practice day lives in your browser. Clearing it, or "start again", gives a new day. A real broker's lock would not work like that.
 - The lock comes once open positions are closed. A second broker account is outside its reach.
 - We have not yet shown that it changes behaviour. That needs testing with real traders.
 

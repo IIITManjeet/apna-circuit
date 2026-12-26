@@ -36,7 +36,8 @@ def last_loss(orders: str) -> str:
 @pytest.mark.skipif(not NODE, reason="needs node")
 def test_the_pause_asks_about_the_trade_that_lost():
     # newest first, as the server sends them: two buys averaged at 110, sold at 100, then a winning trade
-    orders = """[{side:'sell',symbol:'PE',qty:65,price:90},{side:'buy',symbol:'PE',qty:65,price:80},
-      {side:'sell',symbol:'CE',qty:130,price:100},{side:'buy',symbol:'CE',qty:65,price:100},{side:'buy',symbol:'CE',qty:65,price:120}]"""
+    orders = """[{side:'sell',symbol:'PE',qty:'65',price:90},{side:'buy',symbol:'PE',qty:'65',price:80},
+      {side:'sell',symbol:'CE',qty:'130',price:100},{side:'buy',symbol:'CE',qty:'65',price:100},{side:'buy',symbol:'CE',qty:'65',price:120}]"""
     assert last_loss(orders) == '{"symbol":"CE","qty":130,"avg":110,"price":100,"d":10}'
     assert last_loss("[{side:'buy',symbol:'CE',qty:65,price:100}]") == "null"
+    assert last_loss("[{side:'sell',symbol:'CE',qty:'65',price:7.88},{side:'buy',symbol:'CE',qty:'65',price:7.88}]") == "null"      # breakeven, whatever floats do

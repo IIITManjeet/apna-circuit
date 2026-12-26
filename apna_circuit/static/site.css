@@ -79,3 +79,4 @@ mark{background:#f6c9c2;color:inherit;border-radius:4px;padding:1px 3px;box-deco
 .brand{white-space:nowrap}@media(max-width:350px){.brand{font-size:22px}#tongue{padding:8px 9px;font-size:15px}}
 /* Room for what the scripts draw, so nothing jumps while the page loads. */
 #ticket:empty{min-height:720px}#wall:empty{min-height:1850px}#hundred:empty{min-height:132px}#feed:empty{min-height:153px}#steps:empty{min-height:34px}#lesson:empty{min-height:1240px}@media(min-width:800px){#ticket:empty{min-height:651px}#hundred:empty{min-height:188px}#lesson:empty{min-height:866px}}
+.more{border-left:6px solid var(--gold);background:var(--tint);padding:14px 18px;border-radius:0 12px 12px 0}
