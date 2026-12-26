@@ -74,23 +74,29 @@ page("home", "Apna Circuit. Trade only if you understand the trade", "See what a
 <div class="in"><div><h1 data-h="Samajh aaye, tabhi trade.">Trade only if you understand the trade.</h1><div class="acts"><a class="go" href="/app" data-h="Practice kijiye">Practise free</a><a class="quiet" href="/learn" data-h="Seekhiye">Learn</a></div></div>
 <div class="read"><div><small id="when"></small><output id="money"></output></div><label class="src"><span data-h="Din beetne dijiye">Let the days pass</span><input type="range" id="days" min="0" max="7" step="0.05" value="7" style="direction:rtl"></label></div></div></section>
 
-<section class="band"><div class="in split"><div class="hundred" id="hundred" role="img" aria-label="100 circles: 88 filled for a loss, 12 open"></div>
+<section class="tale" aria-label="Bablu's day">
+<figure class="sun2"><img src="/static/morning.webp" width="1200" height="960" loading="lazy" alt="Bablu in the morning with a clay cup of chai, the sun behind him"><figcaption><b data-h="Subah, Bablu ka dimaag shaant hai.">In the morning, Bablu is calm.</b><span data-h="“Do loss, phir main rukunga.”">“Two losses, and I stop.”</span></figcaption></figure>
+<figure class="dusk"><img src="/static/tempt.webp" width="1200" height="960" loading="lazy" alt="Lalach, a purple horned figure, holds Bablu's shoulders as prices fall"><figcaption><b data-h="Gyarah baje, Lalach aata hai.">By eleven, Lalach arrives.</b><span data-h="“Bas ek aur.”">Greed whispers, “Just one more.”</span></figcaption></figure>
+<figure class="rani"><img src="/static/call.webp" width="1200" height="960" loading="lazy" alt="Two Bablus on the phone, one calm and one worried"><figcaption><b data-h="Tab phone bajta hai.">Then the phone rings.</b><span data-h="Subah wala Bablu bol raha hai.">It is Bablu, from this morning.</span></figcaption></figure>
+<figure class="deep"><img src="/static/night.webp" width="1200" height="960" loading="lazy" alt="Bablu rests with his chai, and Lalach is in a cage"><figcaption><b data-h="Aaj ke liye band.">Closed for today.</b><span data-h="Lalach pinjre mein, chai haath mein.">Lalach is locked up. The chai is still hot.</span></figcaption></figure></section>
+
+<section class="band"><div class="in split"><img class="pic big-pic" src="/static/pearls.webp" width="1080" height="1080" loading="lazy" alt="100 beads in a tray: 88 pink for a loss, 12 pale for a gain">
 <div><h2 data-h="100 mein se 88 ka loss.">88 of 100 lost money.</h2><p class="lead" data-h="Equity futures aur options mein individual traders, FY26, charges ke baad.">Individual traders in equity futures and options, FY26, after costs.</p><p class="src" style="margin-top:18px"><a href="https://www.sebi.gov.in/sebi_data/attachdocs/aug-2026/1787233506209.pdf" target="_blank" rel="noopener" data-h="SEBI study, August 2026: 87.7%">SEBI study, August 2026: 87.7%</a></p></div></div></section>
 
-<section class="band mist"><div class="in split flip"><div><canvas class="voice" id="voice" aria-hidden="true"></canvas></div>
+<section class="band" style="background:#f7cfda"><div class="in split flip"><div><img class="pic big-pic" id="voice" src="/static/voice.webp" width="1080" height="1080" loading="lazy" alt="A real voice recording as a ring of bars around a nearly closed circuit"></div>
 <div><h2 data-h="Limit par, aapki apni awaaz call karti hai.">At your limit, your own voice calls you.</h2><p class="lead" data-h="Subah vaada boliye. Limit lagte hi wahi awaaz bajti hai, phir din band.">Say your promise in the morning. When you hit your limit, you hear it back, and the day locks.</p><div class="acts"><button class="go" id="hear" type="button" data-h="Ek vaada suniye">Hear a promise</button><a class="quiet" href="/app" data-h="Apna boliye">Say yours</a></div><p class="src" style="margin-top:20px" data-h="Yeh namoona AI awaaz hai, Sarvam Bulbul se.">This sample is an AI voice, made with Sarvam Bulbul.</p></div></div></section>
 
-<section class="band"><div class="in split flip"><div><svg class="map" id="map" viewBox="-60 -40 720 520" role="img" aria-label="23 sample notes. Notes about the same mistake sit together."></svg></div>
+<section class="band sun"><div class="in split flip"><div><svg class="map" id="map" viewBox="-60 -40 720 520" role="img" aria-label="23 sample notes. Notes about the same mistake sit together."></svg></div>
 <div><h2 data-h="Ek hi galti, alag shabd.">Same mistake, different words.</h2><p class="lead" data-h="Har bindu ek namoona note hai, 7 bhashaon mein. Ek jaisi galtiyan paas aati hain. Kisi par tap kijiye.">Each dot is a sample note, in one of 7 languages. The same mistakes gather together. Tap one.</p><div id="quote" aria-live="polite"></div><div class="acts"><a class="go" href="/notes" data-h="Apni note likhiye">Write yours</a></div></div></div></section>
 
 <section class="band"><div class="in"><h2 data-h="Dekh kar samjhiye.">Learn it by looking.</h2><ul class="wall" id="wall"></ul></div></section>
 
-<section class="band mist" id="exist"><div class="in"><h2 data-h="Kya aapko pata tha ki yeh hai?">Did you know these exist?</h2><div class="exist">{"".join(item(*x) for x in EXIST)}</div></div></section>
+<section class="band" id="exist" style="background:#cbe4e8"><div class="in"><h2 data-h="Kya aapko pata tha ki yeh hai?">Did you know these exist?</h2><div class="exist">{"".join(item(*x) for x in EXIST)}</div></div></section>
 
 <section class="band" id="news"><div class="in"><h2 data-h="SEBI aur RBI se.">From SEBI and RBI.</h2><ul class="news" id="feed"><li class="src" data-h="Headlines aa rahi hain">Getting headlines</li></ul></div></section>
-</main>''', ("surface", "library", "figures", "ring", "map", "home"))
+</main>''', ("surface", "library", "figures", "map", "home"))
 page("learn", "Learn options by looking | Apna Circuit", "13 short lessons with pictures you can move: options, risk, charges and scams, for Indian traders. No tips.", "/learn",
-     '<main class="in learn"><nav class="steps" id="steps" aria-label="Lessons"></nav><article class="lesson" id="lesson"></article></main>', ("surface", "library", "figures", "learn"))
+     '<main class="in learn"><nav class="steps" id="steps" aria-label="Lessons"></nav><div class="cover" id="cover"></div><article class="lesson" id="lesson"></article></main>', ("surface", "library", "figures", "learn"))
 page("notes", "Mistakes, remembered | Apna Circuit", "Say what went wrong in any Indian language and see when it happened before.", "/notes", '''<main>
 <section class="note" id="new"><div class="in"><h1 data-h="Aaj kya galat hua?">What went wrong today?</h1>
 <form class="write" id="form"><textarea id="text" maxlength="500" aria-label="What went wrong" data-ph="2 loss ke baad gussa aa gaya, double lot le liya"></textarea>

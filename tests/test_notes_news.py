@@ -73,3 +73,10 @@ def test_pages_and_lessons_fit_together():
     used = set(re.findall(r"/learn#(\w+)", "".join(p.read_text() for p in HERE.glob("*.html")))) | set(re.findall(r"\}, '(\w+)'\]", lib))
     assert used <= set(ids)
     assert app.LOT == 65 and "65 units" in lib and f"65 @" in (HERE / "page.html").read_text()
+
+
+def test_every_picture_the_pages_ask_for_exists():
+    text = "".join(p.read_text() for p in [*HERE.glob("*.html"), *(HERE / "static").glob("*.js")])
+    asked = set(re.findall(r"/static/([\w-]+\.\w+)", text)) | {f"{i}.webp" for i in re.findall(r"\{ id: '(\w+)'", (HERE / "static/library.js").read_text())}
+    asked |= {f"{n}.webp" for n in ("calm", "peek", "onphone", "rest")}
+    assert not [a for a in asked if not (HERE / "static" / a).is_file()]

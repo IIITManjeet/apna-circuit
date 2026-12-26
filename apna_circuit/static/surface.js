@@ -45,7 +45,7 @@ function surface(canvas, changed) {
   const sub = (a, b) => a.map((x, i) => x - b[i]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = a => { const l = Math.hypot(...a); return a.map(x => x / l); };
   const me = { price: 25060, days: 7, turn: 0, shift: [0, 0], zoom: 1, dirty: true, matrix: null };
   function matrix(w, h) {
-    const a = -.52 + me.turn, wide = w / h, r = (wide < 1 ? 4.5 / Math.max(.55, wide) : 6.2) / me.zoom, eye = [Math.sin(a) * r * .86, r * .56, Math.cos(a) * r * .86], to = [0, .12, 0], f = unit(sub(eye, to)), s = unit(cross([0, 1, 0], f)), v = cross(f, s);
+    const a = -.52 + me.turn, wide = w / h, r = 6.2 * Math.max(1, 1.32 / wide) / me.zoom, eye = [Math.sin(a) * r * .86, r * .56, Math.cos(a) * r * .86], to = [0, .12, 0], f = unit(sub(eye, to)), s = unit(cross([0, 1, 0], f)), v = cross(f, s);
     const k = 1 / Math.tan(.31), n = .5, fr = 30, view = [s[0], v[0], f[0], 0, s[1], v[1], f[1], 0, s[2], v[2], f[2], 0, -dot(s, eye), -dot(v, eye), -dot(f, eye), 1], p = [k / wide, 0, 0, 0, 0, k, 0, 0, -me.shift[0], -me.shift[1], -(fr + n) / (fr - n), -1, 0, 0, -2 * fr * n / (fr - n), 0], m = [];
     for (let c = 0; c < 4; c++) for (let q = 0; q < 4; q++) m.push(p[q] * view[c * 4] + p[4 + q] * view[c * 4 + 1] + p[8 + q] * view[c * 4 + 2] + p[12 + q] * view[c * 4 + 3]);
     me.eye = eye; return m;

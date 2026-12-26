@@ -35,6 +35,7 @@
     'Samajh aaye, tabhi trade.': 'Trade only if you understand the trade.', 'Samajh gaya, BUY': 'I understand, BUY', 'Abhi nahi': 'Not now', 'Jab NIFTY upar jaaye': 'When NIFTY goes up', 'Jab NIFTY neeche jaaye': 'When NIFTY goes down',
     'CE yaani call. Yeh NIFTY ke upar jaane par badhta hai.': 'CE means call. It gains when NIFTY goes up.', 'PE yaani put. Yeh NIFTY ke neeche jaane par badhta hai.': 'PE means put. It gains when NIFTY goes down.', 'Yeh lesson padhiye': 'Read this lesson',
     'Sabse zyada kitna doob sakta hai?': 'What is the most you can lose?', 'Kuch nahi, rukne se wapas aa jayega': 'Nothing, it comes back if I wait', 'Expiry tak option zero ho sakta hai. Rukna koi guarantee nahi.': 'An option can go to zero by expiry. Waiting is no guarantee.',
+    'Seekhiye': 'Learn', 'Practice': 'Practise', 'Galtiyan': 'Mistakes',
     'recover mein aur doobta hoon': 'I lose more when I chase', 'Aapka avg': 'Your avg',
   };
   const PARTS = [[/^Vaada baaki (.*)$/, 'Promise due $1'], [/^Sirf exit (.*)$/, 'Exit only $1'], [/^Data ruka hai (.*)$/, 'No data $1'], [/^Lock lag raha (.*)$/, 'Locking $1'], [/^Band (\d.*)$/, 'Closed $1'], [/^Market band (.*)$/, 'Market closed $1'],

@@ -68,3 +68,4 @@ const KINDS = {
   time: [{ e: 'Time and expiry', h: 'Time aur expiry' }, 'expiry'], not_understood: [{ e: 'Did not understand the trade', h: 'Trade samajh nahi aaya' }, 'option'], broke_rule: [{ e: 'Broke my own rule', h: 'Apna rule toda' }, 'mind'], other: [{ e: 'Something else', h: 'Kuch aur' }, null],
 };
 const done = () => keep.get('lessons', []);
+const picture = id => { const i = el('img'); i.src = `/static/${id}.webp`; i.width = 1000; i.height = 750; i.loading = 'lazy'; i.decoding = 'async'; i.alt = ''; return i; };
