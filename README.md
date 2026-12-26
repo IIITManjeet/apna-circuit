@@ -24,9 +24,15 @@ Built for the Sarvam Year-End Hackathon.
 
 ## Check before you pay
 
-Paste or say a message at `/check`. Fixed rules look for eleven signs of investment fraud, taken from SEBI's warnings. Sarvam-105B can add signs, but only from that list, and only by pointing at words that are really in the message, so a message cannot argue its way out. Every explanation is written by us. The page never says that a message is safe.
+Paste or say a message at `/check`. Fixed rules look for eleven signs of investment fraud, taken from SEBI's warnings. Sarvam Prism then judges each sign by meaning and points at the sentence that shows it. Every explanation is written by us. The page never says that a message is safe.
 
-Phone numbers, account numbers and UPI names are covered before the text goes to Sarvam, and nothing is saved. If Sarvam is down or the free turns are used up, the rules still answer, but they catch few messages alone (3 of 30 in `tools/bench_check.py`), so the page then says it could not check properly. "I have already sent money" goes straight to 1930. How well it works on real messages has not been measured yet.
+**How well it works.** `python tools/bench_check.py` scores 150 messages we wrote, in 10 languages, from recorded replies. On the final 50, written after the thresholds were fixed: 30 of 30 scams caught, and 3 of 20 ordinary messages flagged, one of them a genuine margin notice. Real messages may do worse. We have not tested on any yet.
+
+**What it costs.** One request asks all the questions: about 900 tokens and 0.3 seconds, plus one short request to find the sentences. Sarvam-105B with reasoning did about as well but took 7.5 seconds. A message judged once is answered from a hash map in memory, keyed by a fingerprint, so a popular forward is paid for once per server. The browser also remembers what it checked on that page.
+
+**Privacy.** Phone numbers, account numbers and UPI names are covered before the text leaves our server. Nothing is stored unless a person signs in and turns saving on. Then only the covered message and the result are kept, readable only by them (`db/schema.sql`).
+
+**Sign-in.** Sarvam is used for people who sign in with Google (20 checks a day) or bring their own key. "I have already sent money" and the 1930 steps never need an account. If Supabase or Sarvam does not answer, the page says that it could not check.
 
 ## For people who cannot see, hear or type easily
 
@@ -110,5 +116,5 @@ After changing the page, run `python build_public.py`.
 
 No tips, no market views. Not investment advice.
 
-Bablu, Lalach and their story are original drawings. Fonts: Rozha One, Mona Sans and Anek Devanagari (OFL). Icons: Phosphor (MIT).
+Bablu, Lalach and their story are original drawings. Fonts: Rozha One, Mona Sans and Anek Devanagari (OFL). Icons: Phosphor (MIT). Sign-in: supabase-js (MIT).
 The landing, lesson and notes pages are written by `tools/pages.py`.

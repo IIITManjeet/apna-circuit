@@ -122,9 +122,14 @@ page("check","Check before you pay | Apna Circuit","Paste or say a trading tip o
 <li><span><a href="https://cybercrime.gov.in" target="_blank" rel="noopener">cybercrime.gov.in</a> <span data-h="par shikayat darj kijiye.">is where you file the complaint.</span></span></li>
 <li data-h="Chat, screenshot aur transaction number sambhal kar rakhiye. Kuch delete mat kijiye.">Keep the chats, screenshots and transaction numbers. Delete nothing.</li></ol>
 <p><span data-h="Yeh aapki galti nahi hai. Mann bhaari ho, toh Tele-MANAS se baat kijiye:">This is not your fault. If it feels heavy, talk to Tele-MANAS:</span> <a href="tel:14416"><b>14416</b></a></p></div></div>
+<div id="account" hidden></div>
 <div id="found" aria-live="polite"></div>
-<p class="src" style="margin-top:34px;max-width:70ch" data-h="Message hamare server se Sarvam ko jaata hai. Phone, account number aur UPI ka naam pehle chhupa diya jaata hai. Hum kuch save nahi karte. Awaaz jaisi hai waisi jaati hai.">The message goes through our server to Sarvam. Phone numbers, account numbers and UPI names are covered first. We save nothing. If you speak, your recording is sent as it is.</p>
-</div></section></main>''','<script src="/static/check.js"></script>')
+<p class="src" style="margin-top:34px;max-width:70ch" data-h="Message hamare server se Sarvam ko jaata hai. Phone, account number aur UPI ka naam pehle chhupa diya jaata hai. Jab tak aap khud save karna na chunein, hum kuch save nahi karte. Awaaz jaisi hai waisi jaati hai.">The message goes through our server to Sarvam. Phone numbers, account numbers and UPI names are covered first. We save nothing unless you choose to keep your checks. If you speak, your recording is sent as it is and never saved.</p>
+</div></section>
+<section class="band sun" id="mine" hidden><div class="in"><h2 data-h="Aapke purane check">Your past checks</h2>
+<label class="keep"><input type="checkbox" id="keep"><span data-h="Mere check mere account mein save kijiye">Save my checks in my account</span></label>
+<p class="src" data-h="Sirf message aur nateeja save hota hai, phone aur account number chhupa kar. Awaaz kabhi nahi. Aap jab chahein mita sakte hain.">Only the message and the result are saved, with phone and account numbers covered. Never your voice. You can delete them at any time.</p>
+<div id="past"></div><button class="plain" type="button" id="wipe">Delete my account and everything in it</button></div></section></main>''','<script src="/static/account.js"></script><script src="/static/check.js"></script>')
 page("learn","Learn options, one question at a time | Apna Circuit","13 short lessons on options, risk, charges and scams for Indian traders. No tips.","/learn",'<main class="in learn"><nav class="steps" id="steps" aria-label="Lessons"></nav><article class="lesson" id="lesson"></article></main>','<script src="/static/figures.js"></script><script src="/static/voices.js"></script><script src="/static/learn.js"></script>')
 page("notes","My trading mistakes, matched by meaning | Apna Circuit","Write what went wrong in any Indian language and see similar mistakes from before.","/notes",'''<main>
 <section class="band" id="new"><div class="in"><h1 data-h="Aaj kya galat hua?">What went wrong today?</h1>

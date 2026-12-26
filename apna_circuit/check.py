@@ -119,6 +119,11 @@ def level(signs) -> str:
     return "stop" if len(signs) > 1 or any(k in STRONG for k in signs) else "slow"
 
 
+def known(text: str) -> bool:
+    """Already judged, so answering again costs nothing."""
+    return KEPT.get(hidden(text.strip()[:LONG])) is not None
+
+
 def look(text: str, live: bool) -> dict:
     text = text.strip()[:LONG]
     seen, cover, used = rules(text), hidden(text), False
@@ -141,5 +146,5 @@ def look(text: str, live: bool) -> dict:
         except (SarvamError, ValueError, KeyError, TypeError) as e:
             print("Check by rules only:", str(e)[:120])
     ids = list(dict.fromkeys(m[0] for m in UPI.finditer(text)))[:3]
-    return {"text": text, "level": how, "signs": [{"sign": k, "words": clip(words[k])} for k in signs], "paid": paid, "ai": used,
+    return {"text": text, "cover": cover, "level": how, "signs": [{"sign": k, "words": clip(words[k])} for k in signs], "paid": paid, "ai": used,
             "upi": [{"id": u, "valid": u.split("@")[1].lower().startswith("valid")} for u in ids], "care": talk.is_distress(text)}

@@ -13,10 +13,14 @@ const SIGN = {
   hurry: { t: { e: 'They rush you, or ask you to keep it quiet', h: 'Jaldi karate hain, ya chhupane ko kehte hain' }, w: { e: 'Hurry stops you from thinking. A real chance can wait a day.', h: 'Jaldi mein soch nahi paate. Sahi mauka ek din ruk sakta hai.' }, d: 'जल्दी कराते हैं। सही मौका एक दिन रुक सकता है।' },
 };
 const LEVEL = {
-  stop: { t: { e: 'Do not send money', h: 'Paisa mat bhejiye' }, d: 'पैसा मत भेजिए।' },
+  stop: { t: { e: 'Do not pay from this message', h: 'Is message se paisa mat bhejiye' }, d: 'इस मैसेज से पैसा मत भेजिए।' },
   slow: { t: { e: 'Wait. Check first', h: 'Rukiye. Pehle check kijiye' }, d: 'रुकिए। पहले चेक कीजिए।' },
   unsure: { t: { e: 'We could not check this properly', h: 'Hum ise theek se check nahi kar paaye' }, d: 'हम इसे ठीक से चेक नहीं कर पाए। तब तक पैसा मत भेजिए।' },
   none: { t: { e: 'No known sign found. That does not make it safe', h: 'Koi jaana hua nishaan nahi mila. Iska matlab yeh nahi ki yeh safe hai' }, d: 'कोई जाना हुआ निशान नहीं मिला। इसका मतलब यह नहीं कि यह सुरक्षित है।' },
+};
+const NEED = {
+  signin: { e: 'Sign in below and check it again.', h: 'Neeche sign in karke phir check kijiye.' }, tomorrow: { e: 'Your free checks for today are used up. Ask someone you trust before you pay.', h: 'Aaj ke free check khatam. Paisa dene se pehle kisi apne se poochhiye.' },
+  key: { e: 'Try again later, or ask someone you trust.', h: 'Baad mein phir koshish kijiye, ya kisi apne se poochhiye.' }, later: { e: 'Try again later, or ask someone you trust.', h: 'Baad mein phir koshish kijiye, ya kisi apne se poochhiye.' },
 };
 const SAMPLE = { e: 'Sir, join our VIP Telegram group. Guaranteed 5% daily profit from our institutional account. Only 3 seats left today. Your balance is ₹4,20,000. To withdraw, first deposit 18% tax to star.trade@okbank', h: 'Sir hamare VIP Telegram group se judiye. Institutional account se roz 5% guaranteed profit. Sirf 3 seat baaki hain. Aapka balance ₹4,20,000 hai. Withdraw karne ke liye pehle 18% tax star.trade@okbank par jama karein' };
 const link = (e, h, url) => { const a = el('a', '', t({ e, h })); a.href = url; a.target = '_blank'; a.rel = 'noopener'; return a; };
@@ -40,7 +44,7 @@ function show(move) {
   if (d.care) { const c = el('div', 'card care1'), x = el('div', 'txt'), p = el('p', '', t({ e: 'You are not alone. Please talk to someone close to you now, or call Tele-MANAS: ', h: 'Aap akele nahi hain. Kisi apne se abhi baat kijiye, ya Tele-MANAS par call kijiye: ' })), a = el('a', '', '14416'); a.href = 'tel:14416'; p.append(a); x.append(p); c.append(x); box.append(c); }
   const top = el('div', 'verdict ' + d.level), h = el('h2', '', t(LEVEL[d.level].t)); h.tabIndex = -1; top.append(h);
   if (n) top.append(el('p', '', t(n === 1 ? { e: '1 known sign of fraud is in this message.', h: 'Is message mein fraud ka 1 jaana hua nishaan hai.' } : { e: `${n} known signs of fraud are in this message.`, h: `Is message mein fraud ke ${n} jaane hue nishaan hain.` })));
-  else if (d.level === 'unsure') top.append(el('p', '', t({ e: 'Sarvam did not read this message, and our simple rules miss most scams. Do not pay on this result. Try again later, or ask someone you trust.', h: 'Sarvam ne yeh message nahi padha, aur hamare simple niyam zyadatar fraud chhod dete hain. Is result par paisa mat dijiye. Baad mein phir koshish kijiye, ya kisi apne se poochhiye.' })));
+  else if (d.level === 'unsure') top.append(el('p', '', t({ e: 'Sarvam did not read this message, and our simple rules miss most scams. Do not pay on this result. ', h: 'Sarvam ne yeh message nahi padha, aur hamare simple niyam zyadatar fraud chhod dete hain. Is result par paisa mat dijiye. ' }) + t(NEED[d.need] || NEED.later)));
   else top.append(el('p', '', t({ e: 'New tricks appear every week. Before paying anyone, check them on SEBI Check.', h: 'Roz naye tareeke aate hain. Kisi ko paisa dene se pehle SEBI Check par dekhiye.' })));
   const row = el('div', 'row'); if (window.speechSynthesis) { const b = el('button', 'plain', t({ e: 'Listen', h: 'Suniye' })); b.type = 'button'; b.onclick = () => aloud(d, b); row.append(b); }
   if (n) { const b = el('button', 'plain', t({ e: 'Show this to someone I trust', h: 'Kisi apne ko dikhaiye' })); b.type = 'button'; b.onclick = async () => { const text = `${t({ e: 'I got this message. Can you look before I pay?', h: 'Mujhe yeh message aaya hai. Paisa dene se pehle ek baar dekh loge?' })}\n\n“${d.text}”\n\n${d.signs.map(s => '- ' + t(SIGN[s.sign].t)).join('\n')}\n${location.origin}/check`; try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); tell(''); b.textContent = t({ e: 'Copied. Paste it in a chat', h: 'Copy ho gaya. Chat mein paste kijiye' }); } } catch { } }; row.append(b); }
@@ -49,19 +53,21 @@ function show(move) {
   if (n) { const ul = el('ul', 'signs'); ul.append(...d.signs.map(s => { const li = el('li', 'card'), x = el('div', 'txt'); x.append(el('h3', '', t(SIGN[s.sign].t)), s.words ? el('p', 'quote', '“' + s.words + '”') : '', el('p', '', t(SIGN[s.sign].w))); li.append(x); return li; })); box.append(ul); }
   const next = el('div', 'card'), x = el('div', 'txt'), ol = el('ol'); x.append(el('h3', '', t({ e: 'Before you pay anyone', h: 'Kisi ko bhi paisa dene se pehle' })));
   for (const u of d.upi) ol.append(el('li', '', u.valid ? t({ e: `${u.id} has “@valid”, the mark SEBI gives registered brokers and funds. Still confirm it on SEBI Check.`, h: `${u.id} mein “@valid” hai, jo SEBI registered broker aur fund ko deta hai. Phir bhi SEBI Check par dekh lijiye.` }) : t({ e: `${u.id} has no “@valid” in it. SEBI-registered brokers and funds collect money on UPI IDs that have it.`, h: `${u.id} mein “@valid” nahi hai. SEBI registered broker aur fund ke UPI ID mein yeh hota hai.` })));
+  ol.prepend(el('li', '', t({ e: 'If it says it is your bank or broker, close it. Open their app yourself and look there.', h: 'Agar woh khud ko aapka bank ya broker batata hai, toh ise band kijiye. Unki app khud kholiye aur wahan dekhiye.' })));
   const a = el('li'), b = el('li'); a.append(t({ e: 'Type the UPI ID or bank account into ', h: 'UPI ID ya bank account yahan daal kar dekhiye: ' }), link('SEBI Check', 'SEBI Check', 'https://siportal.sebi.gov.in/intermediary/sebi-check'), '.'); b.textContent = t({ e: 'Wait one day, and ask one person you trust.', h: 'Ek din rukiye, aur kisi ek apne se poochhiye.' }); ol.append(a, b); x.append(ol); next.append(x); box.append(next);
-  const src = el('p', 'src'); src.append(t(d.ai ? { e: 'Checked by fixed rules and Sarvam-105B. Both can miss things. Signs based on ', h: 'Tay niyam aur Sarvam-105B se check hua. Dono se galti ho sakti hai. Nishaan ' } : { e: 'Checked by fixed rules only, which miss most scams. Signs based on ', h: 'Sirf tay niyam se check hua, jo zyadatar fraud chhod dete hain. Nishaan ' }), link('SEBI’s warning of 23 November 2026', 'SEBI ki 23 November 2026 ki chetavani', 'https://taxguru.in/?p=1104941'), english ? '.' : ' par aadhaarit hain.'); box.append(src);
+  const src = el('p', 'src'); src.append(t(d.ai ? { e: 'Checked by fixed rules and Sarvam Prism. Both can miss things. Signs based on ', h: 'Tay niyam aur Sarvam Prism se check hua. Dono se galti ho sakti hai. Nishaan ' } : { e: 'Checked by fixed rules only, which miss most scams. Signs based on ', h: 'Sirf tay niyam se check hua, jo zyadatar fraud chhod dete hain. Nishaan ' }), link('SEBI’s warning of 23 November 2026', 'SEBI ki 23 November 2026 ki chetavani', 'https://taxguru.in/?p=1104941'), english ? '.' : ' par aadhaarit hain.'); box.append(src);
   if (move) { h.focus({ preventScroll: true }); top.scrollIntoView({ block: 'start' }); }
 }
 drawn.push(() => { hush(); show(); $('#text').placeholder = english ? 'Paste the message here' : $('#text').dataset.ph; });
+const seen = new Map();                                          // checked already on this page: no request at all
 async function send(body) {
+  if (body.text && seen.has(body.text)) { last = seen.get(body.text); tell(''); show(true); return; }
   const b = [$('#go'), $('#mic'), $('#try')]; b.forEach(x => x.disabled = true); hush(); tell(t({ e: 'Reading the message', h: 'Message padh rahe hain' }));
   try {
-    let key = '', state = null; try { key = sessionStorage.sarvamKey || ''; state = sessionStorage.day || null; } catch { }
-    const r = await fetch('/api/do', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(key && { 'X-Sarvam-Key': key }) }, body: JSON.stringify({ do: '/api/check', state, ...body }) });
+    let key = ''; try { key = sessionStorage.sarvamKey || ''; } catch { } const pass = await account.token();
+    const r = await fetch('/api/do', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(key && { 'X-Sarvam-Key': key }), ...(pass && { Authorization: 'Bearer ' + pass }) }, body: JSON.stringify({ do: '/api/check', ...body }) });
     const d = await r.json().catch(() => ({ error: t({ e: 'The server did not answer. Until it does, do not pay.', h: 'Server ne jawab nahi diya. Tab tak paisa mat dijiye.' }) })); if (!r.ok || !d.result) throw new Error(d.error);
-    try { if (state && d.state) sessionStorage.day = d.state; } catch { }
-    last = d.result; $('#text').value = last.text; tell(''); show(true); if (last.paid) help(true);
+    last = d.result; if (last.ai) { seen.set(last.text, last); keepCheck(last); } $('#text').value = last.text; tell(''); show(true); if (last.paid) help(true);
   } catch (e) { tell(e.message === 'Failed to fetch' ? t({ e: 'No internet. Until this works, do not pay.', h: 'Internet nahi hai. Tab tak paisa mat dijiye.' }) : e.message); } b.forEach(x => x.disabled = false);
 }
 $('#form').onsubmit = e => { e.preventDefault(); const text = $('#text').value.trim(); if (text) send({ text }); else { tell(t({ e: 'Paste or say the message first.', h: 'Pehle message paste kijiye ya boliye.' })); $('#text').focus(); } };

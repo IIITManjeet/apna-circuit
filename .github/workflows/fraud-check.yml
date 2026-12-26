@@ -16,7 +16,7 @@ jobs:
       - name: Run the marked messages through Sarvam
         env:
           SARVAM_API_KEY: ${{ secrets.SARVAM_API_KEY }}
-        run: python tools/record_fraud.py /tmp/final.json prism:FINAL 2>&1 | tee /tmp/fraud.txt
+        run: python tools/try_check.py 2>&1 | tee /tmp/fraud.txt
       - name: Save the result on its own branch
         run: |
           git config user.name "github-actions[bot]"

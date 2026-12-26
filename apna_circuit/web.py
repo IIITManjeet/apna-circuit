@@ -18,7 +18,7 @@ from datetime import date, datetime, time, timedelta
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import urlparse
 
-from . import app, check, notes
+from . import app, check, notes, people
 from .day import Day, MemoryBroker, MemoryLog, Refused, from_json, to_json
 from .sarvam import OWN_KEY, SarvamError, check_key, hear_bytes
 
@@ -148,15 +148,40 @@ class Visit(app.Practice):
                 self.candles[s][-1] = [self.prices[s]] * 4 if not self.fresh else self.candles[s][-1]
 
 
-def run(req: dict, who: str, key: str = "") -> dict:
+def run(req: dict, who: str, key: str = "", token: str = "") -> dict:
     """`key` is the visitor's own Sarvam key, if they brought one. It is used for this request and then dropped."""
     if key and not re.fullmatch(r"[A-Za-z0-9_\-]{8,200}", key):
         raise ValueError("Yeh Sarvam key jaisi nahi lagti.")
     mark = OWN_KEY.set(key)
     try:
-        return _run(req, who)
+        return check_message(req, token) if req.get("do") == "/api/check" else _run(req, who)
     finally:
         OWN_KEY.reset(mark)
+
+
+def sound_of(req: dict) -> tuple[bytes, str]:
+    data = base64.b64decode(str(req["audio"]), validate=True)
+    if len(data) > MAX_SOUND:
+        raise ValueError("Recording bahut badi hai. 25 second se kam boliye.")
+    return data, "voice." + {"audio/mp4": "m4a", "audio/ogg": "ogg", "audio/wav": "wav", "audio/mpeg": "mp3"}.get(re.split("[; ]", str(req.get("kind", "")))[0], "webm")
+
+
+def check_message(req: dict, token: str) -> dict:
+    """Uses Sarvam only for people who signed in (a few each day, on our credits) or who brought their own key.
+    A message we have already judged is answered for anyone, free. Everyone else gets the plain rules and is told so."""
+    said, need = str(req.get("text") or "").strip()[:check.LONG], None
+    live = bool(OWN_KEY.get()) or bool(said) and not req.get("audio") and check.known(said)
+    if not live:
+        left = people.take_turn(token) if app.live() and os.environ.get("LIVE", "on") != "off" else None
+        live = left is not None and left >= 0 and METER.allow("check:" + hashlib.sha256(token.encode()).hexdigest()[:16])
+        need = None if live else "tomorrow" if left is not None else "signin" if people.setup() and not token else "key"
+    if req.get("audio"):
+        if not live:
+            raise ValueError("Bol kar check karne ke liye pehle sign in kijiye. Ya message likhiye." if need == "signin" else "Abhi awaaz nahi sun paaye. Message likhiye.")
+        said = hear_bytes(*sound_of(req))
+    if not said:
+        raise ValueError("Kuch sunai nahi diya. Message likhiye ya paste kijiye.")
+    return {"result": {**check.look(said, live), "need": need}}
 
 
 def _run(req: dict, who: str) -> dict:
@@ -165,16 +190,13 @@ def _run(req: dict, who: str) -> dict:
     v = Visit(req.get("state"), who)
     v.see(req.get("prices"))
     v.day.tick(v.now())
-    said, sound = str(req.get("text") or "").strip()[:check.LONG if path == "/api/check" else 500], None
+    said, sound = str(req.get("text") or "").strip()[:500], None
     out = None
-    if path in ("/api/promise", "/api/answer", "/api/pick", "/api/note", "/api/check"):
+    if path in ("/api/promise", "/api/answer", "/api/pick", "/api/note"):
         v.spend()
         if path != "/api/pick" and req.get("audio"):
-            data = base64.b64decode(str(req["audio"]), validate=True)
-            if len(data) > MAX_SOUND:
-                raise ValueError("Recording bahut badi hai. 25 second se kam boliye.")
-            ext = {"audio/mp4": "m4a", "audio/ogg": "ogg", "audio/wav": "wav", "audio/mpeg": "mp3"}.get(re.split("[; ]", str(req.get("kind", "")))[0], "webm")
-            said = hear_bytes(data, "voice." + ext) if v.live() else ""
+            data, name = sound_of(req)
+            said = hear_bytes(data, name) if v.live() else ""
         if path == "/api/promise":
             if v.live() and not said:
                 raise ValueError("Apni limit boliye ya likhiye.")
@@ -186,10 +208,6 @@ def _run(req: dict, who: str) -> dict:
             if not said:
                 raise ValueError("Kuch sunai nahi diya. Likh kar bhejiye.")
             out = notes.take(said, v.live(), app.with_key)
-        elif path == "/api/check":                                # without credits left, the plain rules still answer
-            if not said:
-                raise ValueError("Kuch sunai nahi diya. Message likhiye ya paste kijiye.")
-            out = check.look(said, v.live())
         else:
             if not said:
                 raise ValueError("Kuch sunai nahi diya. Likh kar bhejiye.")
@@ -214,7 +232,7 @@ class handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self) -> None:
-        self.reply({"ok": True, "sarvam": app.live()})
+        self.reply({"ok": True, "sarvam": app.live(), "people": people.setup()})
 
     def do_POST(self) -> None:
         own = (self.headers.get("X-Sarvam-Key") or "").strip()
@@ -230,7 +248,7 @@ class handler(BaseHTTPRequestHandler):
             if not isinstance(req, dict):
                 raise ValueError("Galat request.")
             who = (self.headers.get("X-Real-Ip") or self.headers.get("X-Forwarded-For") or "?").split(",")[0].strip()
-            self.reply(run(req, who, own))
+            self.reply(run(req, who, own, (self.headers.get("Authorization") or "").removeprefix("Bearer ").strip()))
         except (Refused, SarvamError) as e:
             text = str(e) if isinstance(e, Refused) else "Awaaz samajh nahi aayi. Phir se boliye ya likhiye."
             if own and getattr(e, "status", 0) in (401, 402, 403, 429):
