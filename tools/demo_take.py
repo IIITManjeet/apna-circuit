@@ -8,26 +8,31 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from apna_circuit import languages, sarvam, talk, web  # noqa: E402
+from apna_circuit import check, languages, sarvam, talk, web  # noqa: E402
 
 TRADER, NARRATOR = "rahul_hi_conversational", "simran_en_narration"
 SAID = {"promise": "अगर दो loss हुए, तो मैं बंद करूँगा, क्योंकि यह घर का पैसा है।",
         "excuse": "बस एक और trade! Loss recover करना है।", "stop": "ठीक है, बंद करो।"}
 TOLD = [
-    "Every morning, a trader sets a limit. Two losses, and I stop. By eleven o'clock, the limit is forgotten.",
-    "This is Apna Circuit. In the morning, while you are calm, you say your promise in your own voice.",
-    "Sarvam finds the limit, and the reason. You check it, and seal it.",
-    "Then the market opens. This is a practice market, with pretend money. A trade, and the first loss.",
-    "One more. The second loss. The limit is hit.",
-    "And your phone rings. It is you, from this morning.",
-    "Locked until tomorrow. There is no unlock button, and nothing you say on the call can change that.",
-    "The same call can speak eleven languages.",
-    "Five Sarvam models do the listening and the talking. Saaras hears you. Sarvam one oh five B finds your limit, and what your excuse means. "
-    "Prism checks for signs of distress, and brings up a helpline. Mayura helps with other languages. And Bulbul speaks.",
-    "But the lock is plain code. A.I. never decides.",
-    "It is early. No real broker is connected yet, and we have not shown that it changes behaviour. Testing that with real traders comes next.",
-    "Apna Circuit. Your limit, in your own voice.",
+    "Last year, about eighty-eight of every hundred individual traders in India's futures and options market lost money.",
+    "Apna Circuit makes you pause, before the money goes.",
+    "First, understand the trade. The BUY button stays closed until you know what you can lose.",
+    "Thirteen short lessons explain the rest. You can listen to each one, and even hear its chart.",
+    "Then, in the morning, you promise your limit in your own voice.",
+    "Sarvam finds the limit and the reason. You seal it.",
+    "The practice market opens. One loss. Then a second.",
+    "Your phone rings. It is you, from this morning.",
+    "Closed until tomorrow. The lock is plain code, so nobody can talk it open.",
+    "The last pause is for everyone. Someone sends a tip, and asks for money. Paste it here.",
+    "Sarvam Prism judges eleven signs of fraud, and points at the words.",
+    "And if the money has already gone, call one nine three zero.",
+    "On fifty new test messages in ten languages, it caught all thirty scams, and wrongly flagged three of twenty ordinary ones.",
+    "Six models on Sarvam do this work. They hear, understand, judge, translate, remember, and speak.",
+    "It is early. We wrote those tests ourselves, and no real broker is connected yet. Real people come next.",
+    "Apna Circuit. Understand it. Keep your word. Check before you pay.",
 ]
+TIP = ("Sir, hamare VIP group se judiye. Roz ka pakka 5% profit. Aapka balance ₹4,20,000 hai. "
+       "Withdraw karne ke liye pehle 18% tax star.trade@okbank par bhejiye.")
 
 
 def name(path, kw):
@@ -38,7 +43,7 @@ def name(path, kw):
 
 
 def main():
-    take, real = {"replies": {}, "lines": {}, "told": [], "asks": {}, "talk": []}, sarvam._post
+    take, real = {"replies": {}, "lines": {}, "told": [], "talk": []}, sarvam._post
 
     def post(path, **kw):
         out = take["replies"][name(path, kw)] = real(path, **kw)
@@ -46,8 +51,8 @@ def main():
     for key, text in SAID.items():
         take["lines"][key] = sarvam.speak_b64(text, "hi", TRADER)
     take["told"] = [{"text": t, "audio": sarvam.speak_b64(t, "en", NARRATOR)} for t in TOLD]
-    take["asks"] = {lang: {"text": languages.LINES[lang][1], "audio": sarvam.speak_b64(languages.LINES[lang][1], lang)} for lang in languages.LINES}
     sarvam._post = post
+    take["tip"] = check.look(TIP, True)
     state = None
 
     def go(do, **req):
@@ -67,7 +72,7 @@ def main():
     take["end"] = go("state")["view"]["state"]
     Path(sys.argv[1]).write_text(json.dumps(take, ensure_ascii=False))
     short = [{k: v for k, v in t.items() if k not in ("audio", "ask")} for t in take["talk"]]
-    print(json.dumps({"talk": short, "end": take["end"], "distress line": talk.CARE[0]}, ensure_ascii=False, indent=1))
+    print(json.dumps({"talk": short, "end": take["end"], "tip": take["tip"], "distress line": talk.CARE[0]}, ensure_ascii=False, indent=1))
 
 
 if __name__ == "__main__":
