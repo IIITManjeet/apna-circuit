@@ -155,6 +155,7 @@ function engrave(box){const w=box.clientWidth,h=box.clientHeight;if(!w||box.data
   const v=document.createElementNS('http://www.w3.org/2000/svg','svg');v.setAttribute('aria-hidden','true');v.innerHTML=`<path d="${d}" fill="none" stroke="var(--gold)" stroke-width="1"/><path d="${q}" fill="none" stroke="var(--gold)" stroke-width=".8" opacity=".38"/>`;box.prepend(v)}
 const engraveAll=()=>document.querySelectorAll('.cert').forEach(engrave);
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+let chosen='shubh';try{chosen=JSON.parse(localStorage.profile||'{}').voice||chosen}catch{}
 let st=null,screen='',sound=null,onCall=0,ringer=null,ctx=null,playing=null,redo=false;
 const STATES={watching:['Live','on'],not_watching:['Data ruka hai','bad'],close_first:['Sirf exit','bad'],locking:['Lock lag raha','bad'],locked:['Band','bad'],over:['Market band',''],promise_needed:['Vaada baaki','']};
 
@@ -207,10 +208,10 @@ async function promised(d){
   rows($('limits'),[...list,['Validity','Aaj, cancel nahi hoga']]);
   const keeps=WEB?'Recording isi browser mein rehti hai, hum save nahi karte.':'Recording is computer par rehti hai aur naye din par mit jaati hai.';$('privacy').textContent=(st.live?'Aapki awaaz samajhne ke liye Sarvam ko jaati hai. ':'')+keeps;
   redo=false;show('confirm');engraveAll();speak(d)}
-recorder($('recPromise'),'Phir se boliye',b=>{sound=b;$('gotVoice').hidden=false;if(st.live)act(async()=>promised(await post('/api/promise?lang='+$('lang').value,b)),'morning')();else $('demoGo').focus()});
+recorder($('recPromise'),'Phir se boliye',b=>{sound=b;$('gotVoice').hidden=false;if(st.live)act(async()=>promised(await post('/api/promise?voice='+chosen+'&lang='+$('lang').value,b)),'morning')();else $('demoGo').focus()});
 $('demoGo').onclick=act(async()=>{const n=$('losses').value||2,why=$('demoWhy').value.trim();
-  promised(await post(`/api/promise?lang=${$('lang').value}&losses=${n}&why=${encodeURIComponent(why)}`,sound||`Agar ${n} loss hue, toh main band karunga`+(why?', kyunki '+why:'')))},'morning');
-$('typePromise').onsubmit=e=>{e.preventDefault();dropRec();sound=null;act(async()=>promised(await post('/api/promise?lang='+$('lang').value+'&losses='+$('losses').value,$('promiseText').value.trim())),'morning')()};
+  promised(await post(`/api/promise?voice=${chosen}&lang=${$('lang').value}&losses=${n}&why=${encodeURIComponent(why)}`,sound||`Agar ${n} loss hue, toh main band karunga`+(why?', kyunki '+why:'')))},'morning');
+$('typePromise').onsubmit=e=>{e.preventDefault();dropRec();sound=null;act(async()=>promised(await post('/api/promise?voice='+chosen+'&lang='+$('lang').value+'&losses='+$('losses').value,$('promiseText').value.trim())),'morning')()};
 function keyShown(){$('keyBox').hidden=!WEB;const over=!myKey&&st?.key==='needed';if(over&&!keyShown.over)$('keyBox').open=true;keyShown.over=over;$('keyForm').hidden=!!myKey;$('keyOff').hidden=!myKey;$('keyName').textContent=myKey?'Aapki Sarvam key lagi hai':over?'Awaaz ke liye apni Sarvam key lagaiye':'Ek round free hai. Uske baad apni Sarvam key lagaiye'}
 $('keyForm').onsubmit=e=>{e.preventDefault();const k=$('key').value.trim();if(!k)return;act(async()=>{await queue;if(!/^[\w-]{8,200}$/.test(k))throw new Error('Yeh Sarvam key jaisi nahi lagti.');myKey=k;try{draw(await post('/api/key'));box.set('sarvamKey',k);$('key').value='';$('err').hidden=true;$('keyBox').open=false}catch(x){myKey='';throw x}finally{keyShown()}},'keyForm')()};
 $('keyOff').onclick=act(async()=>{myKey='';box.set('sarvamKey',null);keyShown();draw(await post('/api/state'))});keyShown();

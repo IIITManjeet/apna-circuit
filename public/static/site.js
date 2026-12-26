@@ -4,6 +4,9 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const keep = { get(k, d) { try { return JSON.parse(localStorage[k]) ?? d; } catch { return d; } }, set(k, v) { try { localStorage[k] = JSON.stringify(v); return true; } catch { return false; } } };
 let english = true; try { english = (localStorage.lang || 'en') === 'en'; } catch { }
 const t = x => typeof x === 'string' ? x : english ? x.e : x.h;
+const mine1 = () => ({ avatar: 'bablu', voice: 'shubh', ...keep.get('profile', {}) });      // what this person chose; Bablu until they do
+const face = () => { const i = document.querySelector('#me img'); if (i && /^[a-z-]+$/.test(mine1().avatar)) i.src = `/static/a-${mine1().avatar}.svg`; };
+face();
 const drawn = [];                                             // things to draw again when the language changes
 function speakLang() {
   document.documentElement.lang = english ? 'en' : 'hi-Latn';

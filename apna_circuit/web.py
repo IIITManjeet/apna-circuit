@@ -86,7 +86,7 @@ class Visit(app.Practice):
         self.broker = MemoryBroker(d["orders"], d["flags"])
         self.day = Day(self.today, MemoryLog(d["rows"]), self.broker)
         self.base, self.zero = datetime.fromisoformat(d["base"]), d["zero"]
-        self.lang = d.get("lang", "hi")
+        self.lang, self.voice = d.get("lang", "hi"), d.get("voice", "shubh")
         self.prices, self.said, self.answers = d["prices"], d["said"], d["answers"]
         self.candles = {s: [[p] * 4] for s, p in self.prices.items()}     # the browser keeps the real chart
         p = d["pending"]
@@ -103,7 +103,7 @@ class Visit(app.Practice):
 
     def token(self) -> str:
         p = self.pending
-        return seal({"today": str(self.today), "turns": self.turns, "lang": self.lang, "orders": self.broker.orders,
+        return seal({"today": str(self.today), "turns": self.turns, "lang": self.lang, "voice": self.voice, "orders": self.broker.orders,
                      "flags": sorted(self.broker.flags), "rows": self.day.log.rows, "base": self.base.isoformat(),
                      "zero": self.zero, "prices": self.prices, "said": self.said[-4:], "answers": self.answers,
                      "pending": p and [to_json(p[0]), p[1], p[2]]})
@@ -201,7 +201,7 @@ def _run(req: dict, who: str) -> dict:
             if v.live() and not said:
                 raise ValueError("Apni limit boliye ya likhiye.")
             losses = int(q.get("losses", "2") or 2)
-            out = v.hear_promise(said, sound, losses, q.get("why", "").strip()[:150], q.get("lang", "hi"))
+            out = v.hear_promise(said, sound, losses, q.get("why", "").strip()[:150], q.get("lang", "hi"), q.get("voice", "shubh"))
         elif path == "/api/pick":
             out = v.pick()
         elif path == "/api/note":

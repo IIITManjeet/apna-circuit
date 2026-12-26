@@ -65,6 +65,18 @@ KEYS = [v for _, v in (CARE, ASK, *(LINES[k] for k in ("recover", "sure", "small
 SAY = {lang: dict(zip(KEYS, lines, strict=True)) for lang, lines in languages.LINES.items()}
 
 
+# Hindi, Gujarati and Punjabi change one word when a woman speaks. The trader's own words are inside quotes and stay as they are.
+HERS = {"मैं कुछ नहीं कहता": "मैं कुछ नहीं कहती", "હું કંઈ કહેતો નથી": "હું કંઈ કહેતી નથી", "ਮੈਂ ਕੁਝ ਨਹੀਂ ਕਹਿੰਦਾ": "ਮੈਂ ਕੁਝ ਨਹੀਂ ਕਹਿੰਦੀ", "main kuch nahi kehta": "main kuch nahi kehti"}
+
+
+def as_woman(text: str) -> str:
+    def ours(part: str) -> str:
+        for his, hers in HERS.items():
+            part = part.replace(his, hers)
+        return part
+    return "".join(p if p.startswith("“") else ours(p) for p in re.split(r"(“[^”]*”)", text))
+
+
 def sentences(parts: list, lang: str) -> list[tuple[str, bool]]:
     """Fixed sentences only, each with whether it is the same for everyone (and so safe to keep and reuse).
 

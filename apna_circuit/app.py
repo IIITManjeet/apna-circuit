@@ -20,13 +20,13 @@ from urllib.parse import parse_qs, urlparse
 from . import check, news, notes, talk
 from .day import Day, Log, PracticeBroker, Refused, to_json
 from .engine import Rules
-from .sarvam import LANGS, SarvamError, api_key, danger, hear_bytes, sort_answer, in_english, speak_b64, speak_fixed, understand
+from .sarvam import LANGS, VOICES, WOMEN, SarvamError, api_key, danger, hear_bytes, sort_answer, in_english, speak_b64, speak_fixed, understand
 
 HERE = Path(__file__).parent
 MAX_BODY = 5_000_000
 LOT = 65                        # one NIFTY lot since the January 2026 contracts
 DANGER = 0.5                    # a false alarm only shows a helpline, so this leans towards caring
-PAGES = {"/": "home.html", "/learn": "learn.html", "/notes": "notes.html", "/check": "check.html", "/app": "page.html"}
+PAGES = {"/": "home.html", "/learn": "learn.html", "/notes": "notes.html", "/check": "check.html", "/profile": "profile.html", "/app": "page.html"}
 STATIC = {".css": "text/css; charset=utf-8", ".jpg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml", ".mp3": "audio/mpeg", ".woff2": "font/woff2", ".js": "text/javascript; charset=utf-8"}
 KIND_OF = {"webm": "webm", "mp4": "m4a", "ogg": "ogg", "wav": "wav"}
 KINDS = {"webm": "audio/webm", "m4a": "audio/mp4", "ogg": "audio/ogg", "wav": "audio/wav"}
@@ -61,9 +61,9 @@ def look_closer(said: str, before: str, lang: str = "hi") -> dict:
     return care if worried else meant
 
 
-def voices(lines: list[tuple[str, bool]], lang: str) -> list[str]:
+def voices(lines: list[tuple[str, bool]], lang: str, voice: str = "shubh") -> list[str]:
     """Each sentence is spoken at the same time, so a long reply is ready as fast as its longest sentence."""
-    jobs = [with_key(speak_fixed if same_for_all else speak_b64, text, lang) for text, same_for_all in lines]
+    jobs = [with_key(speak_fixed if same_for_all else speak_b64, text, lang, VOICES[voice]) for text, same_for_all in lines]
     try:
         return [j.result() for j in jobs]
     except SarvamError as e:                                    # voice is a bonus: the screen still shows the words
@@ -74,7 +74,7 @@ def voices(lines: list[tuple[str, bool]], lang: str) -> list[str]:
 class Practice:
     """A pretend market with its own clock, so the whole day can be shown in a few minutes."""
 
-    lang = "hi"
+    lang, voice = "hi", "shubh"
 
     def __init__(self, home: Path):
         self.home, self.guard = home, threading.RLock()
@@ -116,10 +116,11 @@ class Practice:
 
     def tell(self, text: str, parts: list) -> dict:
         """What to show and what to say, in the language they chose."""
-        lines = talk.sentences(parts, self.lang)
+        lines = [(talk.as_woman(t), same) if self.voice in WOMEN else (t, same) for t, same in talk.sentences(parts, self.lang)]
+        text = talk.as_woman(text) if self.voice in WOMEN else text
         line = " ".join(t for t, _ in lines)
         return {"text": text if self.lang == "hi" else line, "voice": line, "lang": self.lang,
-                "audio": voices(lines, self.lang) if self.live() else []}
+                "audio": voices(lines, self.lang, self.voice) if self.live() else []}
 
     def now(self) -> datetime:
         # The practice clock never runs past the market, however long the page stays open.
@@ -143,7 +144,8 @@ class Practice:
         self.candles[symbol][-1] = [bar[0], max(bar[1], p), min(bar[2], p), p]
 
     # ---- morning
-    def hear_promise(self, said: str, sound: tuple[bytes, str] | None, losses: int, typed_why: str = "", lang: str = "hi") -> dict:
+    def hear_promise(self, said: str, sound: tuple[bytes, str] | None, losses: int, typed_why: str = "", lang: str = "hi", voice: str = "shubh") -> dict:
+        self.voice = voice if voice in VOICES else "shubh"
         self.lang = lang if lang in LANGS else "hi"
         if self.live():
             rules, why = understand(said, self.lang)
@@ -337,7 +339,7 @@ class Handler(BaseHTTPRequestHandler):
                 said, sound = self.words()
                 if live() and not said:
                     raise ValueError("Apni limit boliye ya likhiye.")
-                d = a.hear_promise(said, sound, int(q.get("losses", 2)), q.get("why", "").strip()[:150], q.get("lang", "hi"))
+                d = a.hear_promise(said, sound, int(q.get("losses", 2)), q.get("why", "").strip()[:150], q.get("lang", "hi"), q.get("voice", "shubh"))
                 return self.send_json(d)
             if url.path == "/api/answer":
                 said, _ = self.words()

@@ -1,16 +1,25 @@
 // Sign-in with Google through Supabase, and a person's own past checks. Loads nothing extra unless sign-in is set up.
 const account = { db: null, user: null, async token() { return (await this.db?.auth.getSession())?.data.session?.access_token || ''; } };
 const saving = { get on() { try { return !!account.user && localStorage.keepChecks === account.user.id; } catch { return false; } }, set on(v) { try { v ? localStorage.keepChecks = account.user.id : delete localStorage.keepChecks; } catch { } } };
+// The picture and voice travel with the account. An account without them takes what was chosen here, or Bablu.
+async function together() {
+  const far = account.user?.user_metadata || {}, here = mine1();
+  if (far.avatar || far.voice) keep.set('profile', { ...here, ...(far.avatar && { avatar: far.avatar }), ...(far.voice && { voice: far.voice }) });
+  else if (account.user) await account.db.auth.updateUser({ data: here });
+  face(); window.onProfile?.();
+}
 account.ready = (async () => {
   try {
     const { people } = await (await fetch('/api/do')).json(); if (!people) return;
     await new Promise((ok, no) => { const s = el('script'); s.src = '/static/supabase.js'; s.onload = ok; s.onerror = no; document.head.append(s); });
     account.db = supabase.createClient(people.url, people.key, { auth: { flowType: 'pkce' } });
     account.user = (await account.db.auth.getSession()).data.session?.user || null; account.offered = true;
-    account.db.auth.onAuthStateChange((_, s) => { const was = account.user?.id; account.user = s?.user || null; if (was !== account.user?.id) setTimeout(paint); });
+    account.db.auth.onAuthStateChange((_, s) => { const was = account.user?.id; account.user = s?.user || null; if (was !== account.user?.id) setTimeout(() => { paint(); if (account.user) together(); }); });
+    if (account.user) together();
+    if (account.user && sessionStorage.after) { const to = sessionStorage.after; delete sessionStorage.after; if (to === '/profile') location.replace(to); }
   } catch { account.db = null; } paint();
 })();
-const signIn = () => account.db.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + '/check' } });
+const signIn = () => { try { sessionStorage.after = location.pathname; } catch { } return account.db.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + '/check' } }); };
 async function keepCheck(d) {
   if (!saving.on) return; const words = w => { const w1 = w.replace(/…$/, ''), at = d.text.indexOf(w1); return w1 && at >= 0 ? d.cover.slice(at, at + w1.length) : ''; };   // the covered text, never the numbers
   const { error } = await account.db.from('checks').insert({ message: d.cover, level: d.level, signs: d.signs.map(s => ({ sign: s.sign, words: words(s.words) })) }); if (!error) history1();
@@ -27,10 +36,10 @@ async function history1() {
 }
 let certain = 0;
 function paint() {
-  const box = $('#account'); if (!box) return; box.hidden = !account.db; $('#mine').hidden = !account.user; if (!account.db) return; box.replaceChildren();
-  if (!account.user) { const b = el('button', 'plain', t({ e: 'Sign in with Google', h: 'Google se sign in kijiye' })); b.type = 'button'; b.onclick = signIn; box.append(el('p', 'src', t({ e: 'To read a message in any language, we use Sarvam. Sign in for 20 free checks a day.', h: 'Kisi bhi bhasha ka message Sarvam padhta hai. Roz 20 free check ke liye sign in kijiye.' })), b); return; }
-  const out = el('button', 'plain', t({ e: 'Sign out', h: 'Sign out' })); out.type = 'button'; out.onclick = () => account.db.auth.signOut(); box.append(el('p', 'src', t({ e: 'Signed in as ', h: 'Sign in: ' }) + (account.user.email || '')), out);
-  $('#keep').checked = saving.on; $('#wipe').textContent = t({ e: 'Delete my account and everything in it', h: 'Mera account aur sab kuch mitaiye' }); certain = 0; history1();
+  const box = $('#account'); if (!box) return; box.hidden = !account.db; if ($('#mine')) $('#mine').hidden = !account.user; if ($('#where')) $('#where').hidden = !!account.user; if (!account.db) return; box.replaceChildren();
+  if (!account.user) { const b = el('button', 'plain', t({ e: 'Sign in with Google', h: 'Google se sign in kijiye' })); b.type = 'button'; b.onclick = signIn; box.append(el('p', 'src', $('#prefs') ? t({ e: 'Sign in to keep your picture and voice, and to get 20 free message checks a day.', h: 'Apni tasveer aur awaaz sambhalne, aur roz 20 free check ke liye sign in kijiye.' }) : t({ e: 'To read a message in any language, we use Sarvam. Sign in for 20 free checks a day.', h: 'Kisi bhi bhasha ka message Sarvam padhta hai. Roz 20 free check ke liye sign in kijiye.' })), b); return; }
+  const out = el('button', 'plain', t({ e: 'Sign out', h: 'Sign out' })); out.type = 'button'; out.onclick = () => account.db.auth.signOut(); box.append(el('p', 'src', t({ e: 'Signed in as ', h: 'Aap sign in hain: ' }) + (account.user.email || '')), out);
+  if (!$('#keep')) return; $('#keep').checked = saving.on; $('#wipe').textContent = t({ e: 'Delete my account and everything in it', h: 'Mera account aur sab kuch mitaiye' }); certain = 0; history1();
 }
 if ($('#keep')) {
   $('#keep').onchange = e => { saving.on = e.target.checked; history1(); };

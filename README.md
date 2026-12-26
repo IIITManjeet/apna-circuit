@@ -34,6 +34,10 @@ Paste or say a message at `/check`. Fixed rules look for eleven signs of investm
 
 **Sign-in.** Sarvam is used for people who sign in with Google (20 checks a day) or bring their own key. "I have already sent money" and the 1930 steps never need an account. If Supabase or Sarvam does not answer, the page says that it could not check.
 
+## Profile
+
+A person can pick one of twelve pictures (Bablu is the default) and one of four Bulbul voices, two men and two women, for the call. Choices stay in the browser, and follow the account after sign-in. Where Hindi, Gujarati or Punjabi grammar depends on the speaker, our own sentences change with the voice. The trader's words never do. The pictures are original (`tools/avatars.py`).
+
 ## For people who cannot see, hear or type easily
 
 - Every lesson has a "Listen" button. It says what the picture shows too. All 13 lessons are recorded in English and Hinglish with Sarvam Bulbul (`tools/lesson_voices.py`), so listening costs no credits.

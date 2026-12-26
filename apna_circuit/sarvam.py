@@ -26,6 +26,9 @@ LANGS = {"hi": "hi-IN", "en": "en-IN", "bn": "bn-IN", "gu": "gu-IN", "kn": "kn-I
 SOUNDS = {".webm": "audio/webm", ".m4a": "audio/mp4", ".mp4": "audio/mp4", ".ogg": "audio/ogg", ".wav": "audio/wav", ".mp3": "audio/mpeg"}
 PUNCTUATION = ".,;:!?।|\"'“”‘’()-"
 VOICE = "shubh_enhi_companion"           # calm; it speaks every language here
+# What a person can choose in their profile: two men and two women. Each speaks every language here.
+VOICES = {"shubh": VOICE, "anand": "anand_hi_documentary", "ishita": "ishita_enhi_companion", "roopa": "roopa_hi_companion"}
+WOMEN = ("ishita", "roopa")
 FIELDS = ("max_losses", "max_daily_loss", "max_trades", "stop_time")
 
 SCHEMA = {
@@ -259,6 +262,6 @@ def speak_b64(text: str, lang: str = "hi", speaker: str = VOICE) -> str:
 
 
 @lru_cache(maxsize=256)
-def speak_fixed(text: str, lang: str) -> str:
+def speak_fixed(text: str, lang: str, speaker: str = VOICE) -> str:
     """For sentences that are the same for everyone. A trader's own words must never come through here."""
-    return speak_b64(text, lang)
+    return speak_b64(text, lang, speaker)
