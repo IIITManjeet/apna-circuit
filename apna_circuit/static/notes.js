@@ -24,6 +24,7 @@ function show() {
   if (!last) return; const { note, find } = last, hits = similar(note, read()), box = $('#found'); box.replaceChildren();
   if (hits.length) box.append(el('h2', 'ask', t({ e: 'Yes, this looks like something from before', h: 'Haan, yeh pehle jaisa lag raha hai' })), ...hits.map(n => memo(n, true)));
   else box.append(el('h2', 'ask', find ? t({ e: 'Nothing similar in your notes yet', h: 'Aapki notes mein aisa abhi kuch nahi' }) : t({ e: 'Kept. Nothing similar before this', h: 'Rakh liya. Pehle aisa kuch nahi tha' })));
+  if (last.work) box.append(work(last.work, { saaras: { e: 'Saaras heard you', h: 'Saaras ne suna' }, llm: { e: 'Sarvam-105B named the pattern', h: 'Sarvam-105B ne galti pehchaani' }, gemma: { e: 'EmbeddingGemma compared your notes', h: 'EmbeddingGemma ne notes milayi' }, prism: { e: 'Prism checked for distress', h: 'Prism ne mushkil ke nishaan dekhe' } }));
   const [label, id] = KINDS[note.kind] || KINDS.other, l = LESSONS.find(x => x.id === id);
   if (l && !note.care) { const p = el('p'), a = el('a', '', t(l.t)); a.href = '/learn#' + id; p.append(t({ e: 'This may help: ', h: 'Yeh kaam aa sakta hai: ' }), a); p.style.marginTop = '18px'; box.append(p); }
 }
@@ -38,7 +39,7 @@ async function send(body, find) {
     try { if (state && d.state) sessionStorage.day = d.state; } catch { }
     const { care, ...rest } = d.result, note = { ...rest, at: Date.now() }; $('#careBox').hidden = !care;
     if (!find) { if (!keep.set('notes', [...read(), note].slice(-300))) throw new Error(t({ e: 'This browser did not let us keep the note. Copy it somewhere safe.', h: 'Browser ne note rakhne nahi di. Kahin aur copy kar lijiye.' })); $('#text').value = ''; } else $('#text').value = note.text;
-    last = { note: { ...note, care }, find }; tell(''); mine(); show(); const h = $('#found h2'); if (h) { h.tabIndex = -1; h.style.outline = 'none'; h.focus({ preventScroll: true }); h.scrollIntoView({ block: 'center' }); }
+    last = { note: { ...note, care }, find, work: d.work }; tell(''); mine(); show(); const h = $('#found h2'); if (h) { h.tabIndex = -1; h.style.outline = 'none'; h.focus({ preventScroll: true }); h.scrollIntoView({ block: 'center' }); }
   } catch (e) { tell(lost(e) ? t({ e: 'We could not connect. Your note is still here. Try again.', h: 'Connect nahi ho paaya. Aapki note yahin hai. Phir koshish kijiye.' }) : e.message); } b.forEach(x => x.disabled = false);
 }
 const typed = find => { const text = $('#text').value.trim(); if (text) send({ text }, find); else { tell(t({ e: 'Write or say what happened first.', h: 'Pehle likhiye ya boliye kya hua.' })); $('#text').focus(); } };

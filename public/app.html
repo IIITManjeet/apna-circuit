@@ -74,6 +74,7 @@ select{-webkit-appearance:none;appearance:none;background:var(--box) url("data:i
 header .me{display:block;width:40px;height:40px;border-radius:50%;overflow:hidden;border:2px solid var(--gold);flex:none}header .me img{display:block;width:100%;height:100%}@media(max-width:420px){header{gap:8px}}@media(min-width:1000px){header .pages{order:1;margin:0 14px 0 0}.pill{order:2}header .me{order:4}}
 @media(max-width:999px){html{scroll-padding-bottom:100px}}@media(max-height:500px) and (max-width:999px){.pages{position:static!important}}
 @media(forced-colors:active){button,select{border:1px solid ButtonText!important}.dots i{border:1px solid CanvasText}.dots i.hit{forced-color-adjust:none;background:Highlight}.pages a::before{forced-color-adjust:none;background:CanvasText}.pages a[aria-current],[aria-selected=true],dialog button.yes{outline:3px solid Highlight}}
+.work{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0;font-size:14px;color:var(--dim)}.work b{flex-basis:100%;font-size:14px;color:var(--hi)}.work span{border:1px solid var(--line);border-radius:7px;padding:3px 8px;background:var(--box);color:var(--ink)}
 </style>
 </head>
 <body>
@@ -116,6 +117,7 @@ header .me{display:block;width:40px;height:40px;border-radius:50%;overflow:hidde
     <p>Limit lagne ke baad <b>aaj ke liye band.</b> Koi unlock nahi. Khuli position aap khud band karenge.</p>
     <button id="yes" class="main">Mohar lagaiye, yahi mera vaada hai</button>
     <button id="again">Dobara boliye</button>
+    <div id="workBox"></div>
     <p class="soft" id="privacy"></p>
   </section>
 
@@ -185,7 +187,7 @@ function webCall(path,body){const job=queue.then(async()=>{const u=new URL(path,
     if(d.new){if(u.pathname!=='/api/confirm')box.set('voice',myVoice=null)}else{const keep=JSON.parse(box.get('chart')||'null');web.market.forEach((x,i)=>{const c=old?.[i].candles||keep?.[i];if(c){x.candles=c;move(x,x.price)}})}
     box.set('chart',JSON.stringify(web.market.map(x=>x.candles)));
     if(u.pathname==='/api/confirm'){myVoice=sound?await b64(sound):null;box.set('voice',myVoice)}if(u.pathname==='/api/forget')box.set('voice',myVoice=null);
-    if(web.promise)web.promise.recording=!!myVoice;return d.result?{...d.result,recording:!!myVoice}:web});queue=job.catch(()=>{});return job}
+    if(web.promise)web.promise.recording=!!myVoice;return d.result?{...d.result,recording:!!myVoice,work:d.work}:web});queue=job.catch(()=>{});return job}
 function move(x,p){x.price=Math.max(5,Math.round(p*100)/100);const c=x.candles.at(-1);c[1]=Math.max(c[1],x.price);c[2]=Math.min(c[2],x.price);c[3]=x.price;if(x.qty)x.open=Math.round((x.price-x.avg)*x.qty)}
 let beats=0;function webBeat(){beats++;const start=web.t0??=((h,m)=>h*60+m)(...web.time.split(':').map(Number)),now=Math.min(929,start+Math.floor((Date.now()-webAt)/60000));web.time=`${String(now/60|0).padStart(2,'0')}:${String(now%60).padStart(2,'0')}`;
   web.market.forEach(x=>{move(x,x.price+(Math.random()-.5)*2.4);if(beats%6===0)x.candles=[...x.candles.slice(-47),Array(4).fill(x.price)]});box.set('chart',JSON.stringify(web.market.map(x=>x.candles)));
@@ -217,12 +219,15 @@ function recorder(btn,idle,done){let rec=null,busy=false,late=0;btn.onclick=asyn
   }catch{fail('Mic nahi mila. Aap likh kar bhi aage badh sakte hain.')}finally{busy=false}}}
 
 // ---- morning
+// Which Sarvam models did the work just now, from the server's own list. Nothing is shown if none ran.
+const DID={saaras:'Saaras ne suna',mayura:'Mayura ne bhasha samjhi',llm:['Sarvam-105B ne limit aur wajah dhoondhi','Sarvam-105B ne jawab samjha'],prism:'Prism ne mushkil ke nishaan dekhe',bulbul:'Bulbul ne bola'},ORDER=['saaras','mayura','llm','prism','bulbul'];
+function work(d,i){const w=d.work,p=el('p','work');if(!w)return p;p.append(el('b','','Sarvam ka kaam'),...ORDER.filter(k=>w.models.includes(k)).map(k=>el('span','',Array.isArray(DID[k])?DID[k][i]:DID[k])),el('small','',`${w.seconds} second`));return p}
 async function promised(d){
   $('ok').hidden=true;$('said').textContent='“'+d.said+'”';$('said').lang=tongue(d.said);$('whyLine').textContent=d.why?'Wajah: “'+d.why+'”':'Wajah nahi mili. Bolenge toh call par yaad dila paunga.';
   const r=d.rules,list=[['Order','STOP'],['Kis par','Main khud']];if(r.max_losses!=null)list.push(['Loss ke baad band',r.max_losses,'dn']);if(r.max_daily_loss!=null)list.push(['Rupaye ka loss',rs(+r.max_daily_loss),'dn']);if(r.max_trades!=null)list.push(['Trade, bas itne',r.max_trades,'dn']);if(r.stop_time!=null)list.push(['Is time ke baad band',r.stop_time.slice(0,5),'dn']);
   rows($('limits'),[...list,['Validity','Aaj, cancel nahi hoga']]);
   const keeps=WEB?'Recording isi browser mein rehti hai, hum save nahi karte.':'Recording is computer par rehti hai aur naye din par mit jaati hai.';$('privacy').textContent=(st.live?'Aapki awaaz samajhne ke liye Sarvam ko jaati hai. ':'')+keeps;
-  $('loose').hidden=!(r.max_losses>5||r.max_trades>15||+r.max_daily_loss>50000);redo=false;show('confirm');engraveAll();speak(d)}
+  $('loose').hidden=!(r.max_losses>5||r.max_trades>15||+r.max_daily_loss>50000);$('workBox').replaceChildren(...(d.work?[work(d,0)]:[]));redo=false;show('confirm');engraveAll();speak(d)}
 recorder($('recPromise'),'Phir se boliye',async b=>{sound=b;$('gotVoice').hidden=false;while(!st)await wait(100);if(st.live)act(async()=>promised(await post('/api/promise?voice='+chosen+'&lang='+$('lang').value,b)),'morning')();else $('demoGo').focus()});
 // For a first look: a ready promise, and a quick way to the call.
 $('minute').hidden=$('example').hidden=!WEB;
@@ -334,7 +339,7 @@ const pick=act(async()=>{clearInterval(ringer);ringer=null;$('header').inert=tru
   bubble('us',d.ask.text);$('reply').hidden=false;$('answerText').focus();speak(d.ask)});
 $('pick').onclick=$('callAgain').onclick=$('callBack').onclick=pick;$('quiet').onclick=()=>{clearInterval(ringer);ringer=1;$('quiet').hidden=true;$('pick').focus()};
 const send=body=>act(async()=>{const me=onCall;hush();const d=await post('/api/answer',body);if(me!==onCall)return;
-  bubble('me',d.said);$('answerText').value='';bubble('us',d.text);if(d.done){$('reply').hidden=true;$('hang').textContent=d.kind==='distress'?'Theek hai':'Call khatam';$('hang').focus()}await speak(d)},'reply')();
+  bubble('me',d.said);$('answerText').value='';bubble('us',d.text);if(d.work)$('chat').append(work(d,1));if(d.done){$('reply').hidden=true;$('hang').textContent=d.kind==='distress'?'Theek hai':'Call khatam';$('hang').focus()}await speak(d)},'reply')();
 recorder($('recAnswer'),'Jawab boliye',b=>st.live?send(b):(fail('Demo mode sun nahi sakta. Apna jawab likhiye.'),$('answerText').focus()));
 $('typeAnswer').onsubmit=e=>{e.preventDefault();dropRec();const t=$('answerText').value.trim();if(t)send(t)};
 $('hang').onclick=()=>{if(Date.now()-(pick.at||0)<1000)return;dropRec();hush();onCall=0;$('call').hidden=true;$('dock').hidden=false;$('hang').textContent='Call band karein';$('header').inert=false;draw(st);const t=$(st.state==='locked'?'lockTitle':'callAgain');t.tabIndex=st.state==='locked'?-1:0;t.focus({preventScroll:true})};
