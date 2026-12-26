@@ -2,14 +2,7 @@
 const CHECKED = { e: 'Checked 26 December 2026. Rules change, so confirm on the official page.', h: '26 December 2026 ko check kiya. Rules badalte hain, official page par dekh lijiye.' };
 const LESSONS = [
   { id: 'ways', t: { e: 'Ways to trade, and what each can cost you', h: 'Trade karne ke tareeke, aur har ek mein kitna doob sakta hai' },
-    p: [{ e: 'Options are only one way to be in the market, and one of the hardest. Look at the most you can lose before you look at the gain.', h: 'Option sirf ek tareeka hai, aur sabse mushkil tareekon mein se ek. Fayde se pehle dekhiye ki sabse zyada kitna doob sakta hai.' }],
-    rows: [[{ e: 'Index fund or ETF', h: 'Index fund ya ETF' }, { e: 'Spread over many companies. It falls when the whole market falls. No expiry.', h: 'Kai companies mein baanta hua. Poora market gire toh girta hai. Expiry nahi hoti.' }],
-      [{ e: 'Shares you hold', h: 'Shares, delivery' }, { e: 'One company can fall a lot, even to zero. No expiry.', h: 'Ek company bahut gir sakti hai, zero tak bhi. Expiry nahi hoti.' }],
-      [{ e: 'Intraday shares', h: 'Intraday shares' }, { e: 'Closed the same day. With borrowed margin, losses grow faster.', h: 'Usi din band. Margin par loss tezi se badhta hai.' }],
-      [{ e: 'Buying an option', h: 'Option khareedna' }, { e: 'You can lose the full premium, plus charges.', h: 'Poora premium doob sakta hai, aur charges.' }],
-      [{ e: 'Selling an option', h: 'Option bechna' }, { e: 'Gain is limited to the premium. The loss can be many times larger.', h: 'Fayda sirf premium tak. Loss kai guna bada ho sakta hai.' }],
-      [{ e: 'Futures', h: 'Futures' }, { e: 'You can lose more than the margin you put in.', h: 'Jitna margin lagaya, usse zyada bhi doob sakta hai.' }],
-      [{ e: 'Commodity and currency', h: 'Commodity aur currency' }, { e: 'Mostly futures and options on other things. The same risks apply.', h: 'Zyada tar doosri cheezon ke futures aur options. Risk wahi hai.' }]],
+    p: [{ e: 'Options are only one way to be in the market, and one of the hardest. Look at the most you can lose before you look at the gain.', h: 'Option sirf ek tareeka hai, aur sabse mushkil tareekon mein se ek. Futures aur beche hue option mein lagaye paise se zyada doob sakta hai. Khareede option mein poora paisa.' }, { e: 'An index fund spreads your money over many companies and has no last day. A single share can fall much further, even to zero.', h: 'Index fund paisa kai companies mein baant deta hai aur uska koi aakhri din nahi. Ek akela share bahut zyada gir sakta hai, zero tak bhi.' }],
     q: { e: 'Where can you lose more than you put in?', h: 'Kahan lagaye hue paise se zyada doob sakta hai?' }, yes: { e: 'Selling options, or futures', h: 'Option bechne mein, ya futures mein' }, no: { e: 'An index fund', h: 'Index fund mein' }, why: { e: 'An index fund can fall, but not below what you put in. Sold options and futures can go past it.', h: 'Index fund gir sakta hai, par lagaye paise se neeche nahi. Beche hue option aur futures mein loss usse aage ja sakta hai.' } },
   { id: 'option', t: { e: 'What an option is', h: 'Option kya hota hai' },
     p: [{ e: 'An option gives you a right for a limited time. A call is the right to buy at a fixed price. A put is the right to sell at a fixed price. That fixed price is the strike.', h: 'Option aapko thode samay ke liye ek haq deta hai. Call, tay daam par khareedne ka haq. Put, tay daam par bechne ka haq. Us tay daam ko strike kehte hain.' },
@@ -75,6 +68,3 @@ const KINDS = {
   time: [{ e: 'Time and expiry', h: 'Time aur expiry' }, 'expiry'], not_understood: [{ e: 'Did not understand the trade', h: 'Trade samajh nahi aaya' }, 'option'], broke_rule: [{ e: 'Broke my own rule', h: 'Apna rule toda' }, 'mind'], other: [{ e: 'Something else', h: 'Kuch aur' }, null],
 };
 const done = () => keep.get('lessons', []);
-function shelf(box, here) {
-  box.replaceChildren(...LESSONS.map(l => { const li = el('li'), a = el('a'); a.href = '/learn#' + l.id; if (l.id === here) a.setAttribute('aria-current', 'true'); a.append(el('span', '', t(l.t))); if (done().includes(l.id)) a.append(el('span', 'got', t({ e: 'Understood', h: 'Samajh liya' }))); li.append(a); return li; }));
-}

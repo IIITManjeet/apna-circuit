@@ -1,6 +1,6 @@
 # Apna Circuit
 
-![Apna Circuit](assets/poster.jpg)
+![Apna Circuit](apna_circuit/static/share.jpg)
 
 **Trade only if you understand the trade.** And when you hit your own limit, stop.
 
@@ -96,4 +96,5 @@ After changing the page, run `python build_public.py`.
 
 No tips, no market views. Not investment advice.
 
-Bablu, Lalach and the film are original. Fonts: Anek and Rozha One (OFL).
+Fonts: Mona Sans and Anek Devanagari (OFL). The sample promise on the landing page is an AI voice, made with Bulbul.
+The landing, lesson and notes pages are written by `tools/pages.py`.

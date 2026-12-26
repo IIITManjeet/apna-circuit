@@ -11,18 +11,18 @@ const day = at => new Date(at).toLocaleDateString('en-IN', { day: 'numeric', mon
 function memo(n, old, del) {
   const m = el('div', old ? 'memo old' : 'memo');
   if (del) { const x = el('button', 'x', t({ e: 'Delete', h: 'Mitaiye' })); x.onclick = () => { keep.set('notes', read().filter(y => y.at !== n.at)); mine(); }; m.append(x); }
-  m.append(el('small', '', `${day(n.at)}. ${t(KINDS[n.kind]?.[0] || KINDS.other[0])}`), '“' + n.text + '”'); return m;
+  m.append(el('small', '', `${day(n.at)}. ${t(KINDS[n.kind]?.[0] || KINDS.other[0])}`), el('q', '', n.text)); return m;
 }
 function mine() {
   const notes = read(); $('#mine').hidden = !notes.length; const c = {}; notes.forEach(n => c[n.kind] = (c[n.kind] || 0) + 1);
-  $('#tally').replaceChildren(...Object.entries(c).sort((a, b) => b[1] - a[1]).map(([k, n]) => { const li = el('li'); li.append(el('span', '', t(KINDS[k]?.[0] || KINDS.other[0])), el('b', '', t(n === 1 ? { e: 'once', h: '1 baar' } : { e: n + ' times', h: n + ' baar' }))); return li; }));
+  $('#tally').replaceChildren(...Object.entries(c).sort((a, b) => b[1] - a[1]).map(([k, n]) => { const li = el('li'); li.style.setProperty('--n', n / Math.max(...Object.values(c))); li.append(el('span', '', t(KINDS[k]?.[0] || KINDS.other[0])), el('b', '', t(n === 1 ? { e: 'once', h: '1 baar' } : { e: n + ' times', h: n + ' baar' }))); return li; }));
   $('#list').replaceChildren(...[...notes].reverse().map(n => memo(n, false, true)));
 }
 let last = null;
 function show() {
   if (!last) return; const { note, find } = last, hits = similar(note, read()), box = $('#found'); box.replaceChildren();
-  if (hits.length) box.append(el('h3', '', t({ e: 'Yes, this looks like something from before', h: 'Haan, yeh pehle jaisa lag raha hai' })), ...hits.map(n => memo(n, true)));
-  else box.append(el('h3', '', find ? t({ e: 'Nothing similar in your notes yet', h: 'Aapki notes mein aisa abhi kuch nahi' }) : t({ e: 'Kept. Nothing similar before this', h: 'Rakh liya. Pehle aisa kuch nahi tha' })));
+  if (hits.length) box.append(el('h2', '', t({ e: 'Yes, this looks like something from before', h: 'Haan, yeh pehle jaisa lag raha hai' })), ...hits.map(n => memo(n, true)));
+  else box.append(el('h2', '', find ? t({ e: 'Nothing similar in your notes yet', h: 'Aapki notes mein aisa abhi kuch nahi' }) : t({ e: 'Kept. Nothing similar before this', h: 'Rakh liya. Pehle aisa kuch nahi tha' })));
   const [label, id] = KINDS[note.kind] || KINDS.other, l = LESSONS.find(x => x.id === id);
   if (l && !note.care) { const p = el('p'), a = el('a', '', t(l.t)); a.href = '/learn#' + id; p.append(t({ e: 'This may help: ', h: 'Yeh kaam aa sakta hai: ' }), a); p.style.marginTop = '18px'; box.append(p); }
 }

@@ -66,8 +66,10 @@ def test_news_down_is_not_an_error(monkeypatch):
 def test_pages_and_lessons_fit_together():
     lib = (HERE / "static/library.js").read_text()
     ids = re.findall(r"\{ id: '(\w+)'", lib)
-    assert len(ids) == len(set(ids)) == 13 and f"{len(ids)} short lessons" in (HERE / "home.html").read_text()
+    assert len(ids) == len(set(ids)) == 13 and f"{len(ids)} short lessons" in (HERE / "learn.html").read_text()
     assert set(re.findall(r"^  ?(\w+): \[\{|, (\w+): \[\{", lib, re.M)) and all(f"{k}: [" in lib for k in notes.KINDS)
+    figures = (HERE / "static/figures.js").read_text()
+    assert all(f"  {i}(g, mini" in figures for i in ids)                    # a picture for every lesson
     used = set(re.findall(r"/learn#(\w+)", "".join(p.read_text() for p in HERE.glob("*.html")))) | set(re.findall(r"\}, '(\w+)'\]", lib))
     assert used <= set(ids)
     assert app.LOT == 65 and "65 units" in lib and f"65 @" in (HERE / "page.html").read_text()
