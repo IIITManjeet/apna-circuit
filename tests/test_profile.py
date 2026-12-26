@@ -37,3 +37,8 @@ def test_the_chosen_voice_speaks_the_whole_day(monkeypatch):
 
 def test_the_traders_words_are_not_changed_by_the_voice():
     assert talk.as_woman("Market par main kuch nahi kehta. “main kuch nahi kehta”.") == "Market par main kuch nahi kehti. “main kuch nahi kehta”."
+
+
+def test_the_profile_picture_style_stays_in_the_header():
+    page = (HERE / "page.html").read_text("utf-8")                # a chat bubble is also called "me"
+    assert not re.search(r"(?<![\w. ])\.me( img)?\{", page)
