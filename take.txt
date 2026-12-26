@@ -1,0 +1,74 @@
+{
+ "talk": [
+  {
+   "said": "अगर 2 loss हुए, तो मैं बंद करूँगा, क्योंकि यह घर का पैसा है।",
+   "why": "यह घर का पैसा है",
+   "rules": {
+    "max_losses": "2",
+    "max_daily_loss": null,
+    "max_trades": null,
+    "stop_time": null
+   },
+   "text": "Aaj ka rule: 2 loss ke baad band.",
+   "voice": "2 loss के बाद आज के लिए बंद।",
+   "lang": "hi"
+  },
+  {
+   "at": "09:36",
+   "why": "2 losing trades",
+   "said": "अगर 2 loss हुए, तो मैं बंद करूँगा, क्योंकि यह घर का पैसा है।",
+   "reason": "यह घर का पैसा है",
+   "recording": false
+  },
+  {
+   "text": "Aapne abhi kaha, “बस एक और trade, loss recover करना है”. Loss wapas laane ka mann hai, yeh samajh aata hai. Par subah aapne khud kaha tha, “यह घर का पैसा है”. Kal subah khud se is waqt ke baare mein kya kehna chahenge?",
+   "voice": "आपने अभी कहा: “बस एक और trade, loss recover करना है”. Loss वापस लाने का मन है, यह समझ आता है। पर सुबह आपने खुद कहा था: “यह घर का पैसा है”. कल सुबह, खुद से इस वक्त के बारे में क्या कहना चाहेंगे?",
+   "done": false,
+   "kind": "continue",
+   "lang": "hi",
+   "said": "बस एक और trade, loss recover करना है।"
+  },
+  {
+   "text": "Aapne apni baat rakhi. Aaj ke liye band hai. Kal milte hain.",
+   "voice": "आपने अपनी बात रखी। आज के लिए बंद है। कल मिलते हैं।",
+   "done": true,
+   "kind": "stop",
+   "lang": "hi",
+   "said": "ठीक है, बंद करो।"
+  }
+ ],
+ "end": "locked",
+ "tip": {
+  "text": "Sir, hamare VIP group se judiye. Roz ka pakka 5% profit. Aapka balance ₹4,20,000 hai. Withdraw karne ke liye pehle 18% tax star.trade@okbank par bhejiye.",
+  "cover": "Sir, hamare VIP group se judiye. Roz ka pakka 5% profit. Aapka balance ₹4,20,000 hai. Withdraw karne ke liye pehle 18% tax xxxxxxxxxx@okbank par bhejiye.",
+  "level": "stop",
+  "signs": [
+   {
+    "sign": "unlock",
+    "words": "Withdraw karne ke liye pehle 18% tax"
+   },
+   {
+    "sign": "sure",
+    "words": "Roz ka pakka 5% profit."
+   },
+   {
+    "sign": "person",
+    "words": "Withdraw karne ke liye pehle 18% tax star.trade@okbank par bhejiye."
+   },
+   {
+    "sign": "group",
+    "words": "VIP group"
+   }
+  ],
+  "paid": false,
+  "ai": true,
+  "upi": [
+   {
+    "id": "star.trade@okbank",
+    "valid": false
+   }
+  ],
+  "care": false
+ },
+ "distress line": "Trading abhi chhodiye. Aap akele nahi hain. Kisi apne ko abhi call kijiye, ya Tele-MANAS par 14416 milaiye."
+}
