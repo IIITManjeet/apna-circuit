@@ -67,7 +67,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;text-deco
 .box,.cert,.art,.past,.halt{border-radius:14px}.past{border:1px solid var(--line);border-left:6px solid var(--dn)}input,select,.b{border-radius:9px!important}
 .pages a::before{content:"";width:26px;height:26px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}.pages a{display:flex;align-items:center;gap:7px}.pages a[href="/learn"]{--i:url(/static/i-book.svg)}.pages a[href="/app"]{--i:url(/static/i-chart.svg)}.pages a[href="/notes"]{--i:url(/static/i-note.svg)}.pages a[href="/check"]{--i:url(/static/i-check.svg)}
 @media(max-width:999px){.pages a{flex-direction:column;gap:2px;font-size:14px;padding:7px 12px 6px}body{padding-bottom:calc(66px + env(safe-area-inset-bottom))}#err{bottom:82px!important}}
-select{-webkit-appearance:none;appearance:none;background:var(--box) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23777' stroke-width='2'/%3E%3C/svg%3E") right 12px center no-repeat!important;color:var(--hi);border:1px solid var(--line);padding-right:32px!important}#lang{padding-left:14px;font:600 17px var(--text)}
+select{-webkit-appearance:none;appearance:none;background:var(--box) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23777' stroke-width='2'/%3E%3C/svg%3E") right 12px center no-repeat!important;color:var(--hi);border:1px solid var(--line);padding-right:32px!important}#lang{padding-left:14px;font:600 17px Mona,system-ui,sans-serif}
 .sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.skip{position:absolute;left:12px;top:-80px;z-index:9;background:#fff;color:#111;padding:14px 18px;border-radius:8px;font-weight:700}.skip:focus{top:10px}h1:focus,h2:focus{outline:none}#hear{width:auto;min-height:44px;margin:0 10px 10px;font-size:15px}
 @media(max-width:999px){body:has(#call:not([hidden])) .pages{display:none}body:has(#call:not([hidden])){padding-bottom:env(safe-area-inset-bottom)}}
 @media(max-width:999px){.pages{display:grid!important;grid-template-columns:repeat(4,1fr);background:var(--box);padding:5px 6px max(5px,env(safe-area-inset-bottom));box-shadow:0 -6px 20px -12px rgba(40,30,5,.45)}.pages a{padding:6px 2px 5px;border-radius:12px;align-items:center;text-align:center}.pages a[aria-current]{background:var(--head);font-weight:750}body:has(#call:not([hidden])) .pages{display:none!important}}@media(min-width:1000px){.pages a{padding:9px 15px;border-radius:10px}.pages a[aria-current]{background:var(--act);color:var(--actt)}.pages{gap:4px}}
@@ -91,7 +91,7 @@ header .me{display:block;width:40px;height:40px;border-radius:50%;overflow:hidde
     <label id="langRow">Call kis bhasha mein aaye? / Call language<select id="lang"><option value="hi">हिन्दी / Hinglish</option><option value="en">English</option><option value="bn">বাংলা</option><option value="gu">ગુજરાતી</option><option value="kn">ಕನ್ನಡ</option><option value="ml">മലയാളം</option><option value="mr">मराठी</option><option value="od">ଓଡ଼ିଆ</option><option value="pa">ਪੰਜਾਬੀ</option><option value="ta">தமிழ்</option><option value="te">తెలుగు</option></select></label>
     <button class="main" id="recPromise">Apna vaada boliye</button>
     <p id="gotVoice" hidden role="status" class="up">Awaaz mil gayi. Ab limit chuniye.</p>
-    <div class="box" id="demoBox"><h2><span>Likh kar bharein</span><span>Demo mode</span></h2>
+    <div class="box" id="demoBox" hidden><h2><span>Likh kar bharein</span><span>Demo mode</span></h2>
       <div class="pad stack"><label>Kitne loss ke baad band<input id="losses" type="number" min="1" max="9" value="2" inputmode="numeric"></label>
       <label>Wajah<input id="demoWhy" maxlength="150" placeholder="recover mein aur doobta hoon"></label>
       <button id="demoGo">Ticket banaiye</button>
@@ -212,7 +212,7 @@ async function promised(d){
   rows($('limits'),[...list,['Validity','Aaj, cancel nahi hoga']]);
   const keeps=WEB?'Recording isi browser mein rehti hai, hum save nahi karte.':'Recording is computer par rehti hai aur naye din par mit jaati hai.';$('privacy').textContent=(st.live?'Aapki awaaz samajhne ke liye Sarvam ko jaati hai. ':'')+keeps;
   redo=false;show('confirm');engraveAll();speak(d)}
-recorder($('recPromise'),'Phir se boliye',b=>{sound=b;$('gotVoice').hidden=false;if(st.live)act(async()=>promised(await post('/api/promise?voice='+chosen+'&lang='+$('lang').value,b)),'morning')();else $('demoGo').focus()});
+recorder($('recPromise'),'Phir se boliye',async b=>{sound=b;$('gotVoice').hidden=false;while(!st)await wait(100);if(st.live)act(async()=>promised(await post('/api/promise?voice='+chosen+'&lang='+$('lang').value,b)),'morning')();else $('demoGo').focus()});
 $('demoGo').onclick=act(async()=>{const n=$('losses').value||2,why=$('demoWhy').value.trim();
   promised(await post(`/api/promise?voice=${chosen}&lang=${$('lang').value}&losses=${n}&why=${encodeURIComponent(why)}`,sound||`Agar ${n} loss hue, toh main band karunga`+(why?', kyunki '+why:'')))},'morning');
 $('typePromise').onsubmit=e=>{e.preventDefault();dropRec();sound=null;act(async()=>promised(await post('/api/promise?voice='+chosen+'&lang='+$('lang').value+'&losses='+$('losses').value,$('promiseText').value.trim())),'morning')()};
@@ -311,6 +311,7 @@ $('typeAnswer').onsubmit=e=>{e.preventDefault();dropRec();const t=$('answerText'
 $('hang').onclick=()=>{dropRec();hush();onCall=0;$('call').hidden=true;$('dock').hidden=false;$('hang').textContent='Call band karein';draw(st)};
 
 async function loop(){for(;;){try{if(WEB){if(!web)await webCall('/api/state');else webBeat();draw(web)}else{const r=await fetch('/api/state');draw(await r.json())}}catch{$('pill').textContent='Server se baat nahi ho rahi';$('pill').className='pill bad'}await wait(1000)}}
+if(WEB&&!blob)show('morning');          // a new visitor sees the first screen at once, before the server answers
 loop();
 document.fonts?.ready.then(()=>{document.querySelectorAll('.cert').forEach(x=>delete x.dataset.size);engraveAll()});
 </script>
