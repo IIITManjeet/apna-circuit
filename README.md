@@ -36,7 +36,7 @@ Paste or say a message at `/check`. Fixed rules look for eleven signs of investm
 
 ## For people who cannot see, hear or type easily
 
-- Every lesson has a "Listen" button. It says what the picture shows too. `tools/lesson_voices.py` records the lessons once with Sarvam Bulbul; until a recording is there, the phone's own voice reads.
+- Every lesson has a "Listen" button. It says what the picture shows too. All 13 lessons are recorded in English and Hinglish with Sarvam Bulbul (`tools/lesson_voices.py`), so listening costs no credits.
 - "Hear this chart" plays the shape of a chart as sound: higher is a gain or a higher price.
 - Screen readers hear each order, its result and how many losses there are today. Focus moves to each new screen.
 - Everything said on the call is also written. The promise and notes can be spoken or typed.
