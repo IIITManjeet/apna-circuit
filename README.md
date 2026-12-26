@@ -17,7 +17,7 @@ Built for the Sarvam Year-End Hackathon.
 ## What is here
 
 - **Learn** (`/learn`): 13 short lessons on options, risk, charges and scams. Each ends with one question. Facts that change carry their source and the date we checked them.
-- **Practise** (`/app`): two questions before the first buy, then the promise, the limits, the call and the lock.
+- **Practise** (`/app`): two questions before the first buy, then the promise, the limits, the call and the lock. After every loss the next BUY pauses: it asks what you just lost, in rupees, and whether the next trade will win it back.
 - **My mistakes** (`/notes`): say or type what went wrong. It is matched with similar mistakes from before. Notes stay in your browser.
 - **News**: headlines from SEBI's and RBI's own feeds, with links. No summary and no opinion. Orders that name private people are left out.
 - **These exist**: kill switches, loss-based exits, SEBI Check, SCORES and other help many traders never hear of.
