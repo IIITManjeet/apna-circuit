@@ -69,7 +69,7 @@ const ENGLISH = {
 const seen = new Map();                                          // checked already on this page: no request at all
 async function send(body) {
   if (body.text && seen.has(body.text)) { last = seen.get(body.text); tell(''); show(true); return; }
-  const b = [$('#go'), $('#mic'), $('#shot'), $('#try')]; b.forEach(x => x.disabled = true); hush(); tell(t(body.image ? { e: 'Reading the screenshot. This takes about four seconds.', h: 'Screenshot padh rahe hain. Kareeb chaar second lagenge.' } : { e: 'Reading the message', h: 'Message padh rahe hain' }));
+  const b = [$('#go'), $('#mic'), $('#shot'), $('#try')]; b.forEach(x => x.disabled = true); hush(); tell(t(body.image ? { e: 'Reading the screenshot. This takes about three seconds.', h: 'Screenshot padh rahe hain. Kareeb teen second lagenge.' } : { e: 'Reading the message', h: 'Message padh rahe hain' }));
   try {
     let key = ''; try { key = sessionStorage.sarvamKey || ''; } catch { } const pass = await account.token();
     const r = await fetch('/api/do', { ...limit(), method: 'POST', headers: { 'Content-Type': 'application/json', ...(key && { 'X-Sarvam-Key': key }), ...(pass && { Authorization: 'Bearer ' + pass }) }, body: JSON.stringify({ do: '/api/check', ...body }) });
