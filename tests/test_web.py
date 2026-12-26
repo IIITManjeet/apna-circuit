@@ -166,3 +166,11 @@ def test_a_refused_key_is_explained_and_never_printed(monkeypatch, capsys):
     for bad in ("short", "has space in it", "line\nbreak-abc"):
         with pytest.raises(ValueError):
             web.run({"do": "/api/key"}, "1.1.1.1", bad)
+
+
+def test_the_page_is_told_when_a_key_is_needed(monkeypatch):
+    monkeypatch.setenv("SARVAM_API_KEY", "ours")
+    assert web.run({"do": "/api/state"}, "9.9.9.9")["view"]["key"] == "trial"
+    assert web.run({"do": "/api/state"}, "9.9.9.9", "their_key_123")["view"]["key"] == "own"
+    monkeypatch.setenv("LIVE", "off")
+    assert web.run({"do": "/api/state"}, "9.9.9.9")["view"]["key"] == "needed"

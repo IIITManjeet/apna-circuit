@@ -40,12 +40,22 @@ The call's sentences are fixed for each language, so no model can change them. T
 
 ## Bring your own Sarvam key
 
-On the live site, open "Apni Sarvam key lagaiye" and paste your key. The app then runs on your credits, without our caps.
+The live site gives each visitor about one free voice round. After that, open "Apni Sarvam key lagaiye" and paste your own key,
+or go on in typed demo mode. With your key the app runs on your credits, without our caps. Set `LIVE=off` to need a key from the start.
 The key stays in that browser tab, passes through our server to Sarvam with each request, and is not saved or logged.
 
 Sarvam understands you, but it never decides. Every sentence of the call is written ahead of time in `talk.py` and `languages.py`, quotes are used only if you
 really said them, and nothing said on the call can change the lock in `day.py`. Common Hindi and English signs of distress are checked before any AI,
 and any alarm shows the Tele-MANAS helpline, 14416.
+
+## Speed and accuracy
+
+Measured with `tools/bench.py` against the live API from a GitHub runner, 26 Dec 2026:
+
+- Understanding an answer takes about 0.4 s. A whole spoken reply takes about 1.3 s, and about 2.7 s the first time.
+- Sentences are spoken in parallel, common ones are reused, and connections stay open.
+- On our 26 marked answers in 6 languages, Sarvam-105B sorted all 26 correctly. Prism caught all 8 signs of distress but sorted
+  only 10 of 18 stop-or-continue answers, so it is used for distress alone. This is a small set that we wrote ourselves.
 
 ## Run it
 

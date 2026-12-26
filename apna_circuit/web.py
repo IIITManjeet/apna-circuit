@@ -23,7 +23,8 @@ from .day import Day, MemoryBroker, MemoryLog, Refused, from_json, to_json
 from .sarvam import OWN_KEY, SarvamError, check_key, hear_bytes
 
 MAX_BODY, MAX_SOUND, MAX_STATE = 2_500_000, 1_200_000, 200_000
-PER_VISIT, PER_HOUR, PER_SERVER = 16, 48, 600         # Sarvam turns: one day, one address an hour, one server a day
+# Free turns on our Sarvam credits: enough to try one full round. After that, visitors bring their own key.
+PER_VISIT, PER_HOUR, PER_SERVER = 8, 16, 200         # one visitor a day, one address an hour, one server a day
 
 
 def _secret() -> bytes:
@@ -118,6 +119,10 @@ class Visit(app.Practice):
         if OWN_KEY.get():                                         # their own credits, so our caps do not apply
             return True
         return app.live() and os.environ.get("LIVE", "on") != "off" and not self.off and self.turns < PER_VISIT
+
+    def view(self) -> dict:
+        key = "own" if OWN_KEY.get() else "trial" if self.live() else "needed"
+        return {**super().view(), "key": key}
 
     def spend(self) -> None:
         """Called once before a request that uses Sarvam. Over the limit, the day goes on in typed mode."""
