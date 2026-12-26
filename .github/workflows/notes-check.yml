@@ -1,0 +1,25 @@
+name: Notes check
+on:
+  workflow_dispatch:
+  push:
+    paths: [tools/bench_notes.py, apna_circuit/notes.py, apna_circuit/news.py, .github/workflows/notes-check.yml]
+permissions:
+  contents: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q -r requirements.txt
+      - name: Check notes and news
+        env:
+          SARVAM_API_KEY: ${{ secrets.SARVAM_API_KEY }}
+        run: python tools/bench_notes.py 2>&1 | tee /tmp/notes.txt
+      - name: Save the result on its own branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q --orphan notes-check-result
+          git rm -rfq .
+          cp /tmp/notes.txt . && git add notes.txt && git commit -qm "Notes check" && git push -qf origin notes-check-result

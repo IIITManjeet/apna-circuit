@@ -31,10 +31,14 @@
     'Awaaz samajh nahi aayi. Phir se boliye ya likhiye.': 'I could not understand that. Please say it again or type it.', 'Apni limit boliye ya likhiye.': 'Say or type your limit.', 'Kuch sunai nahi diya. Likh kar bhejiye.': 'I heard nothing. Please type it.',
     'Recording bahut badi hai. 25 second se kam boliye.': 'That recording is too long. Keep it under 25 seconds.', 'Pehle apni key daaliye.': 'Enter your key first.', 'Is mein koi position nahi hai.': 'There is no position in this.', 'Pehle aaj ka vaada.': 'First, today’s promise.',
     'Rukne ka time 9:15 aur 3:30 ke beech hona chahiye.': 'The stop time must be between 9:15 and 3:30.', 'Limit lag chuki hai. Ab sirf band kar sakte hain.': 'Your limit is hit. You can only close now.', 'Pehle apna vaada boliye.': 'Say your promise first.',
+    'Aapki purani note': 'Your earlier note', 'Aaj kya galat hua?': 'What went wrong today?', 'Likh lijiye. Agli baar wahi galti ho, toh yaad dilayenge.': 'Write it down. If the same mistake comes back, we will remind you.',
+    'Samajh aaye, tabhi trade.': 'Trade only if you understand the trade.', 'Samajh gaya, BUY': 'I understand, BUY', 'Abhi nahi': 'Not now', 'Jab NIFTY upar jaaye': 'When NIFTY goes up', 'Jab NIFTY neeche jaaye': 'When NIFTY goes down',
+    'CE yaani call. Yeh NIFTY ke upar jaane par badhta hai.': 'CE means call. It gains when NIFTY goes up.', 'PE yaani put. Yeh NIFTY ke neeche jaane par badhta hai.': 'PE means put. It gains when NIFTY goes down.', 'Yeh lesson padhiye': 'Read this lesson',
+    'Sabse zyada kitna doob sakta hai?': 'What is the most you can lose?', 'Kuch nahi, rukne se wapas aa jayega': 'Nothing, it comes back if I wait', 'Expiry tak option zero ho sakta hai. Rukna koi guarantee nahi.': 'An option can go to zero by expiry. Waiting is no guarantee.',
     'recover mein aur doobta hoon': 'I lose more when I chase', 'Aapka avg': 'Your avg',
   };
   const PARTS = [[/^Vaada baaki (.*)$/, 'Promise due $1'], [/^Sirf exit (.*)$/, 'Exit only $1'], [/^Data ruka hai (.*)$/, 'No data $1'], [/^Lock lag raha (.*)$/, 'Locking $1'], [/^Band (\d.*)$/, 'Closed $1'], [/^Market band (.*)$/, 'Market closed $1'],
-    [/^Wajah: (.*)$/s, 'Reason: $1'], [/^Aapka vaada: (.*)$/s, 'Your promise: $1'], [/^(\S+) baje aapki limit lag gayi\.$/, 'You hit your limit at $1.']];
+    [/^Wajah: (.*)$/s, 'Reason: $1'], [/^(\S+ [CP]E) khareedne par fayda kab ho sakta hai\?$/, 'When can buying $1 gain?'], [/^Poora (\S+), aur charges$/, 'All of $1, plus charges'], [/^Aapka vaada: (.*)$/s, 'Your promise: $1'], [/^(\S+) baje aapki limit lag gayi\.$/, 'You hit your limit at $1.']];
   const WORDS = { 'loss wapas laana': 'winning it back', 'pakka lag raha tha': 'it felt certain', 'bas ek aur': 'just one more', 'limit galat lagi': 'the limit felt wrong', 'market ki baat': 'the market', 'kuch aur': 'something else' };
   const english = window.english = text => {
     const t = text.trim(); if (!t) return text;

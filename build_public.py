@@ -6,4 +6,6 @@ here, src = Path(__file__).parent, Path(__file__).parent / "apna_circuit"
 out = here / "public"
 shutil.copytree(src / "static", out / "static", dirs_exist_ok=True)
 page = (src / "page.html").read_text(encoding="utf-8")
-(out / "index.html").write_text(page.replace('data-theme="classic">', 'data-theme="classic" data-web>', 1), encoding="utf-8")
+for name, to in (("home", "index"), ("learn", "learn"), ("notes", "notes")):
+    shutil.copy(src / f"{name}.html", out / f"{to}.html")
+(out / "app.html").write_text(page.replace('data-theme="classic">', 'data-theme="classic" data-web>', 1), encoding="utf-8")

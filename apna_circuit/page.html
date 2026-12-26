@@ -17,7 +17,7 @@ html:not([data-theme=classic]) .brand{font-weight:800;letter-spacing:-.02em}
 body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);font:400 17px/1.45 Anek,system-ui,sans-serif;font-variant-numeric:tabular-nums}
 h1,h2,p{margin:0}h1{font:400 34px/1.08 var(--disp);color:var(--hi);text-wrap:balance}
 header{position:sticky;top:0;z-index:4;display:flex;align-items:center;gap:10px;background:var(--head);border-bottom:1px solid var(--line);padding:max(6px,env(safe-area-inset-top)) 12px 6px}
-.brand{font:400 23px/1 var(--disp);color:var(--hi);margin-right:auto;white-space:nowrap}
+.brand{text-decoration:none;font:400 23px/1 var(--disp);color:var(--hi);margin-right:auto;white-space:nowrap}
 .pill{font-weight:600;font-size:14px;white-space:nowrap;color:var(--dim)}.pill.on{color:var(--up)}.pill.bad{color:var(--dn)}
 #theme{width:auto;min-height:44px;font:600 14px Anek,system-ui,sans-serif;background:var(--box);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:4px 6px}
 .wrap{max-width:560px;margin:0 auto;padding:10px 10px 32px}
@@ -34,6 +34,8 @@ section,.stack{display:grid;gap:10px;align-content:start}
 .bell{display:block;width:104px;height:112px;margin:0 auto;transform-origin:50% 8%}
 @media(prefers-reduced-motion:no-preference){.tape div{animation:tape 34s linear infinite}@keyframes tape{to{transform:translateX(-100%)}}.stamp.go{animation:st .42s cubic-bezier(.2,1.5,.5,1) both}@keyframes st{from{transform:rotate(-4deg) scale(3.2);opacity:0}60%{opacity:1}}.bell{animation:bl .55s ease-in-out infinite alternate}@keyframes bl{from{transform:rotate(-17deg)}to{transform:rotate(17deg)}}.bell circle{animation:cl .55s ease-in-out infinite alternate}@keyframes cl{from{transform:translateX(9px)}to{transform:translateX(-9px)}}.jolt{animation:jo .45s}@keyframes jo{20%{transform:translate(-7px,3px)}40%{transform:translate(6px,-3px)}60%{transform:translate(-4px,2px)}80%{transform:translate(3px,0)}}section:not([hidden]){animation:in .3s ease-out}@keyframes in{from{opacity:0;transform:translateY(8px)}}button:active{transform:translateY(2px)}}
 .box>h2{font-weight:600;font-size:14px;color:var(--dim);background:var(--head);padding:5px 10px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}
+.past{display:block;background:var(--box);border-left:6px solid var(--dn);padding:12px 14px;color:var(--hi);text-decoration:none}.past b{display:block}
+#check{border:0;border-radius:12px;padding:0;width:min(94vw,460px);background:var(--box);color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.5)}#check::backdrop{background:rgba(8,30,24,.72)}#check form{display:grid;gap:12px;padding:22px 18px}#check fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:12px 0 0;display:grid;gap:8px}#check legend{padding:0;font-weight:600;color:var(--hi);float:left;width:100%}#check legend+*{clear:both}#check button.no{border-color:var(--dn);color:var(--dn)}#check button.yes{background:var(--buy);border-color:var(--buy);color:#fff}#check .why{color:var(--dn);font-size:15px}
 .pad{padding:12px}.soft{color:var(--dim);font-size:14px}
 button{font:600 18px/1.2 Anek,system-ui,sans-serif;min-height:52px;width:100%;border:1px solid var(--dim);border-radius:10px;background:transparent;color:var(--ink);cursor:pointer;padding:6px 14px}
 button.main{background:var(--act);border-color:var(--act);color:var(--actt);min-height:62px;font-size:21px;box-shadow:0 5px 0 -1px rgba(0,0,0,.28)}button.rec{background:var(--sell);border-color:var(--sell);color:#fff}
@@ -67,7 +69,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;text-deco
 </style>
 </head>
 <body>
-<header><span class="brand">Apna Circuit</span><span class="pill" id="pill" role="status"></span>
+<header><a class="brand" href="/">Apna Circuit</a><span class="pill" id="pill" role="status"></span>
   <select id="theme" aria-label="Theme"><option value="classic">Classic</option><option value="dark">Dark</option><option value="light">Light</option></select></header>
 <div class="tape" id="tape" aria-hidden="true"></div>
 <div class="wrap" id="wrap">
@@ -75,6 +77,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;text-deco
 <main id="dock">
   <section id="morning" hidden>
     <div class="cert"><p class="soft">Vaada Patra, sirf aaj ke liye</p><h1>Main, aaj apni limit par rukunga.</h1><p><b style="color:var(--hi)">“Agar do loss hue, toh main band karunga, kyunki…”</b></p></div>
+    <a class="past" id="past" href="/notes" hidden></a>
     <label id="langRow">Call kis bhasha mein aaye? / Call language<select id="lang"><option value="hi">हिन्दी / Hinglish</option><option value="en">English</option><option value="bn">বাংলা</option><option value="gu">ગુજરાતી</option><option value="kn">ಕನ್ನಡ</option><option value="ml">മലയാളം</option><option value="mr">मराठी</option><option value="od">ଓଡ଼ିଆ</option><option value="pa">ਪੰਜਾਬੀ</option><option value="ta">தமிழ்</option><option value="te">తెలుగు</option></select></label>
     <button class="main" id="recPromise">Apna vaada boliye</button>
     <p id="gotVoice" hidden role="status" class="up">Awaaz mil gayi. Ab limit chuniye.</p>
@@ -114,6 +117,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;text-deco
   <section id="lockedView" hidden>
     <div id="care" class="stack" hidden><p>Aap akele nahi hain. Kisi apne se abhi baat kijiye.</p><p>Tele-MANAS, 24 ghante: <a href="tel:14416"><b>14416</b></a></p></div>
     <div class="cert" id="lockCert"><p class="soft">Aaj ka hisaab, charges se pehle</p><h1 id="lockTitle">Aapne apna vaada nibhaya.</h1><dl class="kv" id="hisaab"></dl><p style="height:52px"></p><span class="stamp" id="shut">BAND</span></div>
+    <a class="past" href="/notes#new"><b>Aaj kya galat hua?</b>Likh lijiye. Agli baar wahi galti ho, toh yaad dilayenge.</a>
     <button id="forget" hidden>Meri recording mita dijiye</button>
     <button id="fresh">Naya practice din</button>
     <p class="soft">Investment advice nahi. “Naya practice din” sirf demo mein hai, asli broker ke saath nahi hoga.</p>
@@ -128,6 +132,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;text-deco
     <button id="hang">Call band karein</button></section>
 </div>
 </div>
+<dialog id="check"><form method="dialog"><h1>Samajh aaye, tabhi trade.</h1><p class="soft" id="checkFor"></p><div id="checkAsk" style="display:grid;gap:12px"></div><button class="main" id="checkGo" type="button" disabled>Samajh gaya, BUY</button><button value="no">Abhi nahi</button></form></dialog>
 <div id="err" role="alert" hidden></div>
 
 <script>
@@ -216,6 +221,7 @@ function tape(s){const key=s.orders.length+s.state;if(tape.k===key&&Date.now()-t
   const bits=[...s.market.map(x=>{const d=x.price-x.candles[0][0];return[`${x.symbol}  ${x.price.toFixed(2)} ${d<0?'▼':'▲'} ${Math.abs(d).toFixed(2)}`,d<0?'dn':'up']}),...(s.promise?[[`Aapka vaada: “${s.promise.said}”`]]:[['Pehle vaada, phir trade']]),...s.orders.slice(0,3).map(o=>[`${o.time} ${o.side.toUpperCase()} ${o.symbol} ${o.price.toFixed(2)}`]),['Practice market, pretend paisa']];
   $('tape').replaceChildren(...[0,1,2].map(()=>{const d=el('div');d.append(...bits.map(([t,c])=>el('span',c||'',t)));return d}))}
 addEventListener('world',paintWorld);
+{let n=[];try{n=JSON.parse(localStorage.notes||'[]')}catch{}if(n.length){const c={};n.forEach(x=>c[x.kind]=(c[x.kind]||0)+1);const top=n.filter(x=>x.kind!=='other').sort((a,b)=>c[b.kind]-c[a.kind]||b.at-a.at)[0]||n.at(-1);$('past').append(el('b','','Aapki purani note'),'“'+top.text.slice(0,140)+'”');$('past').hidden=false}}
 function draw(s){if(sealing)return;st=s;keyShown();paintWorld();tape(s);
   const [t,c]=STATES[s.state]||[s.state,''];$('pill').textContent=t+(s.promise?' '+s.time:'');$('pill').className='pill '+c;
   $('demoBox').hidden=s.live;$('typeBox').hidden=!s.live;
@@ -235,7 +241,7 @@ function market(s){const r=s.promise.rules,h=s.hisaab,stop=['close_first','locki
   if($('tabs').children.length!==s.market.length)$('tabs').replaceChildren(...s.market.map((x,i)=>{const t=el('button');t.setAttribute('role','tab');t.append(x.symbol,el('b'));t.onclick=()=>{pick2=i;market(st)};return t}));
   if(stop&&!s.market[pick2].qty)pick2=Math.max(0,s.market.findIndex(m=>m.qty));
   s.market.forEach((x,i)=>{const t=$('tabs').children[i],b=t.querySelector('b'),d=x.price-x.candles[0][0];t.setAttribute('aria-selected',i===pick2);b.textContent=x.price.toFixed(2)+(d<0?' ▼':' ▲');b.className=mood(d)});
-  const x=s.market[pick2];$('buy').disabled=stop;$('sell').disabled=!x.qty;$('drop').hidden=!x.qty;$('buy').querySelector('small').textContent=`75 @ ${x.price.toFixed(2)}`;$('sell').querySelector('small').textContent=x.qty?`${x.qty} @ ${x.price.toFixed(2)}`:'Position nahi';
+  const x=s.market[pick2];$('buy').disabled=stop;$('sell').disabled=!x.qty;$('drop').hidden=!x.qty;$('buy').querySelector('small').textContent=`65 @ ${x.price.toFixed(2)}`;$('sell').querySelector('small').textContent=x.qty?`${x.qty} @ ${x.price.toFixed(2)}`:'Position nahi';
   const line=(cells)=>{const t=el('tr');t.append(...cells.map(([v,c])=>el('td',c||'',v)));return t},held=s.market.filter(m=>m.qty);
   $('pos').replaceChildren(...(held.length?held.map(m=>line([[m.symbol],[m.qty],[m.avg.toFixed(2)],[money(m.open),mood(m.open)]])):[line([['Koi khuli position nahi'],[''],[''],['']])]));
   $('orderCount').textContent=s.orders.length||'';$('book').replaceChildren(...(s.orders.length?s.orders.slice(0,8).map(q=>line([[q.time],[q.side.toUpperCase(),q.side==='buy'?'up':'dn'],[q.symbol],[q.price.toFixed(2)]])):[line([['Abhi koi order nahi']])]));
@@ -250,7 +256,13 @@ function chart(x,halt){const cv=$('chart'),w=cv.clientWidth,H=cv.clientHeight;if
   if(halt){g.fillStyle=C('--sell');g.fillRect(0,H/2-19,w,38);g.fillStyle='#fff';g.font='600 17px Anek,system-ui,sans-serif';g.textAlign='center';g.fillText(`CIRCUIT  ${halt}`,w/2,H/2+1);g.textAlign='left'}
   cv.setAttribute('aria-label',`${x.symbol} chart, abhi ${x.price.toFixed(2)}`)}
 const deal=(path)=>act(async()=>draw(await post(path+encodeURIComponent(st.market[pick2].symbol))));
-$('buy').onclick=deal('/api/order?side=buy&symbol=');$('sell').onclick=deal('/api/order?side=sell&symbol=');$('drop').onclick=deal('/api/drop?symbol=');
+const buyNow=deal('/api/order?side=buy&symbol=');
+// Trade only if you understand the trade: two questions before the first buy of each kind.
+$('buy').onclick=()=>{const x=st.market[pick2],up=x.symbol.endsWith('CE');if(box.get('knows'+x.symbol))return buyNow();let left=2;$('checkGo').disabled=true;$('checkFor').textContent=`${x.symbol}, 1 lot, 65 @ ${x.price.toFixed(2)}`;
+  const ask=(q,right,wrong,why,lesson,flip)=>{const f=el('fieldset');f.append(el('legend','',q));const note=el('p','why');const opts=[[right,1],[wrong,0]];if(flip)opts.reverse();for(const[t,ok]of opts){const b=el('button','',t);b.type='button';b.onclick=()=>{if(ok){f.querySelectorAll('button').forEach(y=>y.disabled=true);b.disabled=false;b.className='yes';note.remove();b.onclick=null;if(!--left)$('checkGo').disabled=false}else{b.className='no';note.replaceChildren(why+' ',Object.assign(el('a','','Yeh lesson padhiye'),{href:'/learn#'+lesson}));f.append(note)}};f.append(b)}return f};
+  $('checkAsk').replaceChildren(ask(`${x.symbol} khareedne par fayda kab ho sakta hai?`,up?'Jab NIFTY upar jaaye':'Jab NIFTY neeche jaaye',up?'Jab NIFTY neeche jaaye':'Jab NIFTY upar jaaye',up?'CE yaani call. Yeh NIFTY ke upar jaane par badhta hai.':'PE yaani put. Yeh NIFTY ke neeche jaane par badhta hai.','callput',!up),
+    ask('Sabse zyada kitna doob sakta hai?',`Poora ${rs(x.price*65)}, aur charges`,'Kuch nahi, rukne se wapas aa jayega','Expiry tak option zero ho sakta hai. Rukna koi guarantee nahi.','expiry',up));
+  $('checkGo').onclick=()=>{box.set('knows'+x.symbol,'1');$('check').close();buyNow()};$('check').showModal()};$('sell').onclick=deal('/api/order?side=sell&symbol=');$('drop').onclick=deal('/api/drop?symbol=');
 try{$('lang').value=localStorage.lang||'hi'}catch{}if(!$('lang').value)$('lang').value='hi';let shownIn=$('lang').value;if(shownIn==='en'){const s=el('script');s.src='/static/english.js';document.head.append(s)}
 $('lang').onchange=e=>{const v=e.target.value;try{localStorage.lang=v}catch{}if((v==='en')!==(shownIn==='en')&&!sound)location.reload();shownIn=v};
 $('theme').value=document.documentElement.dataset.theme;$('theme').onchange=e=>{document.documentElement.dataset.theme=e.target.value;try{localStorage.theme=e.target.value}catch{}if(st?.promise)market(st)};

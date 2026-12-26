@@ -18,7 +18,7 @@ from datetime import date, datetime, time, timedelta
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import urlparse
 
-from . import app
+from . import app, notes
 from .day import Day, MemoryBroker, MemoryLog, Refused, from_json, to_json
 from .sarvam import OWN_KEY, SarvamError, check_key, hear_bytes
 
@@ -167,7 +167,7 @@ def _run(req: dict, who: str) -> dict:
     v.day.tick(v.now())
     said, sound = str(req.get("text") or "").strip()[:500], None
     out = None
-    if path in ("/api/promise", "/api/answer", "/api/pick"):
+    if path in ("/api/promise", "/api/answer", "/api/pick", "/api/note"):
         v.spend()
         if path != "/api/pick" and req.get("audio"):
             data = base64.b64decode(str(req["audio"]), validate=True)
@@ -182,6 +182,10 @@ def _run(req: dict, who: str) -> dict:
             out = v.hear_promise(said, sound, losses, q.get("why", "").strip()[:150], q.get("lang", "hi"))
         elif path == "/api/pick":
             out = v.pick()
+        elif path == "/api/note":
+            if not said:
+                raise ValueError("Kuch sunai nahi diya. Likh kar bhejiye.")
+            out = notes.take(said, v.live(), app.with_key, find=q.get("find") == "1")
         else:
             if not said:
                 raise ValueError("Kuch sunai nahi diya. Likh kar bhejiye.")

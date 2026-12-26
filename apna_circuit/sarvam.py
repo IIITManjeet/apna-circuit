@@ -179,6 +179,18 @@ def danger(text: str) -> float:
         raise SarvamError("Prism sent an incomplete reply.") from e
 
 
+def embed(texts: list[str]) -> list[list[float]]:
+    """EmbeddingGemma on Sarvam Token Factory: texts with a similar meaning get similar vectors."""
+    out = _post("/v2/embeddings", json={"model": "embeddinggemma-2", "input": texts})
+    try:
+        rows = sorted(out["data"], key=lambda x: x.get("index", 0))
+        if len(rows) != len(texts):
+            raise ValueError("wrong count")
+        return [x["embedding"] for x in rows]
+    except (KeyError, TypeError, ValueError) as e:
+        raise SarvamError("Sarvam sent an incomplete vector reply.") from e
+
+
 def in_english(text: str, lang: str) -> str:
     """What the trader said, in English, to help understand it. Never shown or spoken. Empty if not needed or not possible."""
     if lang in ("hi", "en"):

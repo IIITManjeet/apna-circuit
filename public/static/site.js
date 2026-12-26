@@ -1,0 +1,25 @@
+// Shared by the landing page, the lessons and the notes. English is in the page; Hinglish is in data-h.
+const $ = q => document.querySelector(q), all = q => [...document.querySelectorAll(q)];
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const keep = { get(k, d) { try { return JSON.parse(localStorage[k]) ?? d; } catch { return d; } }, set(k, v) { try { localStorage[k] = JSON.stringify(v); return true; } catch { return false; } } };
+let english = true; try { english = (localStorage.lang || 'en') === 'en'; } catch { }
+const t = x => typeof x === 'string' ? x : english ? x.e : x.h;
+const drawn = [];                                             // things to draw again when the language changes
+function speakLang() {
+  document.documentElement.lang = english ? 'en' : 'hi-Latn';
+  all('[data-h]').forEach(e => { e.dataset.e ??= e.textContent; e.textContent = english ? e.dataset.e : e.dataset.h; });
+  $('#tongue').textContent = english ? 'Hinglish' : 'English'; drawn.forEach(f => f());
+}
+$('#tongue').onclick = () => { english = !english; try { localStorage.lang = english ? 'en' : 'hi'; } catch { } speakLang(); };
+all('a[href="/app"]').forEach(a => a.addEventListener('click', () => { try { localStorage.lang ??= 'en'; } catch { } }));
+// A question with one right answer. A wrong pick explains itself and lets you try again.
+function question(box, q, done) {
+  const pick = el('div', 'pick'), why = el('p', 'why'); why.setAttribute('role', 'status'); why.hidden = true;
+  const list = q.flip ? [[q.no, 0], [q.yes, 1]] : [[q.yes, 1], [q.no, 0]];
+  for (const [text, ok] of list) {
+    const b = el('button', '', t(text)); b.type = 'button';
+    b.onclick = () => { why.hidden = false; why.textContent = t(q.why); why.className = ok ? 'why ok' : 'why'; b.className = ok ? 'yes' : 'no'; if (ok) { pick.querySelectorAll('button').forEach(x => { if (x !== b) x.disabled = true; }); b.onclick = null; done?.(); } };
+    pick.append(b);
+  }
+  box.append(pick, why);
+}
