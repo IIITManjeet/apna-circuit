@@ -2,7 +2,6 @@
 
 The trader's lines are spoken by a Bulbul voice. Prints no key.  python tools/demo_take.py take.json
 """
-import base64
 import hashlib
 import json
 import sys

@@ -156,6 +156,7 @@ function webCall(path,body){const job=queue.then(async()=>{const u=new URL(path,
     const r=await fetch('/api/do',{method:'POST',headers:{'Content-Type':'application/json',...(myKey&&{'X-Sarvam-Key':myKey})},body:JSON.stringify(req)}),d=await r.json().catch(()=>({error:'Server ne jawab nahi diya.'}));if(!r.ok)throw new Error(d.error);
     blob=d.state;box.set('day',blob);const old=web?.market;web=d.view;webAt=Date.now();
     if(d.new){if(u.pathname!=='/api/confirm')box.set('voice',myVoice=null)}else{const keep=JSON.parse(box.get('chart')||'null');web.market.forEach((x,i)=>{const c=old?.[i].candles||keep?.[i];if(c){x.candles=c;move(x,x.price)}})}
+    box.set('chart',JSON.stringify(web.market.map(x=>x.candles)));
     if(u.pathname==='/api/confirm'){myVoice=sound?await b64(sound):null;box.set('voice',myVoice)}if(u.pathname==='/api/forget')box.set('voice',myVoice=null);
     if(web.promise)web.promise.recording=!!myVoice;return d.result?{...d.result,recording:!!myVoice}:web});queue=job.catch(()=>{});return job}
 function move(x,p){x.price=Math.max(5,Math.round(p*100)/100);const c=x.candles.at(-1);c[1]=Math.max(c[1],x.price);c[2]=Math.min(c[2],x.price);c[3]=x.price;if(x.qty)x.open=Math.round((x.price-x.avg)*x.qty)}
@@ -202,7 +203,7 @@ function keyShown(){$('keyBox').hidden=!WEB;const over=!myKey&&st?.key==='needed
 $('keyForm').onsubmit=e=>{e.preventDefault();const k=$('key').value.trim();if(!k)return;act(async()=>{await queue;if(!/^[\w-]{8,200}$/.test(k))throw new Error('Yeh Sarvam key jaisi nahi lagti.');myKey=k;try{draw(await post('/api/key'));box.set('sarvamKey',k);$('key').value='';$('err').hidden=true;$('keyBox').open=false}catch(x){myKey='';throw x}finally{keyShown()}},'keyForm')()};
 $('keyOff').onclick=act(async()=>{myKey='';box.set('sarvamKey',null);keyShown();draw(await post('/api/state'))});keyShown();
 $('again').onclick=()=>{hush();sound=null;$('gotVoice').hidden=true;redo=true;show('morning')};
-$('yes').onclick=act(async()=>{hush();ctx??=new(window.AudioContext||webkitAudioContext)();ctx.resume();const next=await post('/api/confirm');$('ok').hidden=false;$('ok').classList.add('go');thump();if(!still)await wait(1000);draw(next)},'confirm');
+let sealing=false;$('yes').onclick=act(async()=>{hush();sealing=true;try{ctx??=new(window.AudioContext||webkitAudioContext)();ctx.resume();const next=await post('/api/confirm');$('ok').hidden=false;$('ok').classList.add('go');thump();if(!still)await wait(1000);sealing=false;draw(next)}finally{sealing=false}},'confirm');
 
 // ---- the day
 function show(id){if(id===screen)return;screen=id;for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!==id;scrollTo(0,0);paintWorld();engraveAll();if(id==='lockedView'){$('shut').classList.remove('go');void $('shut').offsetWidth;$('shut').classList.add('go')}}
@@ -215,7 +216,7 @@ function tape(s){const key=s.orders.length+s.state;if(tape.k===key&&Date.now()-t
   const bits=[...s.market.map(x=>{const d=x.price-x.candles[0][0];return[`${x.symbol}  ${x.price.toFixed(2)} ${d<0?'▼':'▲'} ${Math.abs(d).toFixed(2)}`,d<0?'dn':'up']}),...(s.promise?[[`Aapka vaada: “${s.promise.said}”`]]:[['Pehle vaada, phir trade']]),...s.orders.slice(0,3).map(o=>[`${o.time} ${o.side.toUpperCase()} ${o.symbol} ${o.price.toFixed(2)}`]),['Practice market, pretend paisa']];
   $('tape').replaceChildren(...[0,1,2].map(()=>{const d=el('div');d.append(...bits.map(([t,c])=>el('span',c||'',t)));return d}))}
 addEventListener('world',paintWorld);
-function draw(s){st=s;keyShown();paintWorld();tape(s);
+function draw(s){if(sealing)return;st=s;keyShown();paintWorld();tape(s);
   const [t,c]=STATES[s.state]||[s.state,''];$('pill').textContent=t+(s.promise?' '+s.time:'');$('pill').className='pill '+c;
   $('demoBox').hidden=s.live;$('typeBox').hidden=!s.live;
   if(!s.promise){if(screen!=='confirm')show('morning')}
