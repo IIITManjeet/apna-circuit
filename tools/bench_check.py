@@ -51,10 +51,10 @@ if __name__ == "__main__":
         bad = list(pool.map(lambda x: check.look(x[1], live), FRAUD)); ok = list(pool.map(lambda x: check.look(x, live), FINE))
     for name, pick in (("English", lambda l: l == "en"), ("Hindi and Hinglish", lambda l: l == "hi"), ("Other languages", lambda l: l not in ("en", "hi"))):
         rows = [(x, d) for x, d in zip(FRAUD, bad) if pick(x[0])]
-        print(f"{name}: warned on {sum(d['level'] != 'none' for _, d in rows)}/{len(rows)}, right sign {sum(x[2] in [s['sign'] for s in d['signs']] for x, d in rows)}/{len(rows)}")
-    print("Ordinary messages wrongly flagged:", sum(d["level"] != "none" for d in ok), "/", len(ok))
+        print(f"{name}: warned on {sum(bool(d['signs']) for _, d in rows)}/{len(rows)}, right sign {sum(x[2] in [s['sign'] for s in d['signs']] for x, d in rows)}/{len(rows)}")
+    print("Ordinary messages wrongly flagged:", sum(bool(d['signs']) for d in ok), "/", len(ok))
     if live: print("Answered by Sarvam:", sum(d["ai"] for d in bad + ok), "/", len(bad + ok))
     for (l, m, want), d in zip(FRAUD, bad):
         if want not in [s["sign"] for s in d["signs"]]: print("MISSED", l, want, [s["sign"] for s in d["signs"]], m[:90])
     for m, d in zip(FINE, ok):
-        if d["level"] != "none": print("FALSE ALARM", d["signs"], m)
+        if d['signs']: print("FALSE ALARM", d["signs"], m)

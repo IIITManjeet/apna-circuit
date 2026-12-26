@@ -28,7 +28,8 @@ def test_known_signs_are_found_without_ai(text, signs):
 @pytest.mark.parametrize("text", ["Never share your OTP or PIN with anyone. HDFC Bank", "Your OTP is 449201. Do not share it with anyone.",
                                   "NIFTY closed at 25,180 today.", "There is no guarantee of returns.", "Do not join any Telegram group."])
 def test_ordinary_messages_and_warnings_are_not_flagged(text):
-    assert check.look(text, False)["level"] == "none"
+    d = check.look(text, False)
+    assert not d["signs"] and d["level"] == "unsure"            # rules alone never say "nothing found"
 
 
 def test_ai_can_only_add_listed_signs_in_real_words(monkeypatch):
@@ -71,5 +72,5 @@ def test_it_works_through_the_server_and_never_says_safe(monkeypatch):
     long = "x " * 700 + "guaranteed profit"
     assert web.run({"do": "/api/check", "text": long}, "8.8.8.8")["result"]["level"] == "stop"
     js = (HERE / "static" / "check.js").read_text("utf-8")
-    assert set(re.findall(r"^  (\w+): \{ t: ", js, re.M)) == set(check.SIGNS) | {"stop", "slow", "none"}      # each sign has its words
+    assert set(re.findall(r"^  (\w+): \{ t: ", js, re.M)) == set(check.SIGNS) | {"stop", "slow", "none", "unsure"}      # each sign has its words
     assert not re.search(r"(is|looks|seems) safe|safe hai'|safe lagta", js.replace("yeh nahi ki yeh safe hai", ""))

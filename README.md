@@ -26,7 +26,7 @@ Built for the Sarvam Year-End Hackathon.
 
 Paste or say a message at `/check`. Fixed rules look for eleven signs of investment fraud, taken from SEBI's warnings. Sarvam-105B can add signs, but only from that list, and only by pointing at words that are really in the message, so a message cannot argue its way out. Every explanation is written by us. The page never says that a message is safe.
 
-Phone numbers, account numbers and UPI names are covered before the text goes to Sarvam, and nothing is saved. If Sarvam is down or the free turns are used up, the rules still answer. "I have already sent money" goes straight to 1930. How well it works on real messages has not been measured yet.
+Phone numbers, account numbers and UPI names are covered before the text goes to Sarvam, and nothing is saved. If Sarvam is down or the free turns are used up, the rules still answer, but they catch few messages alone (3 of 30 in `tools/bench_check.py`), so the page then says it could not check properly. "I have already sent money" goes straight to 1930. How well it works on real messages has not been measured yet.
 
 ## For people who cannot see, hear or type easily
 

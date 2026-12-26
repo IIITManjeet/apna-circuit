@@ -107,7 +107,7 @@ def look(text: str, live: bool) -> dict:
         except (SarvamError, ValueError, KeyError, TypeError) as e:
             print("Check by rules only:", str(e)[:120])
     strong = [k for k in SIGNS if k in found and k in STRONG]
-    level = "stop" if strong or len(found) > 1 else "slow" if found else "none"
+    level = "stop" if strong or len(found) > 1 else "slow" if found else "none" if used else "unsure"    # the rules alone miss most messages
     ids = list(dict.fromkeys(m[0] for m in UPI.finditer(text)))[:3]
     return {"text": text, "level": level, "signs": [{"sign": k, "words": clip(found[k])} for k in SIGNS if k in found], "paid": paid, "ai": used,
             "upi": [{"id": u, "valid": u.split("@")[1].lower().startswith("valid")} for u in ids], "care": talk.is_distress(text)}
