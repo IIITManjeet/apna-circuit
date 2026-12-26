@@ -1,6 +1,6 @@
 """Sign-in with Supabase, if it is set up. Everything else works without it.
 
-SUPABASE_URL and SUPABASE_KEY (the publishable key, which browsers may see) are all we need. The secret key is never used:
+The address and the publishable key below are public by design: every browser that signs in sees them. The secret key is never used:
 the database's own rules decide what each person can read, and how many checks they have left today.
 """
 from __future__ import annotations
@@ -11,8 +11,12 @@ import re
 import requests
 
 
+URL, KEY = "https://fhyhmldtguyvqvbnzfab.supabase.co", "sb_publishable_JCnjb7VoZyE7sf_Qq7dXPQ_CADn0Pj4"
+
+
 def setup() -> dict | None:
-    url, key = os.environ.get("SUPABASE_URL", "").strip().rstrip("/"), os.environ.get("SUPABASE_KEY", "").strip()
+    """Another project can be used through SUPABASE_URL and SUPABASE_KEY. SUPABASE_URL=off turns sign-in off."""
+    url, key = os.environ.get("SUPABASE_URL", URL).strip().rstrip("/"), os.environ.get("SUPABASE_KEY", KEY).strip()
     if not re.fullmatch(r"https://[a-z0-9-]+\.supabase\.co", url) or not key or key.startswith("sb_secret_") or _is_service(key):
         return None
     return {"url": url, "key": key}
