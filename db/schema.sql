@@ -80,12 +80,12 @@ grant select (id, at, trouble, wish, name, reply) on public.feedback to anon, au
 drop policy if exists "read shown" on public.feedback;
 create policy "read shown" on public.feedback for select to anon, authenticated using (shown and may_show);
 
--- The only way in. At most 200 a day, so nobody can fill the free database.
+-- The only way in. At most 2000 a day, so nobody can fill the free database.
 create or replace function public.leave_feedback(clear text, trades text, trouble text, wish text, name text, may_show boolean)
 returns boolean language plpgsql security definer set search_path = '' as $$
 begin
   perform pg_advisory_xact_lock(1930);
-  if (select count(*) from public.feedback f where f.at > now() - interval '1 day') >= 200 then return false; end if;
+  if (select count(*) from public.feedback f where f.at > now() - interval '1 day') >= 2000 then return false; end if;
   insert into public.feedback (clear, trades, trouble, wish, name, may_show)
     values (leave_feedback.clear, leave_feedback.trades, btrim(leave_feedback.trouble), btrim(coalesce(leave_feedback.wish, '')), btrim(coalesce(leave_feedback.name, '')), coalesce(leave_feedback.may_show, false));
   return true;

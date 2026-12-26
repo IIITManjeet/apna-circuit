@@ -124,9 +124,14 @@ def test_three_free_checks_then_sign_in(signed):
 
 
 def test_signed_in_people_use_their_own_turns(signed):
-    assert ask("x.y.z")["need"] == "key" and not signed.calls                                # a made-up pass
     assert ask("a.b.c")["ai"] and len(signed.calls) == 1
     assert ask("a.b.c", "Kal ka message")["need"] == "tomorrow" and len(signed.calls) == 1     # turns used up
+
+
+def test_when_sign_in_is_asleep_they_are_a_guest_not_worse(signed, monkeypatch):
+    monkeypatch.setattr(web, "GUESTS", web.Meter(1, 300, 86400))
+    assert ask("x.y.z", "pehla")["ai"]
+    assert ask("x.y.z", "doosra")["need"]
 
 
 def test_free_checks_have_a_ceiling_and_can_be_turned_off(signed, monkeypatch):

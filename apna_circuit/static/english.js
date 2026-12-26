@@ -38,6 +38,7 @@
     'Sabse zyada kitna doob sakta hai?': 'What is the most you can lose?', 'Kuch nahi, rukne se wapas aa jayega': 'Nothing, it comes back if I wait', 'Expiry tak option zero ho sakta hai. Rukna koi guarantee nahi.': 'An option can go to zero by expiry. Waiting is no guarantee.',
     'Kya agla trade yeh loss wapas laayega?': 'Will the next trade win this loss back?', 'Pata nahi. Woh ek naya risk hai': 'Nobody knows. It is a new risk', 'Haan, bas ek achha trade chahiye': 'Yes, I just need one good trade',
     'Market ko aapke loss ka pata nahi. Agla trade bhi doob sakta hai.': 'The market does not know about your loss. The next trade can lose too.',
+    'Free round khatam. Limit neeche likh kar chuniye.': 'The free rounds are used up. Set your limit below by typing.', 'Mann bhaari hai? Tele-MANAS, din-raat:': 'Feeling low? Tele-MANAS, day and night:', 'Bol kar ya likh kar jo bataate hain, woh samajhne ke liye Sarvam ko jaata hai.': 'What you say or type goes to Sarvam, to be understood.',
     'Seekhiye': 'Learn', 'Practice': 'Practise', 'Galtiyan': 'Mistakes',
     'recover mein aur doobta hoon': 'I lose more when I chase', 'Aapka avg': 'Your avg',
   };
