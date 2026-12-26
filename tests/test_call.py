@@ -124,7 +124,7 @@ def test_sarvam_failing_mid_call_changes_nothing(web, monkeypatch):
     monkeypatch.setattr(sarvam, "_post", broken)
     web("/api/pick", b"")
     a = web("/api/answer", b"bas ek aur")[1]
-    assert a["audio"] is None and a["kind"] == "continue" and web("/api/state")[1]["state"] == "locked"
+    assert a["audio"] == [] and a["kind"] == "continue" and web("/api/state")[1]["state"] == "locked"
 
 
 def test_call_always_ends():

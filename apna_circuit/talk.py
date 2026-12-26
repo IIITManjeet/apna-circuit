@@ -65,16 +65,19 @@ KEYS = [v for _, v in (CARE, ASK, *(LINES[k] for k in ("recover", "sure", "small
 SAY = {lang: dict(zip(KEYS, lines, strict=True)) for lang, lines in languages.LINES.items()}
 
 
-def in_language(parts: list, lang: str) -> str:
-    """Fixed sentences only. A part is (sentence, the trader's own words) or (which number sentence, the number)."""
+def sentences(parts: list, lang: str) -> list[tuple[str, bool]]:
+    """Fixed sentences only, each with whether it is the same for everyone (and so safe to keep and reuse).
+
+    A part is (sentence, the trader's own words) or (which number sentence, the number).
+    """
     out = []
     for line, extra in parts:
         if isinstance(line, int):
-            out.append(languages.NUMBERS[lang][line].format(extra))
+            out.append((languages.NUMBERS[lang][line].format(extra), True))
         else:
-            said = SAY[lang][line]
-            out.append(f"{said}: “{extra}”." if extra else said)
-    return " ".join(out)
+            said = SAY[lang][line] if lang != "hi" else line
+            out.append((f"{said}: “{extra}”." if extra else said, not extra))
+    return out
 
 
 def answer(meant: dict, state: str, why: str, at: str, turn: int) -> dict:

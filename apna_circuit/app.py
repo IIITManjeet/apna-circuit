@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import contextvars
 import json
-import os
 import random
 import threading
 import time as clock
@@ -20,7 +19,7 @@ from urllib.parse import parse_qs, urlparse
 from . import talk
 from .day import Day, Log, PracticeBroker, Refused, to_json
 from .engine import Rules
-from .sarvam import LANGS, SarvamError, api_key, danger, hear_bytes, sort_answer, in_english, speak_b64, understand
+from .sarvam import LANGS, SarvamError, api_key, danger, hear_bytes, sort_answer, in_english, speak_b64, speak_fixed, understand
 
 HERE = Path(__file__).parent
 MAX_BODY = 5_000_000
@@ -34,29 +33,39 @@ def live() -> bool:
     return bool(api_key())
 
 
-def with_key(pool, job, *args):
+POOL = ThreadPoolExecutor(max_workers=16, thread_name_prefix="sarvam")     # shared, so no request waits for threads to start
+
+
+def with_key(job, *args):
     """Run in another thread, still using this visitor's own key."""
-    return pool.submit(contextvars.copy_context().run, job, *args)
+    return POOL.submit(contextvars.copy_context().run, job, *args)
 
 
 def look_closer(said: str, before: str, lang: str = "hi") -> dict:
     """Sarvam-105B sorts the answer while Prism checks for distress. Either one can raise the alarm."""
-    with ThreadPoolExecutor(max_workers=3) as pool:
-        meaning, risk = with_key(pool, sort_answer, said, before), with_key(pool, danger, said)
-        english = with_key(pool, in_english, said, lang)
-        try:
-            meant = meaning.result()
-        except SarvamError as e:
-            print("Understanding skipped:", e)
-            meant = talk.guess(said)
-        try:
-            if risk.result() >= DANGER:
-                meant = {"kind": "distress", "excuse": "other", "words": ""}
-        except SarvamError as e:
-            print("Prism skipped:", e)
-        if talk.is_distress(english.result()):                  # our word list only knows Hindi and English
-            meant = {"kind": "distress", "excuse": "other", "words": ""}
-    return meant
+    meaning, risk = with_key(sort_answer, said, before), with_key(danger, said)
+    care = {"kind": "distress", "excuse": "other", "words": ""}
+    try:
+        meant = meaning.result()
+    except SarvamError as e:
+        print("Understanding skipped:", e)
+        meant = talk.guess(said)
+    try:
+        worried = risk.result() >= DANGER
+    except SarvamError as e:                                    # slower backup: our word list, on an English copy
+        print("Prism skipped:", e)
+        worried = talk.is_distress(in_english(said, lang))
+    return care if worried else meant
+
+
+def voices(lines: list[tuple[str, bool]], lang: str) -> list[str]:
+    """Each sentence is spoken at the same time, so a long reply is ready as fast as its longest sentence."""
+    jobs = [with_key(speak_fixed if same_for_all else speak_b64, text, lang) for text, same_for_all in lines]
+    try:
+        return [j.result() for j in jobs]
+    except SarvamError as e:                                    # voice is a bonus: the screen still shows the words
+        print("Voice skipped:", e)
+        return []
 
 
 class Practice:
@@ -102,14 +111,12 @@ class Practice:
     def live(self) -> bool:
         return live()
 
-    def voice(self, text: str, lang: str = "hi") -> str | None:
-        return voice(text, lang) if self.live() else None
-
-    def tell(self, text: str, line: str, parts: list) -> dict:
+    def tell(self, text: str, parts: list) -> dict:
         """What to show and what to say, in the language they chose."""
-        if self.lang != "hi":
-            text = line = talk.in_language(parts, self.lang)
-        return {"text": text, "voice": line, "lang": self.lang, "audio": self.voice(line, self.lang)}
+        lines = talk.sentences(parts, self.lang)
+        line = " ".join(t for t, _ in lines)
+        return {"text": text if self.lang == "hi" else line, "voice": line, "lang": self.lang,
+                "audio": voices(lines, self.lang) if self.live() else []}
 
     def now(self) -> datetime:
         # The practice clock never runs past the market, however long the page stays open.
@@ -144,7 +151,7 @@ class Practice:
         with self.guard:
             self.pending = (rules, said, why, sound)
         return {"said": said, "why": why, "rules": to_json(rules),
-                **self.tell(rules.spoken(), rules.spoken_hi(), rules.numbers())}
+                **self.tell(rules.spoken(), rules.numbers())}
 
     def confirm(self) -> None:
         with self.guard:
@@ -209,7 +216,7 @@ class Practice:
                 self.day.log.add(self.today, self.now(), "picked")
             self.said, self.answers = [], 0
             return {"at": hit[2]["hit_at"][11:16], "why": hit[2]["why"], "said": p[2]["said"], "reason": p[2]["why"],
-                    "recording": bool(self.recording()), "ask": self.tell(*talk.ASK, [(talk.ASK[1], "")])}
+                    "recording": bool(self.recording()), "ask": self.tell(talk.ASK[0], [(talk.ASK[1], "")])}
 
     def answer(self, said: str) -> dict:
         hit, p = self.day._last("limit_hit"), self.day._last("promise")
@@ -228,7 +235,7 @@ class Practice:
             self.day.log.add(self.today, self.now(), "answer", meant=meant["kind"], excuse=meant["excuse"])  # not the words
             out = talk.answer(meant, self.day.state(self.now()), p[2]["why"], hit[2]["hit_at"][11:16], self.answers)
         parts = out.pop("parts")
-        return {**out, **self.tell(out["text"], out["voice"], parts), "said": said}
+        return {**out, **self.tell(out["text"], parts), "said": said}
 
     def view(self) -> dict:
         with self.guard:
@@ -262,17 +269,6 @@ class Practice:
             else:
                 cost[f.symbol] = [q - f.qty, a]
         return {s: a for s, (q, a) in cost.items()}
-
-
-def voice(text: str, lang: str = "hi") -> str | None:
-    """Voice is a bonus: if it fails, the screen still shows the words."""
-    if not live():
-        return None
-    try:
-        return speak_b64(text, lang=lang)
-    except SarvamError as e:
-        print("Voice skipped:", e)
-        return None
 
 
 class Handler(BaseHTTPRequestHandler):

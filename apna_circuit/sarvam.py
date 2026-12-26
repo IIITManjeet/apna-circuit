@@ -3,21 +3,28 @@ from __future__ import annotations
 
 import base64
 import contextvars
+import difflib
 import json
 import os
 from datetime import time
 from decimal import Decimal, InvalidOperation
+from functools import lru_cache
 from pathlib import Path
 
 import requests
+from requests.adapters import HTTPAdapter
 
 from .engine import Rules
 
 BASE = "https://api.sarvam.ai"
+# One kept-open connection pool, so each call skips a new TLS handshake. Keys go in each request, never here.
+HTTP = requests.Session()
+HTTP.mount(BASE, HTTPAdapter(pool_connections=1, pool_maxsize=16))
 # The languages both Mayura and Bulbul speak.
 LANGS = {"hi": "hi-IN", "en": "en-IN", "bn": "bn-IN", "gu": "gu-IN", "kn": "kn-IN", "ml": "ml-IN",
          "mr": "mr-IN", "od": "od-IN", "pa": "pa-IN", "ta": "ta-IN", "te": "te-IN"}
 SOUNDS = {".webm": "audio/webm", ".m4a": "audio/mp4", ".mp4": "audio/mp4", ".ogg": "audio/ogg", ".wav": "audio/wav", ".mp3": "audio/mpeg"}
+PUNCTUATION = ".,;:!?।|\"'“”‘’()-"
 FIELDS = ("max_losses", "max_daily_loss", "max_trades", "stop_time")
 
 SCHEMA = {
@@ -64,7 +71,7 @@ def _post(path: str, **kwargs) -> dict:
     if not key:
         raise SarvamError("Set SARVAM_API_KEY first.")
     try:
-        r = requests.post(BASE + path, headers={"api-subscription-key": key},
+        r = HTTP.post(BASE + path, headers={"api-subscription-key": key},
                           timeout=25, **kwargs)
     except requests.RequestException as e:
         raise SarvamError(f"Could not reach Sarvam: {e}") from e
@@ -127,10 +134,22 @@ def _ask(system: str, user: str, name: str, schema: dict) -> str:
 
 
 def exact(part, whole: str) -> str:
-    """Keep the model's quote only if the trader really said it."""
-    flat = lambda t: " ".join(str(t).split()).casefold()
-    part = " ".join(str(part or "").split()).strip(" .,।\"'“”")
-    return part if part and flat(part) in flat(whole) else ""
+    """The trader's own words that the model pointed at, copied from what they really said. Empty if they did not say it.
+
+    A model may drop a comma or an ending, so the closest run of words is found and theirs is returned, never the model's.
+    """
+    bare = lambda words: ["".join(c for c in w.casefold() if c not in PUNCTUATION) for w in words]
+    said, want = whole.split(), " ".join(w for w in bare(str(part or "").split()) if w)
+    size, best, found = len(want.split()), 0.0, []
+    if not size:
+        return ""
+    plain = bare(said)
+    for n in {max(1, size - 1), size, size + 1}:
+        for i in range(len(said) - n + 1):
+            score = difflib.SequenceMatcher(None, want, " ".join(plain[i:i + n]), autojunk=False).ratio()
+            if score > best:
+                best, found = score, said[i:i + n]
+    return " ".join(found).strip(PUNCTUATION + " ") if best >= 0.88 else ""
 
 
 def sort_answer(text: str, before: str = "") -> dict:
@@ -146,15 +165,6 @@ def sort_answer(text: str, before: str = "") -> dict:
         return {"kind": "unclear", "excuse": "other", "words": ""}
     return {"kind": kind if kind in KINDS else "unclear", "excuse": excuse if excuse in EXCUSES else "other",
             "words": exact(words, text)}
-
-
-def understand(text: str, lang: str = "hi") -> tuple[Rules, str]:
-    """The limits, and the trader's own reason in their exact words."""
-    english = in_english(text, lang)
-    content = _ask(PROMPT, f"{text}\n\n(The same speech in English, to help you. Copy `why` from the original above: {english})" if english else text,
-                   "trading_rules", SCHEMA)
-    rules = rules_from_json(content)
-    return rules, exact(json.loads(content).get("why"), text)
 
 
 def danger(text: str) -> float:
@@ -180,6 +190,22 @@ def in_english(text: str, lang: str) -> str:
         return ""
 
 
+def understand(text: str, lang: str = "hi") -> tuple[Rules, str]:
+    """The limits, and the trader's own reason in their exact words.
+
+    Sarvam-105B usually manages alone. Only if it finds no limit do we spend a second more on English and ask again.
+    """
+    def ask(speech: str) -> tuple[Rules, str]:
+        content = _ask(PROMPT, speech, "trading_rules", SCHEMA)
+        return rules_from_json(content), exact(json.loads(content).get("why"), text)
+    try:
+        return ask(text)
+    except SarvamError as e:
+        if e.status or not (english := in_english(text, lang)):
+            raise
+    return ask(f"{text}\n\n(The same speech in English, to help you. Copy `why` from the original above: {english})")
+
+
 def rules_from_json(content: str) -> Rules:
     """Check the model's answer before trusting it."""
     try:
@@ -199,13 +225,18 @@ def rules_from_json(content: str) -> Rules:
         raise SarvamError(f"Could not understand the rule ({e}). Please say it again.") from e
 
 
-def speak(text: str, out: Path, speaker: str | None = None) -> Path:
-    out.write_bytes(base64.b64decode(speak_b64(text, speaker)))
+def speak(text: str, out: Path) -> Path:
+    out.write_bytes(base64.b64decode(speak_b64(text)))
     return out
 
 
-def speak_b64(text: str, speaker: str | None = None, lang: str = "hi") -> str:
-    body = {"text": text, "language_code": LANGS[lang], "model": "bulbul:v4-flash"}
-    if speaker:
-        body["speaker"] = speaker
-    return _pick(_post("/text-to-speech", json=body), "audios", 0)
+def speak_b64(text: str, lang: str = "hi") -> str:
+    """MP3, because it is about a third of the size of WAV on a phone connection."""
+    return _pick(_post("/text-to-speech", json={"text": text, "language_code": LANGS[lang], "model": "bulbul:v4-flash",
+                                                "output_audio_codec": "mp3"}), "audios", 0)
+
+
+@lru_cache(maxsize=256)
+def speak_fixed(text: str, lang: str) -> str:
+    """For sentences that are the same for everyone. A trader's own words must never come through here."""
+    return speak_b64(text, lang)

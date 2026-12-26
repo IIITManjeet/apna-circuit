@@ -188,6 +188,13 @@ LINES = {
 
 # With today's number filled in: losing trades, rupees lost, trades, stop time, when the limit was reached.
 NUMBERS = {
+    "hi": [
+        "{} loss के बाद आज के लिए बंद।",
+        "{} रुपये के loss पर आज के लिए बंद।",
+        "आज सिर्फ {} trade।",
+        "{} के बाद कोई नया trade नहीं।",
+        "पर आपकी अपनी limit {} पर आ गई।",
+    ],
     "en": [
         "Trading closes for today after {} losing trades.",
         "Trading closes for today at a loss of {} rupees.",

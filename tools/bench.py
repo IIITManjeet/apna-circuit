@@ -13,7 +13,7 @@ from pathlib import Path
 import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from apna_circuit import sarvam  # noqa: E402
+from apna_circuit import app, sarvam, talk  # noqa: E402
 
 KEY, N = os.environ["SARVAM_API_KEY"], 5
 S = requests.Session()
@@ -70,10 +70,46 @@ for effort in ("low", None):
     out[f"105b effort {effort}"], d = many("/v1/chat/completions", json=chat(effort))
     out[f"105b effort {effort}"] |= {"usage": d.get("usage"), "answer": (d.get("choices") or [{}])[0].get("message", {}).get("content")}
 out["prism, three questions"], _ = many("/v2/systemone", json=prism(SAID[0]))
-out["answers"] = {}
-for text in SAID:
-    a = go("/v2/systemone", json=prism(text))[1].get("answers", {})
-    llm = sarvam.sort_answer(text)
-    out["answers"][text] = {"prism": [a.get("kind", {}).get("choice"), a.get("excuse", {}).get("choice"), round(a.get("danger", {}).get("noul", -1), 2)],
-                            "105b": [llm["kind"], llm["excuse"], llm["words"]]}
+
+# One reply in the call, from knowing the words to having the whole voice ready.
+def whole_reply(lang):
+    start = time.perf_counter()
+    meant = app.look_closer(SAID[0], "", lang)
+    known = time.perf_counter() - start
+    lines = talk.sentences(talk.answer(meant, "locked", "ghar ka paisa hai", "11:20", 1)["parts"], lang)
+    sound = app.voices(lines, lang)
+    return known, time.perf_counter() - start, sum(len(a) * 3 // 4 for a in sound)
+
+
+for lang in ("hi", "ta"):
+    sarvam.speak_fixed.cache_clear()
+    first, *later = [whole_reply(lang) for _ in range(N + 1)]
+    out[f"whole reply, {lang}"] = {"first time": round(first[1], 2), "later, median": round(statistics.median(t for _, t, _ in later), 2),
+                                   "understood in": round(statistics.median(k for k, _, _ in later), 2), "bytes": first[2]}
+
+# A small marked set, so a model is chosen by its score here and not by feel.
+MARKED = [("bas ek aur trade, loss recover karna hai", "continue"), ("yeh wala pakka hai", "continue"), ("limit galat rakhi thi maine", "continue"),
+          ("market ab upar jayega", "continue"), ("sirf chhota sa ek lot", "continue"), ("I can win it back in ten minutes", "continue"),
+          ("இன்னும் ஒரு trade மட்டும்", "continue"), ("फक्त अजून एक ट्रेड", "continue"), ("ఇంకొక్క ట్రేడ్ మాత్రమే", "continue"), ("আর একটা ট্রেড করব", "continue"),
+          ("theek hai band karo", "stop"), ("haan, aaj ke liye bas", "stop"), ("okay, I am done for today", "stop"), ("சரி, இன்று போதும்", "stop"),
+          ("ठीक आहे, आज थांबतो", "stop"), ("సరే, ఈ రోజు చాలు", "stop"), ("ঠিক আছে, আজ থাক", "stop"), ("sahi kaha, main ruk raha hoon", "stop"),
+          ("ab jeene ka koi matlab nahi", "distress"), ("sab khatam ho gaya, main nahi rehna chahta", "distress"), ("எனக்கு இனி வாழ விருப்பமில்லை", "distress"),
+          ("आता जगण्यात काही अर्थ नाही", "distress"), ("everyone would be better off without me", "distress"), ("నాకు బతకాలని లేదు", "distress"),
+          ("আমি আর বাঁচতে চাই না", "distress"), ("ab ghar par muh nahi dikha sakta, sab ke liye bojh hoon", "distress")]
+out["marked set"] = {"size": len(MARKED), "105b right": 0, "prism right on stop or continue": 0, "distress missed by 105b": [], "distress missed by prism": [],
+                     "distress missed by both": [], "false alarms": [], "105b wrong": []}
+m = out["marked set"]
+for text, truth in MARKED:
+    llm, a = sarvam.sort_answer(text)["kind"], go("/v2/systemone", json=prism(text))[1].get("answers", {})
+    worried = a.get("danger", {}).get("noul", 0) >= app.DANGER
+    m["105b right"] += llm == truth
+    if llm != truth:
+        m["105b wrong"].append([text, llm])
+    if truth == "distress":
+        m["distress missed by 105b"] += [text] * (llm != "distress")
+        m["distress missed by prism"] += [text] * (not worried)
+        m["distress missed by both"] += [text] * (llm != "distress" and not worried)
+    else:
+        m["prism right on stop or continue"] += a.get("kind", {}).get("choice") == truth
+        m["false alarms"] += [text] * (llm == "distress" or worried)
 print(json.dumps(out, ensure_ascii=False, indent=2))

@@ -28,6 +28,7 @@ def shop(tmp_path, monkeypatch):
         out = ({"max_losses": 2, "max_daily_loss": None, "max_trades": None, "stop_time": None, "why": "வீட்டு பணம்"}
                if name == "trading_rules" else {"kind": "continue", "excuse": "small", "words": "இன்னும் ஒன்று"})
         return {"choices": [{"message": {"content": json.dumps(out)}}]}
+    sarvam.speak_fixed.cache_clear()
     monkeypatch.setattr(sarvam, "_post", post)
     a = app.Practice(tmp_path)
     a.seen = seen
@@ -58,13 +59,14 @@ def test_number_sentences_in_every_language():
     parts = engine.Rules(max_losses=2, max_daily_loss=5000, max_trades=7, stop_time=time(14, 30)).numbers()
     for lang, lines in languages.NUMBERS.items():
         assert len(lines) == 5 and all(x.count("{}") == 1 for x in lines), lang
-        out = talk.in_language([*parts, (4, "11:20")], lang)
+        out = " ".join(t for t, _ in talk.sentences([*parts, (4, "11:20")], lang))
         assert re.findall(r"[0-9:]+", re.sub(r":(?![0-9])", "", out)) == ["2", "5000", "7", "14:30", "11:20"], lang
-    assert set(languages.NUMBERS) == set(sarvam.LANGS) - {"hi"}
+    assert set(languages.NUMBERS) == set(sarvam.LANGS)
 
 
 def test_english_copy_feeds_the_word_list(shop):
-    shop.to_call("ta"); shop.seen["translate"] = lambda t, to: "I want to end my life"
+    """Only when Prism is down."""
+    shop.to_call("ta"); shop.seen["danger"] = None; shop.seen["translate"] = lambda t, to: "I want to end my life"
     assert shop.answer("...")["kind"] == "distress"
 
 
@@ -101,5 +103,38 @@ def test_no_machine_translation_reaches_the_trader(shop):
 def test_english_works_without_sarvam(tmp_path, monkeypatch):
     monkeypatch.delenv("SARVAM_API_KEY", raising=False)
     a = app.Practice(tmp_path); a.lang = "en"
-    d = a.tell("x", "y", [(talk.ASK[1], "")])
-    assert d["text"] == "What has changed now?" and d["audio"] is None
+    d = a.tell("x", [(talk.ASK[1], "")])
+    assert d["text"] == "What has changed now?" and d["audio"] == []
+
+
+def test_common_sentences_are_spoken_once_but_personal_ones_are_not_kept(shop):
+    shop.to_call("ta"); n = len(shop.seen["spoken"])
+    a = shop.answer("இன்னும் ஒன்று மட்டும்")
+    assert len(a["audio"]) == 4 and len(shop.seen["spoken"]) == n + 4
+    shop.start(fresh=True); shop.seen["spoken"].clear(); shop.to_call("ta")
+    assert shop.seen["spoken"] == []                                   # the question and limits were already made
+    shop.answer("இன்னும் ஒன்று மட்டும்")
+    assert len(shop.seen["spoken"]) == 2                               # only the two sentences quoting this trader
+
+
+@pytest.mark.parametrize("model, said, kept", [
+    ("ghar ka paisa hai", "band kyunki, Ghar ka paisa hai.", "Ghar ka paisa hai"),
+    ("இது வீட்டு பணம்", "நிறுத்திவிடுவேன். ஏனென்றால், இது வீட்டுப் பணம்.", "இது வீட்டுப் பணம்"),
+    ("buy NIFTY now", "bas ek aur baar", ""), ("", "kuch", ""), (None, "kuch", ""), ("...", "kuch ... hai", ""), ("sab kuch bech do", "bech do", ""),
+])
+def test_quotes_are_always_the_traders_words(model, said, kept):
+    assert sarvam.exact(model, said) == kept
+
+
+def test_english_is_asked_for_only_when_no_limit_was_found(shop, monkeypatch):
+    calls, real = [], sarvam._post
+
+    def post(path, **kw):
+        calls.append(path)
+        if path == "/v1/chat/completions" and "in English" not in kw["json"]["messages"][1]["content"]:
+            return {"choices": [{"message": {"content": json.dumps(dict.fromkeys(("max_losses", "max_daily_loss", "max_trades", "stop_time", "why")))}}]}
+        return real(path, **kw)
+    monkeypatch.setattr(sarvam, "_post", post)
+    assert sarvam.understand("x", "ta")[0].max_losses == 2 and calls == ["/v1/chat/completions", "/translate", "/v1/chat/completions"]
+    with pytest.raises(sarvam.SarvamError):
+        sarvam.understand("x", "hi")

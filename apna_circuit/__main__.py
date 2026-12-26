@@ -48,7 +48,7 @@ def morning(a) -> None:
     print(rules.spoken())
     HOME.mkdir(exist_ok=True)
     try:
-        play(speak(rules.spoken_hi(), HOME / "readback.wav", a.speaker))
+        play(speak(rules.spoken_hi(), HOME / "readback.mp3"))
     except SarvamError as e:
         print("Read-back voice skipped:", e)
     if input("Sahi hai? (y/n) ").strip().lower() != "y":
@@ -137,7 +137,6 @@ def main() -> None:
 
     m = sub.add_parser("morning", help="say today's rule")
     m.add_argument("audio", type=Path, help="recording of up to 30 seconds")
-    m.add_argument("--speaker", help="Bulbul v4 Flash voice name")
     m.set_defaults(run=morning)
 
     shared = argparse.ArgumentParser(add_help=False)

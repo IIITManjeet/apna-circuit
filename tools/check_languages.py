@@ -26,7 +26,7 @@ reply = talk.answer(meant, "locked", "ghar ka paisa hai", "11:20", 1)["parts"]
 rule = sarvam.Rules(max_losses=2, max_daily_loss=5000, max_trades=4, stop_time=sarvam.time(14, 30)).numbers()
 for lang in list(sarvam.LANGS)[1:]:
     start = time.time()
-    said = talk.in_language(reply + rule, lang)
+    said = " ".join(t for t, _ in talk.sentences(reply + rule, lang))
     sound = attempt(lambda: sarvam.speak_b64(said, lang=lang))
     out["languages"][lang] = {
         "text": said,
@@ -50,7 +50,7 @@ PROMISES = {"hi": "अगर दो loss हुए तो मैं बंद �
 out["promise"] = {}
 for lang, line in PROMISES.items():
     def whole():
-        heard = sarvam.hear_bytes(base64.b64decode(sarvam.speak_b64(line, lang=lang)), "voice.wav")
+        heard = sarvam.hear_bytes(base64.b64decode(sarvam.speak_b64(line, lang=lang)), "voice.mp3")
         rules, why = sarvam.understand(heard, lang)
         return {"heard": heard, "losses": rules.max_losses, "why": why}
     out["promise"][lang] = attempt(whole)
