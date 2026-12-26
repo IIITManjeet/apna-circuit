@@ -1,8 +1,8 @@
 # Apna Circuit
 
-![Apna Circuit](apna_circuit/static/share.jpg)
-
 **Your own voice calls you before the next bad trade.**
+
+![Apna Circuit](apna_circuit/static/share.jpg)
 
 In the morning, you say your limit aloud. When you hit it, your screen rings, and it is you, from that morning. Trading then stays closed for the day.
 
