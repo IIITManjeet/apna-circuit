@@ -84,21 +84,21 @@ def _reach(how: str, path: str, **kwargs) -> dict:
     key = api_key()
     if not key:
         raise SarvamError("Set SARVAM_API_KEY first.")
-    for again in (True, False):                              # one more try, and only when Sarvam did no work the first time
+    for again in (True, False):                              # one more try, for a dropped connection or a busy server
         try:
             r = getattr(HTTP, how)(BASE + path, headers={"api-subscription-key": key}, timeout=(4, 25), **kwargs)
         except (requests.ConnectionError, requests.exceptions.ChunkedEncodingError) as e:
-            if again:
+            if again and "files" not in kwargs:              # never send a recording or a picture twice
                 continue
-            raise SarvamError(f"Could not reach Sarvam: {e}") from e
+            raise SarvamError(f"Could not reach Sarvam: {type(e).__name__}") from e
         except requests.RequestException as e:               # it was slow: asking again would only make the wait longer
-            raise SarvamError(f"Could not reach Sarvam: {e}") from e
+            raise SarvamError(f"Could not reach Sarvam: {type(e).__name__}") from e
         if again and r.status_code in (429, 502, 503, 504):
             sleep(0.4)
             continue
         break
     if not r.ok:
-        error = SarvamError(f"Sarvam {path} returned {r.status_code}: {r.text[:300].replace(key, '***')}")
+        error = SarvamError(f"Sarvam {path} returned {r.status_code}")                 # never its text: it could repeat what the person said
         error.status = r.status_code
         raise error
     try:

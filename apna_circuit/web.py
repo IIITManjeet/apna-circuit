@@ -7,6 +7,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import hmac
+import ipaddress
 import json
 import os
 import re
@@ -22,9 +23,14 @@ from . import app, check, notes, people
 from .day import Day, MemoryBroker, MemoryLog, Refused, from_json, to_json
 from .sarvam import OWN_KEY, SarvamError, check_key, hear_bytes, read_picture
 
+# The practice day follows the clock in India, wherever this server runs.
+os.environ["TZ"] = "IST-5:30"
+if hasattr(clock, "tzset"):
+    clock.tzset()
+
 MAX_BODY, MAX_SOUND, MAX_STATE, MAX_SHOT = 2_500_000, 1_200_000, 200_000, 1_700_000
 # Free turns on our Sarvam credits: enough to try one full round. After that, visitors bring their own key.
-PER_VISIT, PER_HOUR, PER_SERVER = 8, 16, 200         # one visitor a day, one address an hour, one server a day
+PER_VISIT, PER_HOUR, PER_SERVER = 8, 64, 400         # one visitor a day, one address an hour, one server a day
 
 
 def _secret() -> bytes:
@@ -71,15 +77,26 @@ class Meter:
 
 
 METER = Meter()
-GUEST_SHOTS, SHOTS = Meter(1, 60, 86400), Meter(5, 100, 86400)      # each screenshot costs half a rupee: one a day, five after signing in
-GUESTS = Meter(3, 300, 86400)          # message checks for people who have not signed in: three a day from one address
+
+
+def address(ip: str) -> str:
+    """One home or phone can change the end of an IPv6 address at will, so the first half is what counts."""
+    try:
+        a = ipaddress.ip_address(ip)
+        return str(ipaddress.ip_network((a, 64), strict=False)) if a.version == 6 else str(a)
+    except ValueError:
+        return ip
+
+
+GUEST_SHOTS, SHOTS = Meter(3, 60, 86400), Meter(10, 60, 86400)      # each screenshot costs half a rupee
+GUESTS = Meter(10, 300, 86400)         # message checks without signing in. Judges and families often share one address
 
 
 class Visit(app.Practice):
     """One visitor's practice day, rebuilt for each request."""
 
     def __init__(self, token=None, who: str = ""):
-        self.guard, self.who, self.off, self.beats = threading.RLock(), who, False, 0
+        self.guard, self.who, self.off, self.beats, self.spent = threading.RLock(), who, False, 0, False
         d = unseal(token)
         self.fresh = d is None
         if d is None:
@@ -123,7 +140,7 @@ class Visit(app.Practice):
     def live(self) -> bool:
         if OWN_KEY.get():                                         # their own credits, so our caps do not apply
             return True
-        return app.live() and os.environ.get("LIVE", "on") != "off" and not self.off and self.turns < PER_VISIT
+        return app.live() and os.environ.get("LIVE", "on") != "off" and not self.off and (self.spent or self.turns < PER_VISIT)
 
     def view(self) -> dict:
         key = "own" if OWN_KEY.get() else "trial" if self.live() else "needed"
@@ -134,6 +151,7 @@ class Visit(app.Practice):
         if self.live() and not OWN_KEY.get():
             if METER.allow(self.who):
                 self.turns += 1
+                self.spent = True                              # this request is paid for, even if it was the last free one
             else:
                 self.off = True
 
@@ -184,6 +202,7 @@ def check_message(req: dict, token: str, who: str = "") -> dict:
         if not live:
             on = app.live() and os.environ.get("LIVE", "on") != "off"
             left = people.take_turn(token) if on else None
+            token = token if left is not None else ""
             if not on or not (GUEST_SHOTS.allow(who) if not token else left is not None and left >= 0 and SHOTS.allow(who)):
                 raise ValueError("Aaj ke free screenshot khatam. Message likh kar check kijiye.")
         said = read_picture(jpeg)[:check.LONG]
@@ -193,6 +212,7 @@ def check_message(req: dict, token: str, who: str = "") -> dict:
     if not live:
         on = app.live() and os.environ.get("LIVE", "on") != "off"
         left = people.take_turn(token) if on else None
+        token = token if left is not None else ""              # sign-in is asleep or expired: treat them as a guest, not worse
         live = on and not token and bool(said) and not req.get("audio") and GUESTS.allow("check:" + who) or left is not None and left >= 0 and METER.allow("check:" + hashlib.sha256(token.encode()).hexdigest()[:16])
         need = None if live else "tomorrow" if left is not None else "signin" if people.setup() and not token else "key"
     if req.get("audio"):
@@ -202,6 +222,9 @@ def check_message(req: dict, token: str, who: str = "") -> dict:
     if not said:
         raise ValueError("Kuch sunai nahi diya. Message likhiye ya paste kijiye.")
     return {"result": {**check.look(said, live), "need": need}}
+
+
+OVER = "Free round khatam. Limit neeche likh kar chuniye."
 
 
 def _run(req: dict, who: str) -> dict:
@@ -214,6 +237,8 @@ def _run(req: dict, who: str) -> dict:
     out = None
     if path in ("/api/promise", "/api/answer", "/api/pick", "/api/note"):
         v.spend()
+        if path == "/api/promise" and req.get("live") and not v.live():      # never make up a promise for someone who spoke one
+            raise ValueError(OVER)
         if path != "/api/pick" and req.get("audio"):
             data, name = sound_of(req)
             said = hear_bytes(data, name) if v.live() else ""
@@ -267,7 +292,7 @@ class handler(BaseHTTPRequestHandler):
             req = json.loads(raw)
             if not isinstance(req, dict):
                 raise ValueError("Galat request.")
-            who = (self.headers.get("X-Real-Ip") or self.headers.get("X-Forwarded-For") or "?").split(",")[0].strip()
+            who = address((self.headers.get("X-Real-Ip") or self.headers.get("X-Forwarded-For") or "?").split(",")[0].strip())
             self.reply(run(req, who, own, (self.headers.get("Authorization") or "").removeprefix("Bearer ").strip()))
         except (Refused, SarvamError) as e:
             text = str(e) if isinstance(e, Refused) else "Awaaz samajh nahi aayi. Phir se boliye ya likhiye."
@@ -279,6 +304,9 @@ class handler(BaseHTTPRequestHandler):
         except (ValueError, KeyError, TypeError, zlib.error) as e:
             safe = str(e) if isinstance(e, ValueError) and type(e) is ValueError and "\\" not in str(e) and len(str(e)) < 90 else "Kuch gadbad hui."
             self.reply({"error": safe}, 400)
+        except Exception as e:                                   # whatever arrives, the person gets an answer
+            print("Unexpected:", type(e).__name__)
+            self.reply({"error": "Kuch gadbad hui."}, 500)
 
     def log_message(self, *args) -> None:
         pass

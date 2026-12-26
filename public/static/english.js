@@ -41,6 +41,7 @@
     'Meri khuli position band kijiye': 'Close my open position', 'Position band ho gayi. Aaj ke liye lock.': 'Position closed. Locked for today.',
     'Aur khareedne se kya hoga?': 'What will buying more do?', 'Average theek hoga, risk wahi rahega': 'Fix my average, with the same risk', 'Average badalta hai, par paisa zyada lagta hai. Isi liye chhota loss bada banta hai.': 'The average changes, but more money is at stake. This is how a small loss becomes a big one.',
     'Yeh limit bahut door hai.': 'This limit is very far away.', 'Itne loss ke baad rukna shayad kaam na aaye. Chaahein toh chhoti limit boliye.': 'Stopping after that much may not help you. You can say a smaller limit.',
+    'Free round khatam. Limit neeche likh kar chuniye.': 'The free rounds are used up. Set your limit below by typing.', 'Mann bhaari hai? Tele-MANAS, din-raat:': 'Feeling low? Tele-MANAS, day and night:', 'Bol kar ya likh kar jo bataate hain, woh samajhne ke liye Sarvam ko jaata hai.': 'What you say or type goes to Sarvam, to be understood.',
     'Seekhiye': 'Learn', 'Practice': 'Practise', 'Galtiyan': 'Mistakes',
     'recover mein aur doobta hoon': 'I lose more when I chase', 'Aapka avg': 'Your avg',
   };

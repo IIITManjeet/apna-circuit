@@ -104,6 +104,7 @@ header .me{display:block;width:40px;height:40px;border-radius:50%;overflow:hidde
       <form id="keyForm" class="stack"><label>Sarvam API key<input id="key" type="password" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false"></label><button>Key check karke lagaiye</button></form>
       <button id="keyOff" hidden>Meri key hataiye</button>
       <p class="soft">Key se app aapke Sarvam credits par chalta hai, hamari limit ke bina. Key sirf isi tab mein rehti hai. Har request par hamare server se hokar Sarvam ko jaati hai, hum use save nahi karte. Key <a href="https://dashboard.sarvam.ai" target="_blank" rel="noopener">Sarvam dashboard</a> se milti hai.</p></details>
+    <p class="soft">Bol kar ya likh kar jo bataate hain, woh samajhne ke liye Sarvam ko jaata hai.</p>
     <p class="soft">Practice market, pretend paisa. Sirf option khareedne walon ke liye.</p>
   </section>
 
@@ -144,7 +145,7 @@ header .me{display:block;width:40px;height:40px;border-radius:50%;overflow:hidde
   <section id="talkBox" hidden><div class="box"><h2><span>Call chal raha hai</span></h2><div id="chat" aria-live="polite"></div></div>
     <div class="stack" id="reply" hidden><button id="recAnswer" class="main">Jawab boliye</button>
       <form id="typeAnswer" class="send"><label>Ya likh dijiye<input id="answerText" maxlength="200" autocomplete="off"></label><button>Bhejiye</button></form></div>
-    <button id="hang">Call band karein</button></section>
+    <button id="hang">Call band karein</button><p class="soft">Mann bhaari hai? Tele-MANAS, din-raat: <a href="tel:14416">14416</a></p></section>
 </div>
 </div>
 <dialog id="check"><form method="dialog"><h1>Samajh aaye, tabhi trade.</h1><p class="soft" id="checkFor"></p><div id="checkAsk" style="display:grid;gap:12px"></div><button class="main" id="checkGo" type="button" disabled>Samajh gaya, BUY</button><button value="no">Abhi nahi</button></form></dialog>
@@ -173,9 +174,9 @@ function fail(m){$('err').textContent=m;$('err').hidden=false;clearTimeout(fail.
 const WEB='web' in document.documentElement.dataset,box={get(k){try{return sessionStorage[k]}catch{}},set(k,v){try{v==null?sessionStorage.removeItem(k):sessionStorage[k]=v}catch{}}};
 let myKey=box.get('sarvamKey')||'',blob=box.get('day')||null,myVoice=box.get('voice')||null,web=null,webAt=0,queue=Promise.resolve();
 const b64=b=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(b)});
-function webCall(path,body){const job=queue.then(async()=>{const u=new URL(path,location),req={do:u.pathname,q:Object.fromEntries(u.searchParams),state:blob,prices:web&&Object.fromEntries(web.market.map(x=>[x.symbol,x.price]))};
+function webCall(path,body){const job=queue.then(async()=>{const u=new URL(path,location),req={live:!!web?.live,do:u.pathname,q:Object.fromEntries(u.searchParams),state:blob,prices:web&&Object.fromEntries(web.market.map(x=>[x.symbol,x.price]))};
     if(body instanceof Blob&&!web?.live)req.text='';else if(body instanceof Blob){req.kind=body.type;req.audio=(await b64(body)).split(',')[1]}else req.text=body||'';
-    const r=await fetch('/api/do',{method:'POST',...(AbortSignal.timeout?{signal:AbortSignal.timeout(45000)}:{}),headers:{'Content-Type':'application/json',...(myKey&&{'X-Sarvam-Key':myKey})},body:JSON.stringify(req)}).catch(()=>{throw new Error('Connect nahi ho paaya. Internet dekh kar phir koshish kijiye.')}),d=await r.json().catch(()=>({error:'Server ne jawab nahi diya.'}));if(!r.ok)throw new Error(d.error);
+    const r=await fetch('/api/do',{method:'POST',...(AbortSignal.timeout?{signal:AbortSignal.timeout(45000)}:{}),headers:{'Content-Type':'application/json',...(myKey&&{'X-Sarvam-Key':myKey})},body:JSON.stringify(req)}).catch(()=>{throw new Error('Connect nahi ho paaya. Internet dekh kar phir koshish kijiye.')}),d=await r.json().catch(()=>({error:'Server ne jawab nahi diya.'}));if(!r.ok){if(d.error?.startsWith('Free round khatam')&&web){web.live=false;web.key='needed'}throw new Error(d.error)}
     blob=d.state;box.set('day',blob);const old=web?.market;web=d.view;webAt=Date.now();
     if(d.new){if(u.pathname!=='/api/confirm')box.set('voice',myVoice=null)}else{const keep=JSON.parse(box.get('chart')||'null');web.market.forEach((x,i)=>{const c=old?.[i].candles||keep?.[i];if(c){x.candles=c;move(x,x.price)}})}
     box.set('chart',JSON.stringify(web.market.map(x=>x.candles)));
@@ -187,7 +188,7 @@ let beats=0;function webBeat(){beats++;const start=web.t0??=((h,m)=>h*60+m)(...w
   const cap=+web.promise?.rules.max_daily_loss,down=web.hisaab.result+Math.min(0,web.market.reduce((a,x)=>a+(x.qty?x.open:0),0));if(cap&&web.state==='watching'&&down<=-cap&&beats%2===0)webCall('/api/state').catch(()=>{});
   const stop=web.promise?.rules.stop_time;if(stop&&web.state==='watching'&&web.time>=stop.slice(0,5)&&beats%5===0)webCall('/api/state').catch(()=>{})}
 async function post(path,body){if(WEB)return webCall(path,body);const r=await fetch(path,{method:'POST',body:body??'',headers:{'Content-Type':body instanceof Blob?body.type:'text/plain'}});const d=await r.json();if(!r.ok)throw new Error(d.error);return d}
-const act=(job,area)=>async()=>{const b=area?[...$(area).querySelectorAll('button:not(#hang)')]:[];b.forEach(x=>x.disabled=true);try{await job()}catch(e){fail(e.message||'Kuch gadbad hui.')}b.forEach(x=>x.disabled=false)};
+let acting=0;const act=(job,area)=>async()=>{if(!area&&acting)return;acting++;const b=area?[...$(area).querySelectorAll('button:not(#hang)')]:[];b.forEach(x=>x.disabled=true);try{await job()}catch(e){fail(e.message||'Kuch gadbad hui.')}finally{acting--}b.forEach(x=>x.disabled=false)};
 
 // One player for everything, woken by the first tap, because phones block sound that starts long after a tap.
 const player=new Audio();let turn=0;addEventListener('click',()=>{if(playing)return;player.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';player.play().catch(()=>{})},{once:true,capture:true});
