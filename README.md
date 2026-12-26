@@ -35,7 +35,8 @@ Built for the Sarvam Year-End Hackathon.
 ## Languages
 
 Choose the language of the call: Hindi/Hinglish, English, Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi,
-Tamil or Telugu. Your own words are quoted exactly as you said them, never translated. The buttons are still in Hinglish.
+Tamil or Telugu. Your own words are quoted exactly as you said them, never translated. With English, the whole page is in English.
+With the others, the buttons stay in Hinglish.
 The call's sentences are fixed for each language, so no model can change them. They still need review by native speakers.
 
 ## Bring your own Sarvam key

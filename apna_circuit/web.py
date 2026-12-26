@@ -173,7 +173,7 @@ def _run(req: dict, who: str) -> dict:
             data = base64.b64decode(str(req["audio"]), validate=True)
             if len(data) > MAX_SOUND:
                 raise ValueError("Recording bahut badi hai. 25 second se kam boliye.")
-            ext = {"audio/mp4": "m4a", "audio/ogg": "ogg", "audio/wav": "wav"}.get(re.split("[; ]", str(req.get("kind", "")))[0], "webm")
+            ext = {"audio/mp4": "m4a", "audio/ogg": "ogg", "audio/wav": "wav", "audio/mpeg": "mp3"}.get(re.split("[; ]", str(req.get("kind", "")))[0], "webm")
             said = hear_bytes(data, "voice." + ext) if v.live() else ""
         if path == "/api/promise":
             if v.live() and not said:

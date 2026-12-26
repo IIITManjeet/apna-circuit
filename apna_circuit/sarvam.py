@@ -25,6 +25,7 @@ LANGS = {"hi": "hi-IN", "en": "en-IN", "bn": "bn-IN", "gu": "gu-IN", "kn": "kn-I
          "mr": "mr-IN", "od": "od-IN", "pa": "pa-IN", "ta": "ta-IN", "te": "te-IN"}
 SOUNDS = {".webm": "audio/webm", ".m4a": "audio/mp4", ".mp4": "audio/mp4", ".ogg": "audio/ogg", ".wav": "audio/wav", ".mp3": "audio/mpeg"}
 PUNCTUATION = ".,;:!?।|\"'“”‘’()-"
+VOICE = "shubh_enhi_companion"           # calm; it speaks every language here
 FIELDS = ("max_losses", "max_daily_loss", "max_trades", "stop_time")
 
 SCHEMA = {
@@ -230,9 +231,9 @@ def speak(text: str, out: Path) -> Path:
     return out
 
 
-def speak_b64(text: str, lang: str = "hi") -> str:
+def speak_b64(text: str, lang: str = "hi", speaker: str = VOICE) -> str:
     """MP3, because it is about a third of the size of WAV on a phone connection."""
-    return _pick(_post("/text-to-speech", json={"text": text, "language_code": LANGS[lang], "model": "bulbul:v4-flash",
+    return _pick(_post("/text-to-speech", json={"text": text, "language_code": LANGS[lang], "model": "bulbul:v4-flash", "speaker": speaker,
                                                 "output_audio_codec": "mp3"}), "audios", 0)
 
 

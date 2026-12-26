@@ -245,12 +245,13 @@ function chart(x,halt){const cv=$('chart'),w=cv.clientWidth,H=cv.clientHeight;if
   g.font='14px Anek,system-ui,sans-serif';g.textBaseline='middle';g.lineWidth=1;for(let i=0;i<5;i++){const v=lo+(hi-lo)*(i+.5)/5,y=Math.round(Y(v))+.5;g.strokeStyle=C('--line');g.beginPath();g.moveTo(0,y);g.lineTo(R,y);g.stroke();g.fillStyle=C('--dim');g.fillText(v.toFixed(1),R+6,y)}
   k.forEach((c,i)=>{const up=c[3]>=c[0],X=i*s+s/2,b=Math.max(3,s*.62),y0=Y(Math.max(c[0],c[3])),y1=Y(Math.min(c[0],c[3]));g.strokeStyle=g.fillStyle=C(up?'--up':'--dn');g.beginPath();g.moveTo(X,Y(c[1]));g.lineTo(X,y0);g.moveTo(X,y1);g.lineTo(X,Y(c[2]));g.stroke();if(up){g.strokeRect(X-b/2+.5,y0,b-1,Math.max(1,y1-y0))}else g.fillRect(X-b/2,y0,b,Math.max(1.5,y1-y0))});   // rising candles are hollow, so colour is never the only sign
   const tag=(v,col,ink,t)=>{const y=Y(v);g.strokeStyle=col;g.setLineDash([5,4]);g.beginPath();g.moveTo(0,y);g.lineTo(R,y);g.stroke();g.setLineDash([]);g.fillStyle=col;g.fillRect(R,y-10,54,20);g.fillStyle=ink;g.fillText(v.toFixed(2),R+4,y+1);if(t){g.fillStyle=col;g.fillText(t,6,y-10)}};
-  if(x.avg)tag(x.avg,C('--act'),C('--actt'),'Aapka avg');tag(x.price,C('--hi'),C('--bg'));
+  if(x.avg)tag(x.avg,C('--act'),C('--actt'),window.english?.('Aapka avg')??'Aapka avg');tag(x.price,C('--hi'),C('--bg'));
   if(halt){g.fillStyle=C('--sell');g.fillRect(0,H/2-19,w,38);g.fillStyle='#fff';g.font='600 17px Anek,system-ui,sans-serif';g.textAlign='center';g.fillText(`CIRCUIT  ${halt}`,w/2,H/2+1);g.textAlign='left'}
   cv.setAttribute('aria-label',`${x.symbol} chart, abhi ${x.price.toFixed(2)}`)}
 const deal=(path)=>act(async()=>draw(await post(path+encodeURIComponent(st.market[pick2].symbol))));
 $('buy').onclick=deal('/api/order?side=buy&symbol=');$('sell').onclick=deal('/api/order?side=sell&symbol=');$('drop').onclick=deal('/api/drop?symbol=');
-try{$('lang').value=localStorage.lang||'hi'}catch{}if(!$('lang').value)$('lang').value='hi';$('lang').onchange=e=>{try{localStorage.lang=e.target.value}catch{}};
+try{$('lang').value=localStorage.lang||'hi'}catch{}if(!$('lang').value)$('lang').value='hi';let shownIn=$('lang').value;if(shownIn==='en'){const s=el('script');s.src='/static/english.js';document.head.append(s)}
+$('lang').onchange=e=>{const v=e.target.value;try{localStorage.lang=v}catch{}if((v==='en')!==(shownIn==='en')&&!sound)location.reload();shownIn=v};
 $('theme').value=document.documentElement.dataset.theme;$('theme').onchange=e=>{document.documentElement.dataset.theme=e.target.value;try{localStorage.theme=e.target.value}catch{}if(st?.promise)market(st)};
 addEventListener('resize',()=>{engraveAll();if(st?.promise)market(st)});
 function evening(s){const h=s.hisaab,care=s.care;$('care').hidden=!care;$('hisaab').hidden=$('shut').hidden=care;$('forget').hidden=!s.promise.recording;
