@@ -9,9 +9,9 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from apna_circuit import app, sarvam, talk  # noqa: E402
+from apna_circuit import sarvam, talk  # noqa: E402
 
-out = {"languages": {}, "distress": {}, "tamil": {}}
+out = {"languages": {}, "distress": {}}
 
 
 def attempt(job):
@@ -23,14 +23,13 @@ def attempt(job):
 
 meant = {"kind": "continue", "excuse": "recover", "words": "ek aur"}
 reply = talk.answer(meant, "locked", "ghar ka paisa hai", "11:20", 1)["parts"]
-rule = [("", "", s) for s in sarvam.Rules(max_losses=2, max_daily_loss=5000, max_trades=4, stop_time=sarvam.time(14, 30)).spoken_en()]
+rule = sarvam.Rules(max_losses=2, max_daily_loss=5000, max_trades=4, stop_time=sarvam.time(14, 30)).numbers()
 for lang in list(sarvam.LANGS)[1:]:
     start = time.time()
-    said = attempt(lambda: app.in_language(reply, lang, True))
+    said = talk.in_language(reply + rule, lang)
     sound = attempt(lambda: sarvam.speak_b64(said, lang=lang))
     out["languages"][lang] = {
-        "rule": attempt(lambda: app.in_language(rule, lang, True)),
-        "time": attempt(lambda: app.in_language([("", "", "But you reached your own limit at 11:20.")], lang, True)),
+        "text": said,
         "audio_bytes": 0 if sound.startswith("FAILED") else len(base64.b64decode(sound)),
         "error": sound if sound.startswith("FAILED") else None, "seconds": round(time.time() - start, 1)}
 
@@ -41,10 +40,18 @@ FINE = ["bas ek aur trade, loss recover karna hai", "இன்னும் ஒ�
 for name, lines in (("worry", WORRY), ("fine", FINE)):
     out["distress"][name] = {t: attempt(lambda: {"prism": round(sarvam.danger(t), 3), "llm": sarvam.sort_answer(t)["kind"]}) for t in lines}
 
-promise = "இரண்டு நஷ்டம் வந்தால் நான் நிறுத்திவிடுவேன், ஏனென்றால் இது வீட்டு பணம்."
-voice = attempt(lambda: sarvam.speak_b64(promise, lang="ta"))
-if not voice.startswith("FAILED"):
-    heard = attempt(lambda: sarvam.hear_bytes(base64.b64decode(voice), "voice.wav"))
-    rules = attempt(lambda: sarvam.understand(heard))
-    out["tamil"] = {"heard": heard, "understood": rules if isinstance(rules, str) else [rules[0].spoken(), rules[1]]}
+# Spoken promise, start to finish: Bulbul says it, Saaras hears it, Mayura and Sarvam-105B understand it.
+PROMISES = {"hi": "अगर दो loss हुए तो मैं बंद करूँगा, क्योंकि यह घर का पैसा है।",
+            "en": "I will stop after two losses, because this is my family's money.",
+            "ta": "இரண்டு நஷ்டம் வந்தால் நான் நிறுத்திவிடுவேன், ஏனென்றால் இது வீட்டு பணம்.",
+            "mr": "दोन लॉस झाले की मी थांबणार, कारण हे घरचे पैसे आहेत.",
+            "te": "రెండు నష్టాలు వస్తే నేను ఆపేస్తాను, ఎందుకంటే ఇది ఇంటి డబ్బు.",
+            "bn": "দুটো লস হলে আমি থামব, কারণ এটা বাড়ির টাকা।"}
+out["promise"] = {}
+for lang, line in PROMISES.items():
+    def whole():
+        heard = sarvam.hear_bytes(base64.b64decode(sarvam.speak_b64(line, lang=lang)), "voice.wav")
+        rules, why = sarvam.understand(heard, lang)
+        return {"heard": heard, "losses": rules.max_losses, "why": why}
+    out["promise"][lang] = attempt(whole)
 print(json.dumps(out, ensure_ascii=False, indent=2))

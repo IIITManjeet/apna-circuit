@@ -1,15 +1,15 @@
 import json
+import re
 
 import pytest
 
-from apna_circuit import app, sarvam, talk
+from apna_circuit import app, engine, languages, sarvam, talk
 
 
 @pytest.fixture
 def shop(tmp_path, monkeypatch):
     """A practice day with a stand-in for Sarvam."""
     monkeypatch.setenv("SARVAM_API_KEY", "k")
-    sarvam.translate.cache_clear()
     seen = {"danger": 0.0, "spoken": [], "sent": [], "translate": lambda t, to: f"<{to}> {t}"}
 
     def post(path, **kw):
@@ -45,14 +45,27 @@ def test_the_call_is_in_their_language_but_quotes_stay_theirs(shop):
     assert shop.to_call("ta")["ask"]["text"] == talk.SAY["ta"][talk.ASK[1]]
     d = shop.answer("இன்னும் ஒன்று மட்டும்")
     assert d["lang"] == "ta" and "“இன்னும் ஒன்று”" in d["text"] and "“வீட்டு பணம்”" in d["text"]
-    assert not any("ஒன்று" in t or "பணம்" in t for t in shop.seen["sent"])          # their words are never translated
     assert set(shop.seen["spoken"]) == {"ta-IN"}
 
 
-def test_a_changed_number_falls_back_to_hindi(shop):
-    shop.seen["translate"] = lambda t, to: t.replace("2", "3")
-    d = shop.hear_promise("x", None, 2, lang="ta")
-    assert d["lang"] == "hi" and "2 loss" in d["text"] and shop.seen["spoken"] == ["hi-IN"]
+def test_limits_are_read_back_by_our_own_sentences(shop):
+    d = shop.hear_promise("x", None, 2, lang="gu")
+    assert d["text"] == "2 લોસ પછી આજ માટે ટ્રેડિંગ બંધ." and shop.seen["spoken"] == ["gu-IN"]
+
+
+def test_number_sentences_in_every_language():
+    from datetime import time
+    parts = engine.Rules(max_losses=2, max_daily_loss=5000, max_trades=7, stop_time=time(14, 30)).numbers()
+    for lang, lines in languages.NUMBERS.items():
+        assert len(lines) == 5 and all(x.count("{}") == 1 for x in lines), lang
+        out = talk.in_language([*parts, (4, "11:20")], lang)
+        assert re.findall(r"[0-9:]+", re.sub(r":(?![0-9])", "", out)) == ["2", "5000", "7", "14:30", "11:20"], lang
+    assert set(languages.NUMBERS) == set(sarvam.LANGS) - {"hi"}
+
+
+def test_english_copy_feeds_the_word_list(shop):
+    shop.to_call("ta"); shop.seen["translate"] = lambda t, to: "I want to end my life"
+    assert shop.answer("...")["kind"] == "distress"
 
 
 def test_prism_alone_can_raise_the_alarm(shop):
@@ -78,15 +91,15 @@ def test_every_line_is_in_every_language():
         assert sum(ch.isdigit() for t in lines.values() for ch in t) == 5, lang        # no other number anywhere
 
 
-def test_the_call_itself_is_never_machine_translated(shop):
-    shop.to_call("ta"); shop.seen["sent"].clear()
-    shop.answer("x"); shop.seen["danger"] = 0.9
+def test_no_machine_translation_reaches_the_trader(shop):
+    shop.to_call("ta"); shop.seen["translate"] = lambda t, to: "WRONG"
+    assert "WRONG" not in shop.answer("x")["text"]; shop.seen["danger"] = 0.9
     care = shop.answer("y")
-    assert shop.seen["sent"] == [] and care["lang"] == "ta" and "1 4 4 1 6" in care["text"]
+    assert "WRONG" not in care["text"] and care["lang"] == "ta" and "1 4 4 1 6" in care["text"]
 
 
 def test_english_works_without_sarvam(tmp_path, monkeypatch):
     monkeypatch.delenv("SARVAM_API_KEY", raising=False)
     a = app.Practice(tmp_path); a.lang = "en"
-    d = a.tell("x", "y", [(talk.ASK[1], "", "")])
+    d = a.tell("x", "y", [(talk.ASK[1], "")])
     assert d["text"] == "What has changed now?" and d["audio"] is None

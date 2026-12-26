@@ -29,7 +29,7 @@ Built for the Sarvam Year-End Hackathon.
 | Saaras v4 (codemix) | Hears the promise and your answers, in your language or a mix |
 | Sarvam-105B (JSON schema) | Finds your limits and exact reason, and what your excuse means |
 | Sarvam Prism | Checks each live answer for signs of distress, separately from Sarvam-105B. Either one can raise the alarm |
-| Mayura | Reads your limits back in your language. If a number changes on the way, Hindi is used instead |
+| Mayura | Turns what you said in other languages into English, to help understand it and to check it for distress. Never shown or spoken |
 | Bulbul v4 | Speaks to you on the call |
 
 ## Languages

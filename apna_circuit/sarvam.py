@@ -1,14 +1,12 @@
-"""Sarvam calls: Saaras (hear), Sarvam-105B (understand), Prism (spot distress), Mayura (translate), Bulbul (speak)."""
+"""Sarvam calls: Saaras (hear), Sarvam-105B (understand), Prism (spot distress), Mayura (translate what they said), Bulbul (speak)."""
 from __future__ import annotations
 
 import base64
 import contextvars
 import json
 import os
-import re
 from datetime import time
 from decimal import Decimal, InvalidOperation
-from functools import lru_cache
 from pathlib import Path
 
 import requests
@@ -37,7 +35,7 @@ SCHEMA = {
 
 PROMPT = """You extract a trader's own rules for today from speech in any Indian language, English, or a mix.
 Return JSON with these keys and nothing else:
-max_losses: stop after this many losing trades
+max_losses: stop after this many losing trades ("if two losses come, I stop" means 2)
 max_daily_loss: stop at this rupee loss for the day (5 hazaar = 5000, 1 lakh = 100000)
 max_trades: most trades allowed today
 stop_time: no new trades after this time, 24-hour HH:MM (market hours are 09:15 to 15:30)
@@ -150,9 +148,11 @@ def sort_answer(text: str, before: str = "") -> dict:
             "words": exact(words, text)}
 
 
-def understand(text: str) -> tuple[Rules, str]:
+def understand(text: str, lang: str = "hi") -> tuple[Rules, str]:
     """The limits, and the trader's own reason in their exact words."""
-    content = _ask(PROMPT, text, "trading_rules", SCHEMA)
+    english = in_english(text, lang)
+    content = _ask(PROMPT, f"{text}\n\n(The same speech in English, to help you. Copy `why` from the original above: {english})" if english else text,
+                   "trading_rules", SCHEMA)
     rules = rules_from_json(content)
     return rules, exact(json.loads(content).get("why"), text)
 
@@ -168,14 +168,16 @@ def danger(text: str) -> float:
         raise SarvamError("Prism sent an incomplete reply.") from e
 
 
-@lru_cache(maxsize=2000)
-def translate(text: str, lang: str) -> str:
-    """Our own English sentence in the trader's language. Refused if any number changed on the way."""
-    out = _pick(_post("/translate", json={"input": text, "source_language_code": "en-IN", "target_language_code": LANGS[lang],
-                                          "model": "mayura:v1", "mode": "formal"}), "translated_text").strip()
-    if not out or sorted(re.findall(r"\d", out)) != sorted(re.findall(r"\d", text)):
-        raise SarvamError("The translation changed a number.")
-    return out
+def in_english(text: str, lang: str) -> str:
+    """What the trader said, in English, to help understand it. Never shown or spoken. Empty if not needed or not possible."""
+    if lang in ("hi", "en"):
+        return ""
+    try:
+        return _pick(_post("/translate", json={"input": text[:1000], "source_language_code": "auto", "target_language_code": "en-IN",
+                                               "model": "mayura:v1", "mode": "formal"}), "translated_text")
+    except SarvamError as e:
+        print("English skipped:", e)
+        return ""
 
 
 def rules_from_json(content: str) -> Rules:

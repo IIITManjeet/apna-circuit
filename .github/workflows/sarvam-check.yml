@@ -3,13 +3,13 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [tools/check_sarvam.py, tools/check_languages.py, .github/workflows/sarvam-check.yml]
+    paths: [tools/check_sarvam.py, tools/check_languages.py, tools/bench.py, .github/workflows/sarvam-check.yml]
 permissions:
   contents: write
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - run: pip install -q requests
@@ -19,14 +19,15 @@ jobs:
         run: |
           python tools/check_sarvam.py | tee result.json
           python tools/check_languages.py | tee languages.json
+          python tools/bench.py | tee bench.json
       - name: Save the result on its own branch
         run: |
-          mv result.json languages.json /tmp/
+          mv result.json languages.json bench.json /tmp/
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -q --orphan sarvam-check-result
           git rm -rfq .
-          cp /tmp/result.json /tmp/languages.json .
-          git add result.json languages.json
+          cp /tmp/result.json /tmp/languages.json /tmp/bench.json .
+          git add result.json languages.json bench.json
           git commit -qm "Sarvam check result"
           git push -qf origin sarvam-check-result

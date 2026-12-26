@@ -20,7 +20,7 @@ from urllib.parse import parse_qs, urlparse
 from . import talk
 from .day import Day, Log, PracticeBroker, Refused, to_json
 from .engine import Rules
-from .sarvam import LANGS, SarvamError, api_key, danger, hear_bytes, sort_answer, speak_b64, translate, understand
+from .sarvam import LANGS, SarvamError, api_key, danger, hear_bytes, sort_answer, in_english, speak_b64, understand
 
 HERE = Path(__file__).parent
 MAX_BODY = 5_000_000
@@ -39,24 +39,11 @@ def with_key(pool, job, *args):
     return pool.submit(contextvars.copy_context().run, job, *args)
 
 
-def in_language(parts: list, lang: str, online: bool) -> str:
-    """Our sentences in the trader's language. Their own words are quoted exactly as they said them."""
-    def one(part):
-        line, quote, english = part
-        out = talk.SAY[lang].get(line) or (english if lang == "en" else None)
-        if out is None:                                         # only sentences with today's numbers in them
-            if not online:
-                raise SarvamError("Offline")
-            out = translate(english, lang)
-        return f"{out.rstrip(' .,:।')}: “{quote}”." if quote else out
-    with ThreadPoolExecutor(max_workers=5) as pool:
-        return " ".join(j.result() for j in [with_key(pool, one, p) for p in parts])
-
-
-def look_closer(said: str, before: str) -> dict:
+def look_closer(said: str, before: str, lang: str = "hi") -> dict:
     """Sarvam-105B sorts the answer while Prism checks for distress. Either one can raise the alarm."""
-    with ThreadPoolExecutor(max_workers=2) as pool:
+    with ThreadPoolExecutor(max_workers=3) as pool:
         meaning, risk = with_key(pool, sort_answer, said, before), with_key(pool, danger, said)
+        english = with_key(pool, in_english, said, lang)
         try:
             meant = meaning.result()
         except SarvamError as e:
@@ -67,6 +54,8 @@ def look_closer(said: str, before: str) -> dict:
                 meant = {"kind": "distress", "excuse": "other", "words": ""}
         except SarvamError as e:
             print("Prism skipped:", e)
+        if talk.is_distress(english.result()):                  # our word list only knows Hindi and English
+            meant = {"kind": "distress", "excuse": "other", "words": ""}
     return meant
 
 
@@ -117,15 +106,10 @@ class Practice:
         return voice(text, lang) if self.live() else None
 
     def tell(self, text: str, line: str, parts: list) -> dict:
-        """What to show and what to say. If translating fails, Hindi is used, so the call never goes quiet."""
-        lang = self.lang
-        if lang != "hi":
-            try:
-                text = line = in_language(parts, lang, self.live())
-            except SarvamError as e:
-                print("Translation skipped:", e)
-                lang = "hi"
-        return {"text": text, "voice": line, "lang": lang, "audio": self.voice(line, lang)}
+        """What to show and what to say, in the language they chose."""
+        if self.lang != "hi":
+            text = line = talk.in_language(parts, self.lang)
+        return {"text": text, "voice": line, "lang": self.lang, "audio": self.voice(line, self.lang)}
 
     def now(self) -> datetime:
         # The practice clock never runs past the market, however long the page stays open.
@@ -152,7 +136,7 @@ class Practice:
     def hear_promise(self, said: str, sound: tuple[bytes, str] | None, losses: int, typed_why: str = "", lang: str = "hi") -> dict:
         self.lang = lang if lang in LANGS else "hi"
         if self.live():
-            rules, why = understand(said)
+            rules, why = understand(said, self.lang)
         else:                                                   # demo mode cannot understand speech
             rules = Rules(max_losses=losses)
             why = typed_why or (said.partition("kyunki")[2] or said.partition("क्योंकि")[2]).strip(" .,।")
@@ -160,7 +144,7 @@ class Practice:
         with self.guard:
             self.pending = (rules, said, why, sound)
         return {"said": said, "why": why, "rules": to_json(rules),
-                **self.tell(rules.spoken(), rules.spoken_hi(), [("", "", s) for s in rules.spoken_en()])}
+                **self.tell(rules.spoken(), rules.spoken_hi(), rules.numbers())}
 
     def confirm(self) -> None:
         with self.guard:
@@ -225,7 +209,7 @@ class Practice:
                 self.day.log.add(self.today, self.now(), "picked")
             self.said, self.answers = [], 0
             return {"at": hit[2]["hit_at"][11:16], "why": hit[2]["why"], "said": p[2]["said"], "reason": p[2]["why"],
-                    "recording": bool(self.recording()), "ask": self.tell(*talk.ASK, [(talk.ASK[1], "", "")])}
+                    "recording": bool(self.recording()), "ask": self.tell(*talk.ASK, [(talk.ASK[1], "")])}
 
     def answer(self, said: str) -> dict:
         hit, p = self.day._last("limit_hit"), self.day._last("promise")
@@ -235,7 +219,7 @@ class Practice:
         if talk.is_distress(said):
             meant = {"kind": "distress", "excuse": "other", "words": ""}
         elif self.live():
-            meant = look_closer(said, before)
+            meant = look_closer(said, before, self.lang)
         else:
             meant = talk.guess(said)
         with self.guard:

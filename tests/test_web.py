@@ -148,7 +148,6 @@ def test_a_visitors_own_key_is_used_and_not_kept(monkeypatch):
         used.append(headers["api-subscription-key"])
         return Reply(fake([])(url.replace(sarvam.BASE, ""), **kw))
     monkeypatch.setattr(sarvam.requests, "post", post)
-    sarvam.translate.cache_clear()
     out = web.run({"do": "/api/key"}, "1.1.1.1", "their_key_123")
     assert out["view"]["live"] and used == ["their_key_123"]
     out = web.run({"do": "/api/promise", "text": "do loss", "q": {"lang": "ta"}, "state": out["state"]}, "1.1.1.1", "their_key_123")

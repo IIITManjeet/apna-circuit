@@ -65,11 +65,23 @@ KEYS = [v for _, v in (CARE, ASK, *(LINES[k] for k in ("recover", "sure", "small
 SAY = {lang: dict(zip(KEYS, lines, strict=True)) for lang, lines in languages.LINES.items()}
 
 
+def in_language(parts: list, lang: str) -> str:
+    """Fixed sentences only. A part is (sentence, the trader's own words) or (which number sentence, the number)."""
+    out = []
+    for line, extra in parts:
+        if isinstance(line, int):
+            out.append(languages.NUMBERS[lang][line].format(extra))
+        else:
+            said = SAY[lang][line]
+            out.append(f"{said}: “{extra}”." if extra else said)
+    return " ".join(out)
+
+
 def answer(meant: dict, state: str, why: str, at: str, turn: int) -> dict:
     """One reply. `turn` starts at 1. The call ends itself by the third answer.
 
     `parts` is the same reply in pieces: our sentence, the trader's own words if it quotes them, and
-    plain English for the one sentence that changes from day to day.
+    a number if the sentence has one.
     """
     end = END.get(state, END["locking"])
     kind, done = meant["kind"], True
@@ -92,4 +104,4 @@ def answer(meant: dict, state: str, why: str, at: str, turn: int) -> dict:
             parts.append((*AGAIN, ""))
     return {"text": " ".join(f"{t}, “{q}”." if q else t for t, _, q in parts),
             "voice": " ".join(f"{v}, {q}।" if q else v for _, v, q in parts),
-            "parts": [(v, q, f"But you reached your own limit at {at}.") for _, v, q in parts], "done": done, "kind": kind}
+            "parts": [(v if v in KEYS else 4, q or ("" if v in KEYS else at)) for _, v, q in parts], "done": done, "kind": kind}
