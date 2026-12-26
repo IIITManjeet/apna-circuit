@@ -59,18 +59,35 @@ function show(move) {
   if (move) { h.focus({ preventScroll: true }); top.scrollIntoView({ block: 'start' }); }
 }
 drawn.push(() => { hush(); show(); $('#text').placeholder = english ? 'Paste the message here' : $('#text').dataset.ph; });
+// What the server says when it cannot check, in English.
+const ENGLISH = {
+  'Yeh photo khul nahi payi. Doosra screenshot lijiye.': 'That picture could not be opened. Try another screenshot.', 'Aaj ke free screenshot khatam. Message likh kar check kijiye.': 'Today’s free screenshots are used up. Type the message instead.',
+  'Is photo mein shabd nahi mile. Message likhiye.': 'No words were found in that picture. Type the message instead.', 'Bol kar check karne ke liye pehle sign in kijiye. Ya message likhiye.': 'Sign in below to say it aloud, or type the message.',
+  'Abhi awaaz nahi sun paaye. Message likhiye.': 'We could not listen just now. Type the message instead.', 'Kuch sunai nahi diya. Message likhiye ya paste kijiye.': 'We heard nothing. Type or paste the message.',
+  'Awaaz samajh nahi aayi. Phir se boliye ya likhiye.': 'We could not read that. Try again, or type the message.', 'Recording bahut badi hai.': 'That file is too big.', 'Kuch gadbad hui.': 'Something went wrong. Until it works, do not pay.',
+};
 const seen = new Map();                                          // checked already on this page: no request at all
 async function send(body) {
   if (body.text && seen.has(body.text)) { last = seen.get(body.text); tell(''); show(true); return; }
-  const b = [$('#go'), $('#mic'), $('#try')]; b.forEach(x => x.disabled = true); hush(); tell(t({ e: 'Reading the message', h: 'Message padh rahe hain' }));
+  const b = [$('#go'), $('#mic'), $('#shot'), $('#try')]; b.forEach(x => x.disabled = true); hush(); tell(t(body.image ? { e: 'Reading the screenshot. This takes about four seconds.', h: 'Screenshot padh rahe hain. Kareeb chaar second lagenge.' } : { e: 'Reading the message', h: 'Message padh rahe hain' }));
   try {
     let key = ''; try { key = sessionStorage.sarvamKey || ''; } catch { } const pass = await account.token();
     const r = await fetch('/api/do', { ...limit(), method: 'POST', headers: { 'Content-Type': 'application/json', ...(key && { 'X-Sarvam-Key': key }), ...(pass && { Authorization: 'Bearer ' + pass }) }, body: JSON.stringify({ do: '/api/check', ...body }) });
     const d = await r.json().catch(() => ({ error: t({ e: 'The server did not answer. Until it does, do not pay.', h: 'Server ne jawab nahi diya. Tab tak paisa mat dijiye.' }) })); if (!r.ok || !d.result) throw new Error(d.error);
     last = d.result; if (last.ai) { seen.set(last.text, last); keepCheck(last); } $('#text').value = last.text; tell(''); show(true); if (last.paid) help(true);
-  } catch (e) { tell(lost(e) ? t({ e: 'We could not connect. Until this works, do not pay.', h: 'Connect nahi ho paaya. Tab tak paisa mat dijiye.' }) : e.message); } b.forEach(x => x.disabled = false);
+  } catch (e) { tell(lost(e) ? t({ e: 'We could not connect. Until this works, do not pay.', h: 'Connect nahi ho paaya. Tab tak paisa mat dijiye.' }) : english ? ENGLISH[e.message] || e.message : e.message); } b.forEach(x => x.disabled = false);
 }
 $('#form').onsubmit = e => { e.preventDefault(); const text = $('#text').value.trim(); if (text) send({ text }); else { tell(t({ e: 'Paste or say the message first.', h: 'Pehle message paste kijiye ya boliye.' })); $('#text').focus(); } };
+// A screenshot is made smaller here, so it is quick to send. The words come back into the box, where they can be corrected.
+async function picture(file) {
+  if (!file || $('#go').disabled) return;
+  try {
+    const p = await createImageBitmap(file), k = Math.min(1, 1100 / p.width, 4800 / p.height), c = el('canvas'); c.width = Math.round(p.width * k); c.height = Math.round(p.height * k); c.getContext('2d').drawImage(p, 0, 0, c.width, c.height);
+    let q = .85, d = ''; do { d = c.toDataURL('image/jpeg', q).split(',')[1]; q -= .2; } while (d.length > 2000000 && q > .2); $('#text').value = ''; send({ image: d });
+  } catch { tell(t({ e: 'That picture could not be opened. Try another screenshot.', h: 'Yeh photo khul nahi payi. Doosra screenshot lijiye.' })); }
+}
+$('#shot').onclick = () => $('#file').click(); $('#file').onchange = e => { picture(e.target.files[0]); e.target.value = ''; };
+$('#text').addEventListener('paste', e => { const f = [...e.clipboardData.files].find(x => x.type.startsWith('image/')); if (f) { e.preventDefault(); picture(f); } });
 $('#try').onclick = () => { $('#text').value = t(SAMPLE); send({ text: t(SAMPLE) }); };
 let rec = null, busy = false; $('#mic').onclick = async () => {
   if (rec) return rec.stop(); if (busy) return; busy = true; hush();
