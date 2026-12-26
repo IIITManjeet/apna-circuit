@@ -195,7 +195,7 @@ async function speak(d){
 
 let dropRec=()=>{};
 function recorder(btn,idle,done){let rec=null,busy=false;btn.onclick=async()=>{
-  if(rec)return rec.stop();if(busy)return;busy=true;hush();
+  if(rec)return rec.stop();if(busy)return;busy=true;hush();if(navigator.audioSession)navigator.audioSession.type='auto';
   try{let drop=false;dropRec=()=>{drop=true;rec?.stop();dropRec=()=>{}};
     const s=await navigator.mediaDevices.getUserMedia({audio:true}),parts=[];const m=new MediaRecorder(s);
     const lim=setTimeout(()=>rec&&rec.stop(),25000);
@@ -246,7 +246,7 @@ function draw(s){if(sealing)return;st=s;keyShown();paintWorld();tape(s);
 }
 // Speak each new order, and how close the limit is.
 let told=null;function said(s){const n=s.orders.length,h=s.hisaab;if(told&&n>told.n){const o=s.orders[0],d=h.result-told.r;tell(o.side==='buy'?`${o.symbol} khareeda, ${o.price.toFixed(2)} par.`:`${o.symbol} becha, ${o.price.toFixed(2)} par. ${d<0?'Loss':'Fayda'} ${rs(Math.abs(d))}. Aaj ${h.losses} loss.`)}told={n,r:h.result}}
-$('hear').onclick=()=>{ctx??=new(window.AudioContext||webkitAudioContext)();ctx.resume().then(()=>{const c=st.market[pick2].candles.map(x=>x[3]),lo=Math.min(...c),hi=Math.max(...c)-lo||1,o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+.05;o.type='triangle';c.forEach((v,i)=>o.frequency[i?'linearRampToValueAtTime':'setValueAtTime'](220*2**((v-lo)/hi*2),t+i*3/c.length));g.gain.setValueAtTime(.25,t);g.gain.setValueAtTime(.25,t+3);g.gain.linearRampToValueAtTime(0,t+3.1);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+3.15)})};
+$('hear').onclick=()=>{if(navigator.audioSession)navigator.audioSession.type='playback';ctx??=new(window.AudioContext||webkitAudioContext)();ctx.resume().then(()=>{const c=st.market[pick2].candles.map(x=>x[3]),lo=Math.min(...c),hi=Math.max(...c)-lo||1,o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+.05;o.type='triangle';c.forEach((v,i)=>o.frequency[i?'linearRampToValueAtTime':'setValueAtTime'](220*2**((v-lo)/hi*2),t+i*3/c.length));g.gain.setValueAtTime(.25,t);g.gain.setValueAtTime(.25,t+3);g.gain.linearRampToValueAtTime(0,t+3.1);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+3.15)})};
 let pick2=0;const money=n=>(n>0?'+':'')+rs(n),mood=n=>n<0?'dn':n>0?'up':'';
 function market(s){const r=s.promise.rules,h=s.hisaab,stop=['close_first','locking'].includes(s.state);
   $('closeFirst').hidden=!stop;const byLoss=r.max_losses!=null,used=byLoss?h.losses:h.trades,cap=+(byLoss?r.max_losses:r.max_trades||0);
