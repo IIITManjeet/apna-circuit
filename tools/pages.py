@@ -79,7 +79,7 @@ home=f'''<main>
 <div class="ticket" id="ticket"></div>
 </div></section>
 
-<section class="band" id="story"><div class="in"><h2 data-h="Bablu ka ek din">One day with Bablu</h2><ol class="row4 tale" tabindex="0" aria-label="One day with Bablu, four pictures">{story}</ol><p style="margin-top:44px"><a class="go" href="/app" data-h="Apna din shuru kijiye">Start your practice day</a></p></div></section>
+<section class="band" id="story"><div class="in"><h2 data-h="Bablu ka ek din">One day with Bablu</h2><ol class="row4 tale" tabindex="0" aria-label="One day with Bablu, four pictures">{story}</ol><p style="margin-top:28px"><a class="go" href="/app" data-h="Yeh call khud suniye, ek minute mein">Hear this call yourself, in one minute</a></p><p style="margin-top:44px"><a class="go" href="/app" data-h="Apna din shuru kijiye">Start your practice day</a></p></div></section>
 
 <section class="band sun" id="tip"><div class="in two"><div><h2 data-h="Tip mili? Pehle check kijiye">Got a tip? Check before you pay</h2>
 <p class="lead" data-h="Message paste kijiye ya bol kar bataiye. Hum woh shabd dikhate hain jo fraud ke nishaan hain, paisa jaane se pehle.">Paste the message or say it aloud. We show you the words that are known signs of fraud, before any money leaves.</p><a class="go" href="/check" data-h="Message check kijiye">Check a message</a></div>
