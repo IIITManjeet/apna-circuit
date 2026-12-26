@@ -4,15 +4,26 @@
 
 **Trade only if you understand the trade.** And when you hit your own limit, stop.
 
-Apna Circuit is for Indian option buyers who know their limit but can't stop at it.
-In the morning, while calm, you say your limit and your reason aloud. When you hit it, your own morning voice calls you.
-Then trading is closed for the day.
+Apna Circuit adds a pause before the money goes. It is for people in India who trade options from their phones, and for anyone who is sent a "sure profit" tip.
+In FY26, [87.7% of individual traders](https://www.sebi.gov.in/sebi_data/attachdocs/aug-2026/1787233506209.pdf) in equity futures and options lost money after costs (SEBI).
 
-**Try it live: https://apna-circuit-tau.vercel.app** (practice market, pretend money)
+**Try it live: https://apna-circuit-tau.vercel.app** (practice market, pretend money, no sign-in needed)
+
+![Screens: the morning promise, the call, and a checked scam message](assets/screens.jpg)
+
+## Try it in two minutes
+
+1. **The call.** Open [Practise](https://apna-circuit-tau.vercel.app/app). Say "If I take two losses, I will stop, because this is my family's money", or tap "Use an example promise". Seal it, tap "Demo: skip to the call", and pick up. Then try to talk your way out of it.
+2. **The scam check.** Open [Check](https://apna-circuit-tau.vercel.app/check) and tap "Try an example", or paste a message you received.
+3. **Understand first.** Try to press BUY on the [home page](https://apna-circuit-tau.vercel.app).
+
+## Why it needs Sarvam
+
+The whole idea is a person's own spoken words, in their own language, coming back at the right moment. Saaras hears the promise. Sarvam-105B finds the limit and the exact reason in it.
+Bulbul speaks on the call, and quotes the trader. Prism reads each scam message for eleven signs at once, and watches the call for distress. The [full table](#how-sarvam-is-used) says what each model does.
+One thing is kept away from AI on purpose: the lock. It is plain code, so nobody can talk a model into opening it.
 
 Built for the Sarvam Year-End Hackathon.
-
-![Screens](assets/screens.jpg)
 
 ## What is here
 
