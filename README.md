@@ -28,14 +28,14 @@ Say the promise yourself if you can. The example has no recording, so only your 
 ## 2. How Sarvam does the work
 
 ```mermaid
-flowchart LR
+flowchart TD
   A["Morning: you speak"] --> B["Saaras<br>hears it"]
   B --> C["Sarvam-105B<br>finds limit and reason"]
   C --> D["Plain code<br>counts losses"]
   D -->|limit hit| E["Your own recording<br>calls you"]
   E --> F["Saaras, Sarvam-105B, Prism<br>hear and understand you"]
   F --> G["Bulbul answers<br>with your own words"]
-  D --> H["Closed for the day"]
+  D -->|limit hit| H["Closed for the day"]
 ```
 
 | Sarvam product | What it does here |
