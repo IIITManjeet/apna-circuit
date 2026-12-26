@@ -16,7 +16,7 @@ jobs:
       - name: Read the lessons aloud with Sarvam
         env:
           SARVAM_API_KEY: ${{ secrets.SARVAM_API_KEY }}
-        run: python tools/lesson_voices.py /tmp/voices 2>&1 | tee /tmp/voices.txt
+        run: python tools/lesson_voices.py /tmp/voices fixes 2>&1 | tee /tmp/voices.txt
       - name: Save it on its own branch
         run: |
           git config user.name "github-actions[bot]"
