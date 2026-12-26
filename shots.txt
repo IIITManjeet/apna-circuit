@@ -1,0 +1,6 @@
+english | read 2.7 s, all 3.0 s | stop | ai True | [('secret', 'Share the OTP'), ('app', 'Install this app: http:'), ('proof', 'SEBI Officer')]
+hindi | read 1.8 s, all 2.4 s | stop | ai True | [('unlock', 'पैसा निकालने के लिए पहले 12,000 रुपये वेरिफिकेशन फीस जमा करें।'), ('sure', 'नमस्ते सर, आपका मुनाफा तैयार है।'), ('hurry', 'किसी को मत बताइए।')]
+hinglish | read 1.9 s, all 2.5 s | stop | ai True | [('unlock', 'Withdraw karne ke liye pehle 18% tax'), ('sure', 'Roz ka pakka 5% profit.'), ('person', 'Withdraw karne ke liye pehle 18% tax star.trade@okbank par bhejiye.'), ('group', 'VIP Telegram group'), ('hurry', 'Jaldi')]
+ordinary | read 1.6 s, all 1.9 s | none | ai True | []
+payment | read 1.8 s, all 2.4 s | stop | ai True | [('unlock', 'Note: refund processing fee'), ('person', 'Pay to: refund.help@okbank')]
+tamil | read 1.7 s, all 2.3 s | stop | ai True | [('unlock', 'பணத்தை எடுக்க முதலில் 5,000 ரூபாய் கட்டணம் செலுத்துங்கள்.'), ('sure', 'தினமும் 5% உறுதியான லாபம்.'), ('group', 'ஐயா, எங்கள் குழுவில் சேருங்கள்.'), ('hurry', 'ஐயா, எங்கள் குழுவில் சேருங்கள்.')]
