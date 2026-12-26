@@ -185,7 +185,7 @@ def _run(req: dict, who: str) -> dict:
         elif path == "/api/note":
             if not said:
                 raise ValueError("Kuch sunai nahi diya. Likh kar bhejiye.")
-            out = notes.take(said, v.live(), app.with_key, find=q.get("find") == "1")
+            out = notes.take(said, v.live(), app.with_key)
         else:
             if not said:
                 raise ValueError("Kuch sunai nahi diya. Likh kar bhejiye.")

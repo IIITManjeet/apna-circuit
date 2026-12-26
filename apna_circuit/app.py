@@ -332,7 +332,7 @@ class Handler(BaseHTTPRequestHandler):
                     said = hear_bytes(base64.b64decode(str(req["audio"])), "voice." + ext)
                 if not said:
                     raise ValueError("Kuch sunai nahi diya. Likh kar bhejiye.")
-                return self.send_json({"result": notes.take(said, live(), with_key, find=(req.get("q") or {}).get("find") == "1")})
+                return self.send_json({"result": notes.take(said, live(), with_key)})
             if url.path == "/api/promise":
                 said, sound = self.words()
                 if live() and not said:

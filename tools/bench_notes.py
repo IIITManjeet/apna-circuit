@@ -25,7 +25,11 @@ MARKED = [
     ("not_understood", "mujhe pata hi nahi tha ki put kya hota hai"), ("not_understood", "I sold an option without knowing the loss could be so large"),
     ("too_many", "bore ho raha tha, din mein 14 trade kar diye"), ("too_many", "Too many small trades today, charges ate everything"),
 ]
-vectors = [[(b ^ 128) - 128 for b in base64.b64decode(notes.pack(v))] for v in sarvam.embed([f"task: sentence similarity | query: {t}" for _, t in MARKED])]
+unpack = lambda p: [(b ^ 128) - 128 for b in base64.b64decode(p)]
+read = [notes.sort_note(t) for _, t in MARKED]
+raw = [unpack(notes.pack(v)) for v in sarvam.embed([f"task: sentence similarity | query: {t}" for _, t in MARKED])]
+plain = [unpack(notes.vector(g or t)) for (_, g), (_, t) in zip(read, MARKED)]
+vectors = [unpack(notes.vector(f"{notes.KINDS[k][0]}. {g}" if g else t)) for (k, g), (_, t) in zip(read, MARKED)]
 
 
 def near(a, b):
@@ -37,15 +41,17 @@ for (i, (k, a)), (j, (m, b)) in combinations(enumerate(MARKED), 2):
     s = near(vectors[i], vectors[j])
     (same if k == m else other).append(s)
     table.append((round(s, 3), k == m, a, b))
-first = 0
-for i, (k, _) in enumerate(MARKED):
-    best = max((j for j in range(len(MARKED)) if j != i), key=lambda j: near(vectors[i], vectors[j]))
-    first += MARKED[best][0] == k
+
+
+def partners(vs):
+    return sum(MARKED[max((j for j in range(len(vs)) if j != i), key=lambda j: near(vs[i], vs[j]))][0] == k for i, (k, _) in enumerate(MARKED))
+
+
 out = {"vector length": len(vectors[0]), "same mistake": {"median": round(statistics.median(same), 3), "lowest": round(min(same), 3)},
-       "different mistake": {"median": round(statistics.median(other), 3), "highest": round(max(other), 3)}, "closest note is the same mistake": f"{first} of {len(MARKED)}", "limits": {}}
-for cut in [x / 100 for x in range(50, 98, 3)]:
-    out["limits"][cut] = {"found": sum(s >= cut for s in same), "of": len(same), "wrong": sum(s >= cut for s in other), "of ": len(other)}
-wrong = [[t, k, got] for k, t in MARKED if (got := notes.sort_note(t)) != k]
+       "different mistake": {"median": round(statistics.median(other), 3), "highest": round(max(other), 3)}, "closest note is the same mistake": {"raw note": partners(raw), "English line": partners(plain), "pattern and English line": partners(vectors), "of": len(MARKED)}, "limits": {}}
+for cut in [x / 100 for x in range(76, 99, 2)]:
+    out["limits"][cut] = f"{sum(s >= cut for s in same)} of {len(same)} right, {sum(s >= cut for s in other)} of {len(other)} wrong"
+wrong = [[t, k, got] for (k, t), (got, _) in zip(MARKED, read) if got != k]
 out["pattern right"] = f"{len(MARKED) - len(wrong)} of {len(MARKED)}"
 out["pattern wrong"] = wrong
 out["highest wrong pairs"] = [r for r in sorted(table, reverse=True) if not r[1]][:6]
@@ -55,4 +61,5 @@ start = time.perf_counter()
 notes.take(MARKED[0][1], True, with_key)
 out["whole note, seconds"] = round(time.perf_counter() - start, 2)
 out["news"] = [[x["from"], x["day"], x["title"][:90], x["link"][:90]] for x in news.latest()]
+out["lines"] = [g for _, g in read]
 print(json.dumps(out, ensure_ascii=False, indent=1))
