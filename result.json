@@ -1,0 +1,43 @@
+{
+  "key_found": true,
+  "speak": {
+    "status": 200,
+    "seconds": 2.2,
+    "fields": [
+      "audios",
+      "request_id"
+    ],
+    "audio_bytes": 204668,
+    "starts_with": "RIFF"
+  },
+  "hear": {
+    "status": 200,
+    "seconds": 1.6,
+    "fields": [
+      "language_code",
+      "language_probability",
+      "request_id",
+      "transcript"
+    ],
+    "transcript": "आज मौसम अच्छा है और मुझे 2 cup चाय चाहिए।"
+  },
+  "understand": {
+    "status": 200,
+    "seconds": 0.9,
+    "fields": [
+      "choices",
+      "created",
+      "id",
+      "model",
+      "object",
+      "service_tier",
+      "system_fingerprint",
+      "usage"
+    ],
+    "answer": {
+      "item": "tea",
+      "count": 2,
+      "note": null
+    }
+  }
+}

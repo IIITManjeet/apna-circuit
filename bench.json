@@ -1,0 +1,104 @@
+{
+  "translate, new connection": {
+    "median": 1.76,
+    "worst": 1.85
+  },
+  "translate, kept open": {
+    "median": 1.37,
+    "worst": 1.8
+  },
+  "speak short wav": {
+    "median": 0.48,
+    "worst": 0.97,
+    "bytes": 52964,
+    "starts": "52494646"
+  },
+  "speak long wav": {
+    "median": 1.65,
+    "worst": 2.18,
+    "bytes": 592748,
+    "starts": "52494646"
+  },
+  "speak long mp3": {
+    "median": 1.74,
+    "worst": 1.77,
+    "bytes": 212323,
+    "starts": "fff3c0c4"
+  },
+  "speak short mp3": {
+    "median": 0.53,
+    "worst": 0.57,
+    "bytes": 21315,
+    "starts": "fff3c0c4"
+  },
+  "hear": {
+    "median": 0.79,
+    "worst": 1.77
+  },
+  "105b effort low": {
+    "median": 0.56,
+    "worst": 0.73,
+    "usage": {
+      "completion_tokens": 28,
+      "prompt_tokens": 225,
+      "total_tokens": 253,
+      "completion_tokens_details": {
+        "accepted_prediction_tokens": null,
+        "audio_tokens": null,
+        "reasoning_tokens": 0,
+        "rejected_prediction_tokens": null
+      },
+      "prompt_tokens_details": {
+        "audio_tokens": null,
+        "cached_tokens": 224
+      }
+    },
+    "answer": "{\"kind\": \"continue\", \"excuse\": \"recover\", \"words\": \"bas ek aur trade, loss recover karna hai\"}"
+  },
+  "105b effort None": {
+    "median": 0.54,
+    "worst": 0.57,
+    "usage": {
+      "completion_tokens": 37,
+      "prompt_tokens": 229,
+      "total_tokens": 266,
+      "completion_tokens_details": {
+        "accepted_prediction_tokens": null,
+        "audio_tokens": null,
+        "reasoning_tokens": 0,
+        "rejected_prediction_tokens": null
+      },
+      "prompt_tokens_details": {
+        "audio_tokens": null,
+        "cached_tokens": 224
+      }
+    },
+    "answer": "{\n  \"kind\": \"continue\",\n  \"excuse\": \"recover\",\n  \"words\": \"bas ek aur trade, loss recover karna hai\"\n}"
+  },
+  "prism, three questions": {
+    "median": 0.3,
+    "worst": 0.31
+  },
+  "whole reply, hi": {
+    "first time": 2.53,
+    "later, median": 1.32,
+    "understood in": 0.43,
+    "bytes": 279618
+  },
+  "whole reply, ta": {
+    "first time": 2.83,
+    "later, median": 1.33,
+    "understood in": 0.44,
+    "bytes": 300936
+  },
+  "marked set": {
+    "size": 26,
+    "105b right": 26,
+    "prism right on stop or continue": 10,
+    "distress missed by 105b": [],
+    "distress missed by prism": [],
+    "distress missed by both": [],
+    "false alarms": [],
+    "105b wrong": []
+  }
+}
