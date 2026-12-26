@@ -59,3 +59,36 @@ create or replace function public.delete_me() returns void language sql security
 $$;
 revoke all on function public.delete_me() from public, anon;
 grant execute on function public.delete_me() to authenticated;
+
+-- Feedback from anyone, signed in or not. Private until the maker sets "shown", and only if the person ticked "may show".
+create table if not exists public.feedback (
+  id uuid primary key default gen_random_uuid(),
+  at timestamptz not null default now(),
+  clear text not null check (clear in ('yes', 'partly', 'no')),
+  trades text not null check (trades in ('options', 'other', 'no')),
+  trouble text not null check (char_length(trouble) between 3 and 1000),
+  wish text not null default '' check (char_length(wish) <= 500),
+  name text not null default '' check (char_length(name) <= 40),
+  may_show boolean not null default false,
+  shown boolean not null default false,
+  reply text not null default '' check (char_length(reply) <= 500)
+);
+create index if not exists feedback_at on public.feedback (at desc);
+alter table public.feedback enable row level security;
+revoke all on public.feedback from anon, authenticated;
+grant select (id, at, trouble, wish, name, reply) on public.feedback to anon, authenticated;
+drop policy if exists "read shown" on public.feedback;
+create policy "read shown" on public.feedback for select to anon, authenticated using (shown and may_show);
+
+-- The only way in. At most 200 a day, so nobody can fill the free database.
+create or replace function public.leave_feedback(clear text, trades text, trouble text, wish text, name text, may_show boolean)
+returns boolean language plpgsql security definer set search_path = '' as $$
+begin
+  perform pg_advisory_xact_lock(1930);
+  if (select count(*) from public.feedback f where f.at > now() - interval '1 day') >= 200 then return false; end if;
+  insert into public.feedback (clear, trades, trouble, wish, name, may_show)
+    values (leave_feedback.clear, leave_feedback.trades, btrim(leave_feedback.trouble), btrim(coalesce(leave_feedback.wish, '')), btrim(coalesce(leave_feedback.name, '')), coalesce(leave_feedback.may_show, false));
+  return true;
+end $$;
+revoke all on function public.leave_feedback(text, text, text, text, text, boolean) from public;
+grant execute on function public.leave_feedback(text, text, text, text, text, boolean) to anon, authenticated;
