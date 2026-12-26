@@ -4,6 +4,8 @@
 
 **Trade only if you understand the trade.** And when you hit your own limit, stop.
 
+**A New Year resolution you can keep: save more money, by stopping at your own limit.** Say it in the morning. When you hit it, your phone rings, and it is your own voice.
+
 Apna Circuit adds a pause before the money goes. It is for people in India who trade options from their phones, and for anyone who is sent a "sure profit" tip.
 In FY26, [87.7% of individual traders](https://www.sebi.gov.in/sebi_data/attachdocs/aug-2026/1787233506209.pdf) in equity futures and options lost money after costs (SEBI).
 

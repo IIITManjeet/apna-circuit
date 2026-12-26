@@ -75,6 +75,7 @@ home=f'''<main>
 <section class="hero"><div class="in">
 <div><h1 data-h="Samajh aaye, tabhi trade.">Trade only if you understand the trade.</h1>
 <p class="lead" data-h="Yeh ticket tab tak BUY nahi karega jab tak aap teen baatein nahi samajhte. Koshish kijiye.">This ticket will not let you buy until you know three things. Try it.</p>
+<p class="resolve" data-h="Naye saal ka vaada: apni limit par rukna, aur paisa bachana.">A New Year promise you can keep: stop at your own limit, and save money.</p>
 <p class="ways0"><a href="/app" data-h="Limit todte hain? Ek minute mein apna call suniye">Break your own limits? Hear your call in one minute</a><a href="/check" data-h="Tip ya payment ka message aaya? Check kijiye">Got a tip or a payment message? Check it</a></p>
 <div class="scene"><canvas id="world" role="img" aria-label="Bablu, a trader. He calms down as you answer."></canvas></div></div>
 <div><div class="ticket" id="ticket"></div><p class="src" data-h="NIFTY bharat ki 50 badi companiyon ka index hai. Option ek haq hai, thode samay ke liye, tay daam par.">NIFTY is an index of 50 large Indian companies. An option is a right at a fixed price, for a limited time.</p></div>
