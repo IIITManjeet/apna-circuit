@@ -17,7 +17,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from . import news, notes, talk
+from . import check, news, notes, talk
 from .day import Day, Log, PracticeBroker, Refused, to_json
 from .engine import Rules
 from .sarvam import LANGS, SarvamError, api_key, danger, hear_bytes, sort_answer, in_english, speak_b64, speak_fixed, understand
@@ -26,7 +26,7 @@ HERE = Path(__file__).parent
 MAX_BODY = 5_000_000
 LOT = 65                        # one NIFTY lot since the January 2026 contracts
 DANGER = 0.5                    # a false alarm only shows a helpline, so this leans towards caring
-PAGES = {"/": "home.html", "/learn": "learn.html", "/notes": "notes.html", "/app": "page.html"}
+PAGES = {"/": "home.html", "/learn": "learn.html", "/notes": "notes.html", "/check": "check.html", "/app": "page.html"}
 STATIC = {".css": "text/css; charset=utf-8", ".jpg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml", ".mp3": "audio/mpeg", ".woff2": "font/woff2", ".js": "text/javascript; charset=utf-8"}
 KIND_OF = {"webm": "webm", "mp4": "m4a", "ogg": "ogg", "wav": "wav"}
 KINDS = {"webm": "audio/webm", "m4a": "audio/mp4", "ogg": "audio/ogg", "wav": "audio/wav"}
@@ -324,15 +324,15 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if url.path == "/api/do":                                # the notes page talks to both versions the same way
                 req = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), MAX_BODY)))
-                if not isinstance(req, dict) or req.get("do") != "/api/note":
+                if not isinstance(req, dict) or req.get("do") not in ("/api/note", "/api/check"):
                     raise ValueError("Yeh button yahan nahi hai.")
-                said = str(req.get("text") or "").strip()[:500]
+                said = str(req.get("text") or "").strip()[:check.LONG]
                 if req.get("audio") and live():
                     ext = next((v for k, v in KIND_OF.items() if k in str(req.get("kind"))), "webm")
                     said = hear_bytes(base64.b64decode(str(req["audio"])), "voice." + ext)
                 if not said:
                     raise ValueError("Kuch sunai nahi diya. Likh kar bhejiye.")
-                return self.send_json({"result": notes.take(said, live(), with_key)})
+                return self.send_json({"result": check.look(said, live()) if req["do"] == "/api/check" else notes.take(said[:500], live(), with_key)})
             if url.path == "/api/promise":
                 said, sound = self.words()
                 if live() and not said:

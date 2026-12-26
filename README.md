@@ -22,6 +22,12 @@ Built for the Sarvam Year-End Hackathon.
 - **News**: headlines from SEBI's and RBI's own feeds, with links. No summary and no opinion. Orders that name private people are left out.
 - **These exist**: kill switches, loss-based exits, SEBI Check, SCORES and other help many traders never hear of.
 
+## Check before you pay
+
+Paste or say a message at `/check`. Fixed rules look for eleven signs of investment fraud, taken from SEBI's warnings. Sarvam-105B can add signs, but only from that list, and only by pointing at words that are really in the message, so a message cannot argue its way out. Every explanation is written by us. The page never says that a message is safe.
+
+Phone numbers, account numbers and UPI names are covered before the text goes to Sarvam, and nothing is saved. If Sarvam is down or the free turns are used up, the rules still answer. "I have already sent money" goes straight to 1930. How well it works on real messages has not been measured yet.
+
 ## For people who cannot see, hear or type easily
 
 - Every lesson has a "Listen" button. It says what the picture shows too. `tools/lesson_voices.py` records the lessons once with Sarvam Bulbul; until a recording is there, the phone's own voice reads.

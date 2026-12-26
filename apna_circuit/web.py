@@ -18,7 +18,7 @@ from datetime import date, datetime, time, timedelta
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import urlparse
 
-from . import app, notes
+from . import app, check, notes
 from .day import Day, MemoryBroker, MemoryLog, Refused, from_json, to_json
 from .sarvam import OWN_KEY, SarvamError, check_key, hear_bytes
 
@@ -165,9 +165,9 @@ def _run(req: dict, who: str) -> dict:
     v = Visit(req.get("state"), who)
     v.see(req.get("prices"))
     v.day.tick(v.now())
-    said, sound = str(req.get("text") or "").strip()[:500], None
+    said, sound = str(req.get("text") or "").strip()[:check.LONG if path == "/api/check" else 500], None
     out = None
-    if path in ("/api/promise", "/api/answer", "/api/pick", "/api/note"):
+    if path in ("/api/promise", "/api/answer", "/api/pick", "/api/note", "/api/check"):
         v.spend()
         if path != "/api/pick" and req.get("audio"):
             data = base64.b64decode(str(req["audio"]), validate=True)
@@ -186,6 +186,10 @@ def _run(req: dict, who: str) -> dict:
             if not said:
                 raise ValueError("Kuch sunai nahi diya. Likh kar bhejiye.")
             out = notes.take(said, v.live(), app.with_key)
+        elif path == "/api/check":                                # without credits left, the plain rules still answer
+            if not said:
+                raise ValueError("Kuch sunai nahi diya. Message likhiye ya paste kijiye.")
+            out = check.look(said, v.live())
         else:
             if not said:
                 raise ValueError("Kuch sunai nahi diya. Likh kar bhejiye.")

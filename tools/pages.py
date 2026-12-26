@@ -2,7 +2,7 @@
 from pathlib import Path
 R=Path(__file__).resolve().parent.parent/"apna_circuit"
 def page(name,title,desc,cur,body,scripts):
-    nav="".join(f'<a href="{u}"{" aria-current=page" if u==cur else ""} data-h="{h}">{e}</a>' for u,e,h in (("/learn","Learn","Seekhiye"),("/notes","Mistakes","Galtiyan"),("/#news","News","News"),("/app","Practise","Practice")))
+    nav="".join(f'<a href="{u}"{" aria-current=page" if u==cur else ""} data-h="{h}">{e}</a>' for u,e,h in (("/learn","Learn","Seekhiye"),("/notes","Mistakes","Galtiyan"),("/check","Check","Check"),("/app","Practise","Practice")))
     body=body.replace('<main','<main id="main"',1)
     (R/f"{name}.html").write_text(f'''<!doctype html>
 <html lang="en">
@@ -80,6 +80,10 @@ home=f'''<main>
 
 <section class="band" id="story"><div class="in"><h2 data-h="Bablu ka ek din">One day with Bablu</h2><ol class="row4 tale" tabindex="0" aria-label="One day with Bablu, four pictures">{story}</ol><p style="margin-top:44px"><a class="go" href="/app" data-h="Apna din shuru kijiye">Start your practice day</a></p></div></section>
 
+<section class="band sun" id="tip"><div class="in two"><div><h2 data-h="Tip mili? Pehle check kijiye">Got a tip? Check before you pay</h2>
+<p class="lead" data-h="Message paste kijiye ya bol kar bataiye. Hum woh shabd dikhate hain jo fraud ke nishaan hain, paisa jaane se pehle.">Paste the message or say it aloud. We show you the words that are known signs of fraud, before any money leaves.</p><a class="go" href="/check" data-h="Message check kijiye">Check a message</a></div>
+<div class="card chat" aria-hidden="true"><div class="txt"><small data-h="Misaal">Example</small><p>Sir, join our <mark>VIP Telegram group</mark>. <mark>Guaranteed</mark> 5% daily.</p><p><mark>Withdraw karne ke liye pehle 18% tax</mark> jama karein.</p></div></div></div></section>
+
 <section class="band green"><div class="in"><h2 data-h="FY26 mein har 100 mein se kareeb 88 traders ka loss hua">In FY26, about 88 of every 100 traders lost money</h2>
 <div class="hundred" id="hundred" role="img" aria-label="100 candles: 88 falling, 12 rising"></div>
 <p class="lead" data-h="Yeh SEBI ki study hai, equity futures aur options mein individual traders par: 87.7% ka net loss, charges ke baad. Average net loss kareeb ₹1.17 lakh.">This is SEBI’s study of individual traders in equity futures and options: 87.7% had a net loss after costs. The average net loss was about ₹1.17 lakh.</p>
@@ -104,6 +108,23 @@ home=f'''<main>
 <p class="lead" data-h="Headlines seedhe unki apni site se. Hum koi raay nahi jodte.">Headlines straight from their own sites. We add no opinion.</p><ul class="news" id="feed"><li data-h="Headlines aa rahi hain">Getting headlines</li></ul></div></section>
 </main>'''.replace("{n}","13")
 page("home","Apna Circuit: trade only if you understand the trade","Learn options one question at a time, promise your limit in your own voice, and remember your mistakes. In Indian languages, with Sarvam AI.","/",home,'<script src="/static/figures.js"></script><script src="/static/bablu.js"></script><script src="/static/home.js"></script>')
+page("check","Check before you pay | Apna Circuit","Paste or say a trading tip or payment request in any Indian language. See which known fraud signs are in it, before you send money.","/check",'''<main>
+<section class="band"><div class="in"><h1 data-h="Paisa bhejne se pehle, check kijiye">Check before you pay</h1>
+<p class="lead" data-h="Kisi ne tip, group ka link ya payment ka message bheja? Yahan paste kijiye, ya apni bhasha mein bataiye.">Did someone send a tip, a group link or a payment request? Paste it here, or tell us in your language.</p>
+<form class="write" id="form"><textarea id="text" maxlength="2000" aria-label="The message" data-ph="Message yahan paste kijiye"></textarea>
+<div class="row"><button class="go" id="go" data-h="Yeh message check kijiye">Check this message</button><button class="plain" type="button" id="mic" data-h="Bol kar bataiye">Say it instead</button><button class="plain" type="button" id="try" data-h="Ek misaal dekhiye">Try an example</button></div>
+<p id="say" role="status"></p></form>
+<button class="paid" type="button" id="paid" aria-expanded="false" aria-controls="help" data-h="Maine paisa bhej diya hai">I have already sent money</button>
+<div id="help" class="card help1930" hidden><div class="txt"><h2 tabindex="-1" data-h="Abhi yeh kijiye">Do this now</h2><ol>
+<li data-h="Aur paisa mat bhejiye, chahe woh kahein ki isse paisa wapas milega.">Do not send more, even if they say it will release your money.</li>
+<li><a class="go red" href="tel:1930" data-h="1930 par call kijiye">Call 1930</a><span data-h="Sarkari cyber fraud helpline. Jitni jaldi call, paisa rukne ka utna behtar mauka.">The government’s cyber fraud helpline. The sooner you call, the better the chance of stopping the money.</span></li>
+<li data-h="Apne bank ko call kijiye. Number card ke peeche ya bank ki official app se lijiye.">Call your bank. Take the number from your card or the bank’s own app.</li>
+<li><span><a href="https://cybercrime.gov.in" target="_blank" rel="noopener">cybercrime.gov.in</a> <span data-h="par shikayat darj kijiye.">is where you file the complaint.</span></span></li>
+<li data-h="Chat, screenshot aur transaction number sambhal kar rakhiye. Kuch delete mat kijiye.">Keep the chats, screenshots and transaction numbers. Delete nothing.</li></ol>
+<p><span data-h="Yeh aapki galti nahi hai. Mann bhaari ho, toh Tele-MANAS se baat kijiye:">This is not your fault. If it feels heavy, talk to Tele-MANAS:</span> <a href="tel:14416"><b>14416</b></a></p></div></div>
+<div id="found" aria-live="polite"></div>
+<p class="src" style="margin-top:34px;max-width:70ch" data-h="Message hamare server se Sarvam ko jaata hai. Phone, account number aur UPI ka naam pehle chhupa diya jaata hai. Hum kuch save nahi karte. Awaaz jaisi hai waisi jaati hai.">The message goes through our server to Sarvam. Phone numbers, account numbers and UPI names are covered first. We save nothing. If you speak, your recording is sent as it is.</p>
+</div></section></main>''','<script src="/static/check.js"></script>')
 page("learn","Learn options, one question at a time | Apna Circuit","13 short lessons on options, risk, charges and scams for Indian traders. No tips.","/learn",'<main class="in learn"><nav class="steps" id="steps" aria-label="Lessons"></nav><article class="lesson" id="lesson"></article></main>','<script src="/static/figures.js"></script><script src="/static/voices.js"></script><script src="/static/learn.js"></script>')
 page("notes","My trading mistakes, matched by meaning | Apna Circuit","Write what went wrong in any Indian language and see similar mistakes from before.","/notes",'''<main>
 <section class="band" id="new"><div class="in"><h1 data-h="Aaj kya galat hua?">What went wrong today?</h1>

@@ -1,0 +1,76 @@
+// Check before you pay. The server says which signs were found and in which words. Every explanation is written here.
+const SIGN = {
+  unlock: { t: { e: 'They want money before you can take yours out', h: 'Paisa nikaalne se pehle aur paisa maangte hain' }, w: { e: 'A real broker does not ask you to pay in more to withdraw. Tax is not collected this way.', h: 'Asli broker paisa nikaalne ke liye aur paisa nahi maangta. Tax aise nahi liya jaata.' }, d: 'पैसा निकालने से पहले और पैसा मांगते हैं। असली ब्रोकर ऐसा नहीं करता।' },
+  secret: { t: { e: 'They want your OTP, PIN, password or screen', h: 'OTP, PIN, password ya screen maangte hain' }, w: { e: 'Anyone who has these can empty your account. No bank or broker needs them from you.', h: 'Yeh jiske paas ho, woh account khaali kar sakta hai. Bank ya broker ko inki zaroorat nahi.' }, d: 'ओ टी पी, पिन, पासवर्ड या स्क्रीन मांगते हैं। यह किसी को मत दीजिए।' },
+  sure: { t: { e: 'They promise a sure or very high profit', h: 'Pakke ya bahut bade fayde ka vaada karte hain' }, w: { e: 'Nobody can promise a return in the market. SEBI warns against such offers.', h: 'Market mein fayde ka vaada koi nahi kar sakta. SEBI aise offer se bachne ko kehta hai.' }, d: 'पक्के मुनाफ़े का वादा करते हैं। मार्केट में ऐसा वादा कोई नहीं कर सकता।' },
+  institution: { t: { e: 'They offer a special institutional or IPO account', h: 'Khaas institutional ya IPO account dete hain' }, w: { e: 'SEBI says there is no “institutional account” for people like us, and the FPI route is closed to Indian residents, with few exceptions.', h: 'SEBI ke mutabik aam logon ke liye “institutional account” hota hi nahi. FPI ka raasta bhi, kuch hi apvaad chhod kar, bharat mein rehne walon ke liye nahi hai.' }, d: 'खास इंस्टीट्यूशनल अकाउंट देते हैं। सेबी के मुताबिक, आम लोगों के लिए ऐसा अकाउंट होता ही नहीं।' },
+  recover: { t: { e: 'They promise to win back your losses', h: 'Purana loss wapas dilane ka vaada karte hain' }, w: { e: 'SEBI lists this as a warning sign. People who have just lost money are often the target.', h: 'SEBI ne ise khatre ka nishaan bataya hai. Jinka abhi loss hua ho, aksar unhi ko nishana banaya jaata hai.' }, d: 'पुराना लॉस वापस दिलाने का वादा करते हैं। सेबी ने इसे खतरे का निशान बताया है।' },
+  handover: { t: { e: 'They want to run your account for you', h: 'Aapka account khud chalana chahte hain' }, w: { e: 'Never give your login to anyone. The loss will be yours, not theirs.', h: 'Apna login kisi ko mat dijiye. Loss aapka hoga, unka nahi.' }, d: 'आपका अकाउंट खुद चलाना चाहते हैं। अपना लॉगिन किसी को मत दीजिए।' },
+  person: { t: { e: 'They give you an account or UPI to pay into', h: 'Paisa daalne ke liye account ya UPI dete hain' }, w: { e: 'SEBI warns against paying into accounts of unknown or unregistered people. Check it on SEBI Check first.', h: 'SEBI anjaan ya unregistered logon ke account mein paisa daalne se mana karta hai. Pehle SEBI Check par dekhiye.' }, d: 'पैसा डालने के लिए अपना अकाउंट या यू पी आई देते हैं। पहले सेबी चेक पर देखिए।' },
+  app: { t: { e: 'They want you to install an app or open a link', h: 'App ya link kholne ko kehte hain' }, w: { e: 'Fake apps show profits that do not exist. Look for your broker’s app yourself, in the app store.', h: 'Nakli app jhootha fayda dikhate hain. Apne broker ki app khud app store mein dhoondhiye.' }, d: 'ऐप या लिंक खोलने को कहते हैं। नकली ऐप झूठा मुनाफ़ा दिखाते हैं।' },
+  proof: { t: { e: 'They show screenshots or a SEBI name as proof', h: 'Screenshot ya SEBI ka naam saboot ki tarah dikhate hain' }, w: { e: 'Both are easy to fake. Search the name yourself on SEBI’s site.', h: 'Dono nakli banana aasaan hai. Naam khud SEBI ki site par dhoondhiye.' }, d: 'स्क्रीनशॉट या सेबी का नाम सबूत की तरह दिखाते हैं। दोनों नकली हो सकते हैं।' },
+  group: { t: { e: 'They call you to a private group or give free tips', h: 'Private group mein bulate hain ya free tips dete hain' }, w: { e: 'SEBI warns about groups like this on WhatsApp and Telegram. The others in the group may be part of it.', h: 'SEBI WhatsApp aur Telegram ke aise group se saavdhaan karta hai. Group ke baaki log bhi unke ho sakte hain.' }, d: 'प्राइवेट ग्रुप में बुलाते हैं। सेबी ऐसे ग्रुप से सावधान करता है।' },
+  hurry: { t: { e: 'They rush you, or ask you to keep it quiet', h: 'Jaldi karate hain, ya chhupane ko kehte hain' }, w: { e: 'Hurry stops you from thinking. A real chance can wait a day.', h: 'Jaldi mein soch nahi paate. Sahi mauka ek din ruk sakta hai.' }, d: 'जल्दी कराते हैं। सही मौका एक दिन रुक सकता है।' },
+};
+const LEVEL = {
+  stop: { t: { e: 'Do not send money', h: 'Paisa mat bhejiye' }, d: 'पैसा मत भेजिए।' },
+  slow: { t: { e: 'Wait. Check first', h: 'Rukiye. Pehle check kijiye' }, d: 'रुकिए। पहले चेक कीजिए।' },
+  none: { t: { e: 'No known sign found. That does not make it safe', h: 'Koi jaana hua nishaan nahi mila. Iska matlab yeh nahi ki yeh safe hai' }, d: 'कोई जाना हुआ निशान नहीं मिला। इसका मतलब यह नहीं कि यह सुरक्षित है।' },
+};
+const SAMPLE = { e: 'Sir, join our VIP Telegram group. Guaranteed 5% daily profit from our institutional account. Only 3 seats left today. Your balance is ₹4,20,000. To withdraw, first deposit 18% tax to star.trade@okbank', h: 'Sir hamare VIP Telegram group se judiye. Institutional account se roz 5% guaranteed profit. Sirf 3 seat baaki hain. Aapka balance ₹4,20,000 hai. Withdraw karne ke liye pehle 18% tax star.trade@okbank par jama karein' };
+const link = (e, h, url) => { const a = el('a', '', t({ e, h })); a.href = url; a.target = '_blank'; a.rel = 'noopener'; return a; };
+const tell = m => { $('#say').textContent = m || ''; };
+function help(open) { $('#help').hidden = !open; $('#paid').setAttribute('aria-expanded', open); if (open) { $('#help h2').focus({ preventScroll: true }); $('#help').scrollIntoView({ block: 'start' }); } }
+$('#paid').onclick = () => help($('#help').hidden);
+// The message itself, with the signs marked in it.
+function marked(text, signs) {
+  const p = el('p', 'msg'), low = text.toLowerCase(), cuts = signs.map(s => { const w = s.words.replace(/…$/, '').toLowerCase(), at = low.indexOf(w); return [at, at + w.length]; }).filter(c => c[0] >= 0).sort((a, b) => a[0] - b[0]); let at = 0;
+  for (const [a, b] of cuts) { if (b <= at) continue; p.append(text.slice(at, Math.max(at, a)), el('mark', '', text.slice(Math.max(at, a), b))); at = b; } p.append(text.slice(at)); return p;
+}
+let last = null, talking = false;
+const hush = () => { window.speechSynthesis?.cancel(); talking = false; };
+function aloud(d, b) {
+  if (talking) { hush(); b.textContent = t({ e: 'Listen', h: 'Suniye' }); return; } hush();
+  const say = english ? [t(LEVEL[d.level].t), ...d.signs.map(s => `${t(SIGN[s.sign].t)}. ${t(SIGN[s.sign].w)}`)] : [LEVEL[d.level].d, ...d.signs.map(s => SIGN[s.sign].d)], all = say.map(x => { const u = new SpeechSynthesisUtterance(x); u.lang = english ? 'en-IN' : 'hi-IN'; return u; });
+  talking = true; b.textContent = t({ e: 'Stop', h: 'Rokiye' }); all.at(-1).onend = () => { talking = false; b.textContent = t({ e: 'Listen', h: 'Suniye' }); }; all.forEach(u => speechSynthesis.speak(u));
+}
+function show(move) {
+  const box = $('#found'); box.replaceChildren(); if (!last) return; const d = last, n = d.signs.length;
+  if (d.care) { const c = el('div', 'card care1'), x = el('div', 'txt'), p = el('p', '', t({ e: 'You are not alone. Please talk to someone close to you now, or call Tele-MANAS: ', h: 'Aap akele nahi hain. Kisi apne se abhi baat kijiye, ya Tele-MANAS par call kijiye: ' })), a = el('a', '', '14416'); a.href = 'tel:14416'; p.append(a); x.append(p); c.append(x); box.append(c); }
+  const top = el('div', 'verdict ' + d.level), h = el('h2', '', t(LEVEL[d.level].t)); h.tabIndex = -1; top.append(h);
+  if (n) top.append(el('p', '', t(n === 1 ? { e: '1 known sign of fraud is in this message.', h: 'Is message mein fraud ka 1 jaana hua nishaan hai.' } : { e: `${n} known signs of fraud are in this message.`, h: `Is message mein fraud ke ${n} jaane hue nishaan hain.` })));
+  else top.append(el('p', '', t({ e: 'New tricks appear every week. Before paying anyone, check them on SEBI Check.', h: 'Roz naye tareeke aate hain. Kisi ko paisa dene se pehle SEBI Check par dekhiye.' })));
+  const row = el('div', 'row'); if (window.speechSynthesis) { const b = el('button', 'plain', t({ e: 'Listen', h: 'Suniye' })); b.type = 'button'; b.onclick = () => aloud(d, b); row.append(b); }
+  if (n) { const b = el('button', 'plain', t({ e: 'Show this to someone I trust', h: 'Kisi apne ko dikhaiye' })); b.type = 'button'; b.onclick = async () => { const text = `${t({ e: 'I got this message. Can you look before I pay?', h: 'Mujhe yeh message aaya hai. Paisa dene se pehle ek baar dekh loge?' })}\n\n“${d.text}”\n\n${d.signs.map(s => '- ' + t(SIGN[s.sign].t)).join('\n')}\n${location.origin}/check`; try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); tell(''); b.textContent = t({ e: 'Copied. Paste it in a chat', h: 'Copy ho gaya. Chat mein paste kijiye' }); } } catch { } }; row.append(b); }
+  top.append(row); box.append(top);
+  if (n) { const m = el('div', 'card'), x = el('div', 'txt'); x.append(el('small', '', t({ e: 'The message', h: 'Message' })), marked(d.text, d.signs)); m.append(x); box.append(m); }
+  if (n) { const ul = el('ul', 'signs'); ul.append(...d.signs.map(s => { const li = el('li', 'card'), x = el('div', 'txt'); x.append(el('h3', '', t(SIGN[s.sign].t)), el('p', 'quote', '“' + s.words + '”'), el('p', '', t(SIGN[s.sign].w))); li.append(x); return li; })); box.append(ul); }
+  const next = el('div', 'card'), x = el('div', 'txt'), ol = el('ol'); x.append(el('h3', '', t({ e: 'Before you pay anyone', h: 'Kisi ko bhi paisa dene se pehle' })));
+  for (const u of d.upi) ol.append(el('li', '', u.valid ? t({ e: `${u.id} has “@valid”, the mark SEBI gives registered brokers and funds. Still confirm it on SEBI Check.`, h: `${u.id} mein “@valid” hai, jo SEBI registered broker aur fund ko deta hai. Phir bhi SEBI Check par dekh lijiye.` }) : t({ e: `${u.id} has no “@valid” in it. SEBI-registered brokers and funds collect money on UPI IDs that have it.`, h: `${u.id} mein “@valid” nahi hai. SEBI registered broker aur fund ke UPI ID mein yeh hota hai.` })));
+  const a = el('li'), b = el('li'); a.append(t({ e: 'Type the UPI ID or bank account into ', h: 'UPI ID ya bank account yahan daal kar dekhiye: ' }), link('SEBI Check', 'SEBI Check', 'https://siportal.sebi.gov.in/intermediary/sebi-check'), '.'); b.textContent = t({ e: 'Wait one day, and ask one person you trust.', h: 'Ek din rukiye, aur kisi ek apne se poochhiye.' }); ol.append(a, b); x.append(ol); next.append(x); box.append(next);
+  const src = el('p', 'src'); src.append(t(d.ai ? { e: 'Checked by fixed rules and Sarvam-105B. Both can miss things. Signs based on ', h: 'Tay niyam aur Sarvam-105B se check hua. Dono se galti ho sakti hai. Nishaan ' } : { e: 'Checked by fixed rules only, which miss more, especially outside English and Hindi. Signs based on ', h: 'Sirf tay niyam se check hua, jo zyada cheezein chhod sakte hain. Nishaan ' }), link('SEBI’s warning of 23 November 2026', 'SEBI ki 23 November 2026 ki chetavani', 'https://taxguru.in/?p=1104941'), english ? '.' : ' par aadhaarit hain.'); box.append(src);
+  if (move) { h.focus({ preventScroll: true }); top.scrollIntoView({ block: 'start' }); }
+}
+drawn.push(() => { hush(); show(); $('#text').placeholder = english ? 'Paste the message here' : $('#text').dataset.ph; });
+async function send(body) {
+  const b = [$('#go'), $('#mic'), $('#try')]; b.forEach(x => x.disabled = true); hush(); tell(t({ e: 'Reading the message', h: 'Message padh rahe hain' }));
+  try {
+    let key = '', state = null; try { key = sessionStorage.sarvamKey || ''; state = sessionStorage.day || null; } catch { }
+    const r = await fetch('/api/do', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(key && { 'X-Sarvam-Key': key }) }, body: JSON.stringify({ do: '/api/check', state, ...body }) });
+    const d = await r.json().catch(() => ({ error: t({ e: 'The server did not answer. Until it does, do not pay.', h: 'Server ne jawab nahi diya. Tab tak paisa mat dijiye.' }) })); if (!r.ok || !d.result) throw new Error(d.error);
+    try { if (state && d.state) sessionStorage.day = d.state; } catch { }
+    last = d.result; $('#text').value = last.text; tell(''); show(true); if (last.paid) help(true);
+  } catch (e) { tell(e.message === 'Failed to fetch' ? t({ e: 'No internet. Until this works, do not pay.', h: 'Internet nahi hai. Tab tak paisa mat dijiye.' }) : e.message); } b.forEach(x => x.disabled = false);
+}
+$('#form').onsubmit = e => { e.preventDefault(); const text = $('#text').value.trim(); if (text) send({ text }); else { tell(t({ e: 'Paste or say the message first.', h: 'Pehle message paste kijiye ya boliye.' })); $('#text').focus(); } };
+$('#try').onclick = () => { $('#text').value = t(SAMPLE); send({ text: t(SAMPLE) }); };
+let rec = null, busy = false; $('#mic').onclick = async () => {
+  if (rec) return rec.stop(); if (busy) return; busy = true; hush();
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({ audio: true }), parts = [], m = new MediaRecorder(s), lim = setTimeout(() => rec?.stop(), 25000);
+    m.ondataavailable = e => parts.push(e.data);
+    m.onstop = () => { clearTimeout(lim); s.getTracks().forEach(x => x.stop()); rec = null; $('#mic').classList.remove('rec'); $('#mic').textContent = t({ e: 'Say it instead', h: 'Bol kar bataiye' }); const f = new FileReader(); f.onload = () => send({ audio: f.result.split(',')[1], kind: m.mimeType }); f.readAsDataURL(new Blob(parts, { type: m.mimeType })); };
+    rec = m; m.start(); $('#mic').classList.add('rec'); $('#mic').textContent = t({ e: 'Done speaking', h: 'Ho gaya' });
+  } catch { tell(t({ e: 'No microphone found. You can type instead.', h: 'Mic nahi mila. Likh kar bataiye.' })); } finally { busy = false; }
+};
+speakLang();
