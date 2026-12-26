@@ -1,0 +1,30 @@
+name: Sarvam check
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [tools/check_sarvam.py, .github/workflows/sarvam-check.yml]
+permissions:
+  contents: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q requests
+      - name: Call Sarvam
+        env:
+          SARVAM_API_KEY: ${{ secrets.SARVAM_API_KEY }}
+        run: python tools/check_sarvam.py | tee result.json
+      - name: Save the result on its own branch
+        run: |
+          mv result.json /tmp/result.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q --orphan sarvam-check-result
+          git rm -rfq .
+          cp /tmp/result.json result.json
+          git add result.json
+          git commit -qm "Sarvam check result"
+          git push -qf origin sarvam-check-result
