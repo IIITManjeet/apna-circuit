@@ -18,6 +18,7 @@ BASE = "https://api.sarvam.ai"
 # The languages both Mayura and Bulbul speak.
 LANGS = {"hi": "hi-IN", "en": "en-IN", "bn": "bn-IN", "gu": "gu-IN", "kn": "kn-IN", "ml": "ml-IN",
          "mr": "mr-IN", "od": "od-IN", "pa": "pa-IN", "ta": "ta-IN", "te": "te-IN"}
+SOUNDS = {".webm": "audio/webm", ".m4a": "audio/mp4", ".mp4": "audio/mp4", ".ogg": "audio/ogg", ".wav": "audio/wav", ".mp3": "audio/mpeg"}
 FIELDS = ("max_losses", "max_daily_loss", "max_trades", "stop_time")
 
 SCHEMA = {
@@ -82,7 +83,7 @@ def hear(audio: Path) -> str:
 
 def hear_bytes(data: bytes, name: str) -> str:
     """Saaras v4 in codemix mode. This endpoint takes up to 30 seconds of audio."""
-    out = _post("/speech-to-text", files={"file": (name, data)},
+    out = _post("/speech-to-text", files={"file": (name, data, SOUNDS.get(Path(name).suffix, "audio/webm"))},
                 data={"model": "saaras:v4", "mode": "codemix", "language_code": "unknown"})
     text = _pick(out, "transcript").strip()
     if not text:

@@ -113,6 +113,8 @@ class Practice:
     def tell(self, text: str, line: str, parts: list) -> dict:
         """What to show and what to say. If translating fails, Hindi is used, so the call never goes quiet."""
         lang = self.lang
+        if parts[0][0] == talk.CARE[1] and lang != "en":
+            lang = "hi"                                         # a helpline message is never machine translated
         if lang != "hi":
             try:
                 text = line = in_language(parts, lang, self.live())
