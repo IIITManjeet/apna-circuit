@@ -41,8 +41,7 @@ def test_whole_day_without_the_server_remembering_anything():
     go = day()
     v = to_limit(go, keep=True)
     assert v["state"] == "close_first" and v["ringing"] and v["hisaab"]["result"] == -2600
-    with pytest.raises(web.Refused):
-        go("order", symbol="NIFTY CE", side="buy")
+    assert go("order", symbol="NIFTY CE", side="buy")["refused"]
     assert go("pick")["result"]["reason"] == "ghar ka paisa hai"
     assert "ghar ka paisa hai" in go("answer", "bas ek aur")["result"]["text"]
     assert go("order", symbol="NIFTY PE", side="sell")["view"]["state"] == "locked"

@@ -37,5 +37,16 @@ def test_codes_are_long_random_and_forgiving_to_type():
 
 def test_only_locked_text_is_sent():
     code = (ROOT / "apna_circuit/static/account.js").read_text("utf-8")
-    assert code.count("from('checks').insert(") == 2 and code.count("insert({ message, level: 'sealed', signs: []") == 2
+    assert code.count("from('checks').insert(") == 1 and "insert({ message, level: 'sealed', signs: [] })" in code
+    assert "vault.seal(code, me, { message: d.cover," in code and "rpc('seal_check', { check_id: r.id, locked })" in code         # the covered text, never d.text
     assert "vault" not in (ROOT / "apna_circuit/web.py").read_text("utf-8")
+
+
+def test_a_phone_can_know_two_codes_and_never_loses_one():
+    out = js("const a=v.make(),b=v.make();v.add('me',a);v.add('me',b);v.add('me',a);const s=await v.seal(b,'me',{x:1});return [v.codes('me').length,v.codes('me')[0]===a,(await v.openAny('me',s)).x,await v.openAny('other',s),v.tidy('My private code is: '+v.show(b).toLowerCase()+' .')===b]")
+    assert out == [2, True, 1, None, True]
+
+
+def test_the_database_file_also_upgrades_an_old_one():
+    sql = (ROOT / "db/schema.sql").read_text("utf-8")
+    assert sql.index("drop constraint if exists checks_level_check") < sql.index("add constraint checks_sealed_check") and "function public.seal_check" in sql

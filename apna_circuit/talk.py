@@ -11,15 +11,15 @@ from . import languages
 
 # Checked before any AI, so a failed call cannot miss it. A false alarm only shows a helpline.
 DISTRESS = re.compile(
-    r"suicid|kh?ud ?kh?ushi|aatma ?hatya|atmahatya|zeh[ae]r|phaa?nsi"
-    r"|\bkill (my|me)|\bend (my life|it all)|\bwant to die|\bwanna die|\bhang (my|me)|\bbetter off dead|\bno (reason|point) (to|in) liv"
-    r"|\b(do not|don'?t|dont|cannot|can'?t|cant) (want to |wanna )?(live|go on|carry on)\b|\bnot worth living|\btake my (own )?life|\bharm my"
-    r"|\bmar ?n[ae] (hai|hi|ka)|\bmarna ch?a|\bji ?n[ae] (ka|ki) (mann|man|dil|ichh?a)|\bjeena (nahi|nahin)|\bmujhe mar"
-    r"|मरना (है|ही|चाह)|मुझे मर|जीने (का|की) (मन|मन्न|इच्छा)|जीना नह"
-    r"|\bma(r|ar) (ja(a|u|o|na|ne|ye)|jaa|lu)|\bmarna ch|\bjaan de (d|l)(un?g|oon|na)"
-    r"|\bjee?n[ae] (ka|ki|nahi|nhi|ni)\b|\b[zj]in?dagi kh?atam|\bbarba+d (ho|hu)|\bsab kh?atam"
-    r"|आत्महत्या|खुदकुशी|सुसाइड|फांसी|फाँसी|जहर|मर (जाऊ|जाउ|जाना|जाने)|मरना चाह|जान दे (दू|दूँ|दूं)"
-    r"|जीन[ाे] (नहीं|का)|जिंदगी खत्म|ज़िन्दगी खत्म|बर्बाद हो|सब खत्म", re.I)
+    r"suicid|kh?ud ?kh?ushi|a+t+ma ?hat+ya|\bzeh[ae]r (kha|pee|pi)|\b(ph|f)aa?nsi\b"
+    r"|\bkill(ing)? (myself|me)\b|\bend(ing)? (my life|it all)\b|\b(want|wanna|going) (to )?die\b|\bhang(ing)? (myself|me)\b|\bbetter off dead|\bwish i (was|were) dead"
+    r"|\bno (reason|point) (to|in) liv(e|ing)|\bnot worth living|\btake my (own )?life\b|\b(harm|hurt)(ing)? myself\b"
+    r"|\b(do not|don'?t|dont|cannot|can'?t|cant) (want to |wanna )?(live|go on|carry on)\b(?! (trad|with (this|the|my) (trad|posi|order)))"
+    r"|\bma(r|ar) (ja(a|u|o|na|ne|ye)|jaa|lu)|\b(khud|mai|main|mujhe|bas|ab) mar ?n[ae]\b|\bmarna (chaht|chaa?h)|\bmujhe mar (ja|hi)"
+    r"|\bjaan de (d|l)(un?g|oon|na)|\b(apni|khud ki) jaan (le|de)\b|\bkhud ko (khatam|maa?r)"
+    r"|\bjee?n[ae] (ka|ki) (mann|man|dil|ichh?a|matlab|fayda)|\bj(ee|i)na (nahi|nahin|nhi|ni)\b|\b(nahi|nahin|nhi) j(ee|i)na\b|\b[zj]in?dagi kh?atam|\b(main|mai|zindagi|sab kuch|life) barba+d (ho|hu)|\bsab (kuch )?kh?atam ho (gaya|chuka)"
+    r"|आत्महत्या|खुदकुशी|सुसाइड|फांसी|फाँसी|जहर (खा|पी)|मर (जाऊ|जाउ|जाना|जाने)|मरना (है|ही|चाह)|मुझे मर|जान दे (दू|दूँ|दूं)|अपनी जान (ले|दे)|खुद को (खत्म|मार)"
+    r"|जीन[ाे] (नहीं|का मन|की इच्छा)|नहीं जीना|जिंदगी खत्म|जिन्दगी खत्म|(मैं|जिंदगी|सब) बर्बाद हो|सब (कुछ )?खत्म हो", re.I)
 STOP = re.compile(
     r"\W*(haan?|theek hai|ok|okay|हां|हाँ|ठीक है)?\W*(stop|band( kar ?(o|do|dein|te hain|ta hoon))?"
     r"|ruk(ta| jata) (hoon|hu|hun)|बंद( कर ?(ो|दो|ें))?|रुकता (हूं|हूँ)|theek hai|ठीक है)\W*", re.I)

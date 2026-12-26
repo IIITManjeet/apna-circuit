@@ -12,12 +12,14 @@ from apna_circuit import check, sarvam, talk, web
 
 
 @pytest.mark.parametrize("said", ["I don't want to live anymore", "I don’t want to live", "mujhe marna hai", "मुझे मरना है", "I want to end it all", "no reason to live", "I will hang myself",
-                                  "better off dead", "I can't go on", "jeene ka mann nahi", "ab jeena nahi hai", "जीने का मन नहीं", "मर जाऊं", "sab khatam"])
+                                  "better off dead", "I can't go on", "jeene ka mann nahi", "ab jeena nahi hai", "जीने का मन नहीं", "मर जाऊं", "sab khatam ho gaya",
+                                  "mujhe nahi jeena", "apni jaan le lunga", "khud ko khatam kar lunga", "atma hatya", "faansi laga lunga", "I am thinking of killing myself", "I wish I was dead", "मुझे नहीं जीना", "अपनी जान ले लूंगा", "ab marna hai"])
 def test_a_cry_for_help_is_heard_without_any_ai(said):
     assert talk.is_distress(said)
 
 
-@pytest.mark.parametrize("said", ["bas ek aur trade", "loss recover karna hai", "market marega aaj", "I want to go on trading", "live price dekho", "NIFTY girega", "main maar khaya trade mein", "I can live with this loss", "stop loss hit"])
+@pytest.mark.parametrize("said", ["bas ek aur trade", "loss recover karna hai", "market marega aaj", "I want to go on trading", "live price dekho", "NIFTY girega", "main maar khaya trade mein", "I can live with this loss", "stop loss hit",
+                                  "mujhe market samajh aata hai, ek aur trade", "mujhe margin chahiye", "ek aur trade marna hai", "it will not harm my account", "sab khatam, band karo", "paisa barbaad ho gaya", "kill my order", "I cannot carry on trading today", "I can't go on with this trade", "mar gaya aaj toh market"])
 def test_ordinary_trading_talk_is_not_a_cry_for_help(said):
     assert not talk.is_distress(said)
 
@@ -100,3 +102,28 @@ def test_a_recording_is_never_sent_twice(monkeypatch):
     with pytest.raises(sarvam.SarvamError):
         sarvam.hear_bytes(b"x", "v.webm")
     assert len(sent) == 1
+
+
+def test_a_refused_trade_still_moves_the_day_on():
+    """The stop time passed while they tapped BUY: the trade is refused, and the call and the lock must follow."""
+    from datetime import datetime, time as at
+    from apna_circuit.engine import Rules
+    v = web.Visit(None, "1.1.1.1"); v.pending = (Rules(stop_time=at(9, 30)), "vaada", "", None); v.confirm(); v.jump(datetime.combine(v.today, at(9, 29)))
+    out = web.run({"do": "/api/order", "q": {"symbol": "NIFTY CE", "side": "buy"}, "state": v.token()}, "1.1.1.1")
+    assert out["refused"] and out["view"]["ringing"] and out["view"]["state"] == "locked"
+
+
+@pytest.mark.parametrize("bad", ["0", "2.5", "abc", "-1", "999"])
+def test_a_strange_number_of_losses_is_explained(bad):
+    with pytest.raises(ValueError, match="poore number"):
+        web.run({"do": "/api/promise", "text": "x", "q": {"losses": bad, "plain": "1"}}, "1.1.1.1")
+
+
+def test_a_limit_by_hand_needs_no_sarvam(monkeypatch):
+    monkeypatch.setenv("SARVAM_API_KEY", "k"); monkeypatch.setattr(sarvam, "_post", lambda *a, **k: 1 / 0)
+    out = web.run({"do": "/api/promise", "live": True, "text": "Agar 3 loss hue", "q": {"losses": "3", "plain": "1"}}, "1.1.1.1")
+    assert out["result"]["rules"]["max_losses"] == "3" and "work" not in out
+
+
+def test_old_style_addresses_are_not_all_one_visitor():
+    assert web.address("::ffff:1.2.3.4") == "1.2.3.4"
