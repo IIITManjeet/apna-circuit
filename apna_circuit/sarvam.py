@@ -6,11 +6,12 @@ import contextvars
 import difflib
 import json
 import os
+import re
 from datetime import time
 from decimal import Decimal, InvalidOperation
 from functools import lru_cache
 from pathlib import Path
-from time import sleep
+from time import monotonic, sleep
 
 import requests
 from requests.adapters import HTTPAdapter
@@ -72,12 +73,20 @@ def check_key() -> None:
 
 
 def _post(path: str, **kwargs) -> dict:
+    return _reach("post", path, **kwargs)
+
+
+def _get(path: str) -> dict:
+    return _reach("get", path)
+
+
+def _reach(how: str, path: str, **kwargs) -> dict:
     key = api_key()
     if not key:
         raise SarvamError("Set SARVAM_API_KEY first.")
     for again in (True, False):                              # one more try, and only when Sarvam did no work the first time
         try:
-            r = HTTP.post(BASE + path, headers={"api-subscription-key": key}, timeout=(4, 25), **kwargs)
+            r = getattr(HTTP, how)(BASE + path, headers={"api-subscription-key": key}, timeout=(4, 25), **kwargs)
         except (requests.ConnectionError, requests.exceptions.ChunkedEncodingError) as e:
             if again:
                 continue
@@ -122,6 +131,28 @@ def hear_bytes(data: bytes, name: str) -> str:
     if not text:
         raise SarvamError("Awaaz saaf nahi aayi. Please say it again.")
     return text
+
+
+CLOCK = re.compile(r"(?:^|(?<=\s))\d{1,2}[:.]\d{2}(?:\s?[ap]\.?m\.?)?\s*$", re.I | re.M)     # the small time under a chat bubble
+
+
+def read_picture(jpeg: bytes, patience: float = 25) -> str:
+    """Sarvam Vision reads the words in a screenshot, in 22 Indian languages and English. Usually about three seconds."""
+    job = _pick(_post("/doc-ai/v1/job/parse", files={"file": ("shot.jpg", jpeg, "image/jpeg")}, data={"output_format": "md", "auto_orient": "false"}), "job_id")
+    if not re.fullmatch(r"[\w-]{1,80}", job):
+        raise SarvamError("Sarvam sent an odd job name.")
+    until = monotonic() + patience
+    while (state := _pick(_get(f"/doc-ai/v1/job/{job}/status"), "status")) not in ("completed", "partially_completed"):
+        if state in ("failed", "rejected") or monotonic() > until:
+            raise SarvamError(f"The picture was not read: {state}")
+        sleep(0.6)
+    try:
+        pages = _get(f"/doc-ai/v1/job/{job}/results")["documents"][0]["pages"]
+        blocks = [b for p in pages for b in sorted(p["blocks"], key=lambda b: b.get("reading_order") or 0)]
+        lines = [CLOCK.sub("", " ".join(str(b.get("text") or "").split())).strip() for b in blocks]
+    except (KeyError, IndexError, TypeError) as e:
+        raise SarvamError("Sarvam sent an incomplete reply.") from e
+    return "\n".join(x for x in lines if x)
 
 
 KINDS = ("stop", "continue", "distress", "unclear")

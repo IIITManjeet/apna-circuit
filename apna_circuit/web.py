@@ -20,9 +20,9 @@ from urllib.parse import urlparse
 
 from . import app, check, notes, people
 from .day import Day, MemoryBroker, MemoryLog, Refused, from_json, to_json
-from .sarvam import OWN_KEY, SarvamError, check_key, hear_bytes
+from .sarvam import OWN_KEY, SarvamError, check_key, hear_bytes, read_picture
 
-MAX_BODY, MAX_SOUND, MAX_STATE = 2_500_000, 1_200_000, 200_000
+MAX_BODY, MAX_SOUND, MAX_STATE, MAX_SHOT = 2_500_000, 1_200_000, 200_000, 1_700_000
 # Free turns on our Sarvam credits: enough to try one full round. After that, visitors bring their own key.
 PER_VISIT, PER_HOUR, PER_SERVER = 8, 16, 200         # one visitor a day, one address an hour, one server a day
 
@@ -71,6 +71,7 @@ class Meter:
 
 
 METER = Meter()
+GUEST_SHOTS, SHOTS = Meter(1, 60, 86400), Meter(5, 100, 86400)      # each screenshot costs half a rupee: one a day, five after signing in
 GUESTS = Meter(3, 300, 86400)          # message checks for people who have not signed in: three a day from one address
 
 
@@ -173,7 +174,20 @@ def check_message(req: dict, token: str, who: str = "") -> dict:
     and voice too. No limit with their own key. A message we have already judged is free for everyone.
     After that they get the plain rules, and are told so."""
     said, need = str(req.get("text") or "").strip()[:check.LONG], None
-    live = bool(OWN_KEY.get()) or bool(said) and not req.get("audio") and check.known(said)
+    live = bool(OWN_KEY.get()) or bool(said) and not req.get("audio") and not req.get("image") and check.known(said)
+    if req.get("image"):
+        jpeg = base64.b64decode(str(req["image"]), validate=True)
+        if len(jpeg) > MAX_SHOT or not jpeg.startswith(b"\xff\xd8"):
+            raise ValueError("Yeh photo khul nahi payi. Doosra screenshot lijiye.")
+        if not live:
+            on = app.live() and os.environ.get("LIVE", "on") != "off"
+            left = people.take_turn(token) if on else None
+            if not on or not (GUEST_SHOTS.allow(who) if not token else left is not None and left >= 0 and SHOTS.allow(who)):
+                raise ValueError("Aaj ke free screenshot khatam. Message likh kar check kijiye.")
+        said = read_picture(jpeg)[:check.LONG]
+        if not said:
+            raise ValueError("Is photo mein shabd nahi mile. Message likhiye.")
+        return {"result": {**check.look(said, True), "need": None}}
     if not live:
         on = app.live() and os.environ.get("LIVE", "on") != "off"
         left = people.take_turn(token) if on else None
