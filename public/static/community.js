@@ -24,6 +24,6 @@ $('#form').onsubmit = async e => {
     if (!await base('rpc/leave_feedback', { clear: v('clear'), trades: v('trades'), trouble, wish: $('#wish').value.trim(), name: $('#name').value.trim(), may_show: $('#may').checked })) throw new Error('full');
     const shown = $('#may').checked; $('#form').reset(); say(shown ? t({ e: 'Thank you. We read it first, then it can appear below.', h: 'Shukriya. Hum pehle padhenge, phir yeh neeche dikh sakta hai.' }) : t({ e: 'Thank you. Only the maker of the app will read it.', h: 'Shukriya. Ise sirf app banane wala padhega.' }));
   } catch (x) { say(x.message === 'full' ? t({ e: 'We got a lot of feedback today. Please try tomorrow.', h: 'Aaj bahut feedback aa gaya. Kal koshish kijiye.' }) : t({ e: 'It was not sent. Your words are still here. Please try again.', h: 'Nahi gaya. Aapki baat yahin hai. Phir koshish kijiye.' })); }
-  $('#send').disabled = false;
+  $('#send').disabled = false; if (document.activeElement === document.body) $('#send').focus({ preventScroll: true });
 };
 speakLang();

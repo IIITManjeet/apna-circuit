@@ -10,7 +10,7 @@ function similar(note, notes) {
 const day = at => new Date(at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 function memo(n, old, del) {
   const m = el('div', old ? 'memo old' : 'memo');
-  if (del) { const x = el('button', 'x', t({ e: 'Delete', h: 'Mitaiye' })); x.onclick = () => { keep.set('notes', read().filter(y => y.at !== n.at)); mine(); }; m.append(x); }
+  if (del) { const x = el('button', 'x', t({ e: 'Delete', h: 'Mitaiye' })); x.onclick = () => { if (!x.sure) { x.sure = 1; x.textContent = t({ e: 'Tap again to delete', h: 'Mitane ke liye phir dabaiye' }); setTimeout(() => { x.sure = 0; x.textContent = t({ e: 'Delete', h: 'Mitaiye' }); }, 5000); return; } keep.set('notes', read().filter(y => y.at !== n.at)); mine(); const next = $('#list button') || $('#text'); next.focus({ preventScroll: true }); }; m.append(x); }
   if (window.speechSynthesis) { const s = el('button', 'x', t({ e: 'Listen', h: 'Suniye' })); s.onclick = () => { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(n.text); u.lang = /[A-Za-z]/.test(n.text) && english ? 'en-IN' : 'hi-IN'; speechSynthesis.speak(u); }; m.append(s); }
   m.append(el('small', '', `${day(n.at)}. ${t(KINDS[n.kind]?.[0] || KINDS.other[0])}`), '“' + n.text + '”'); return m;
 }
@@ -38,7 +38,7 @@ async function send(body, find) {
     try { if (state && d.state) sessionStorage.day = d.state; } catch { }
     const { care, ...rest } = d.result, note = { ...rest, at: Date.now() }; $('#careBox').hidden = !care;
     if (!find) { if (!keep.set('notes', [...read(), note].slice(-300))) throw new Error(t({ e: 'This browser did not let us keep the note. Copy it somewhere safe.', h: 'Browser ne note rakhne nahi di. Kahin aur copy kar lijiye.' })); $('#text').value = ''; } else $('#text').value = note.text;
-    last = { note: { ...note, care }, find }; tell(''); mine(); show();
+    last = { note: { ...note, care }, find }; tell(''); mine(); show(); const h = $('#found h2'); if (h) { h.tabIndex = -1; h.style.outline = 'none'; h.focus({ preventScroll: true }); h.scrollIntoView({ block: 'center' }); }
   } catch (e) { tell(lost(e) ? t({ e: 'We could not connect. Your note is still here. Try again.', h: 'Connect nahi ho paaya. Aapki note yahin hai. Phir koshish kijiye.' }) : e.message); } b.forEach(x => x.disabled = false);
 }
 const typed = find => { const text = $('#text').value.trim(); if (text) send({ text }, find); else { tell(t({ e: 'Write or say what happened first.', h: 'Pehle likhiye ya boliye kya hua.' })); $('#text').focus(); } };

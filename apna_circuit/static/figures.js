@@ -79,7 +79,7 @@ function figure(id, box, mini) {
   const svg = sv('svg', { viewBox: `0 0 ${FW} ${FH}`, role: 'img' }), line = el('p', 'say'); if (mini) svg.setAttribute('aria-hidden', 'true');
   let tools = null; const say = x => { line.textContent = t(x); svg.setAttribute('aria-label', t(SEEN[id])); };
   const draw = () => { svg.replaceChildren(); svg.onpointerdown = svg.onpointermove = null; const r = FIGURES[id](svg, mini, say); svg.setAttribute('viewBox', `0 0 ${FW} ${r.h || FH}`); if (r.say) say(r.say); return r; };
-  const r = draw(); box.append(svg); if (mini) return; line.setAttribute('aria-live', 'polite'); box.append(line);
+  const r = draw(); box.append(svg); if (mini) return; line.setAttribute('aria-live', 'polite'); box.append(line); box.addEventListener('click', e => { if (e.target.closest('button')) line.setAttribute('aria-live', 'polite'); }, true);
   if (svg.dataset.shape) {                                  // while the sound plays, the ball follows it
     const lab = el('label', '', t({ e: 'Move NIFTY', h: 'NIFTY ko hilaiye' })), i = el('input'); i.type = 'range'; i.min = 24600; i.max = 25600; i.step = 20; i.value = state.s; const told = () => i.setAttribute('aria-valuetext', line.textContent);
     svg.moved = s => { i.value = s; queueMicrotask(told); }; i.oninput = () => { svg.sweep = null; line.setAttribute('aria-live', 'off'); svg.go(+i.value); }; lab.append(i); box.append(lab); told(); svg.style.touchAction = 'pan-y';
