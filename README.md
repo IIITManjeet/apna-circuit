@@ -36,15 +36,15 @@ Built for the Sarvam Year-End Hackathon.
 
 ## Check before you pay
 
-Paste or say a message at `/check`. Fixed rules look for eleven signs of investment fraud, taken from SEBI's warnings. Sarvam Prism then judges each sign by meaning and points at the sentence that shows it. Every explanation is written by us. The page never says that a message is safe.
+Paste a message, say it, or add a screenshot of it at `/check`. Fixed rules look for eleven signs of investment fraud, taken from SEBI's warnings. Sarvam Prism then judges each sign by meaning and points at the sentence that shows it. Every explanation is written by us. The page never says that a message is safe.
 
 **How well it works.** `python tools/bench_check.py` scores 150 messages we wrote, in 10 languages, from recorded replies. On the final 50, written after the thresholds were fixed: 30 of 30 scams caught, and 3 of 20 ordinary messages flagged, one of them a genuine margin notice. Real messages may do worse. We have not tested on any yet.
 
 **What it costs.** One request asks all the questions: about 900 tokens and 0.3 seconds, plus one short request to find the sentences. Sarvam-105B with reasoning did about as well but took 7.5 seconds. A message judged once is answered from a hash map in memory, keyed by a fingerprint, so a popular forward is paid for once per server. The browser also remembers what it checked on that page.
 
-**Privacy.** Phone numbers, account numbers and UPI names are covered before the text leaves our server. Nothing is stored unless a person signs in and turns saving on. Then only the covered message and the result are kept, readable only by them (`db/schema.sql`).
+**Privacy.** A screenshot is sent to Sarvam as it is, and Sarvam keeps it for up to 45 days. The page says so beside the button. Phone numbers, account numbers and UPI names are covered before the text leaves our server. Nothing is stored unless a person signs in and turns saving on. Then only the covered message and the result are kept, readable only by them (`db/schema.sql`).
 
-**Sign-in.** Anyone can check three typed messages a day with Sarvam. After signing in with Google it is 20 a day, and voice too. With your own key there is no limit. "I have already sent money" and the 1930 steps never need an account. If Supabase or Sarvam does not answer, the page says that it could not check.
+**Sign-in.** Anyone can check three typed messages a day with Sarvam. One screenshot a day is free too. After signing in with Google it is 20 a day, five of them screenshots, and voice too. With your own key there is no limit. "I have already sent money" and the 1930 steps never need an account. If Supabase or Sarvam does not answer, the page says that it could not check.
 
 ## Profile
 
@@ -74,6 +74,7 @@ A person can pick one of twelve pictures (Bablu is the default) and one of four 
 | Sarvam-105B (JSON schema) | Finds your limits and exact reason, and what your excuse means |
 | Sarvam Prism | Checks each live answer for signs of distress, separately from Sarvam-105B. Either one can raise the alarm |
 | Mayura | Turns what you said in other languages into English, to help understand it and to check it for distress. Never shown or spoken |
+| Sarvam Vision (Document AI) | Reads the words in a screenshot of a message, in about three seconds |
 | Bulbul v4 | Speaks to you on the call |
 | EmbeddingGemma 2 (Token Factory) | Turns each mistake into a vector, so similar ones can be found |
 

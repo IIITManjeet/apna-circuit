@@ -13,7 +13,8 @@
 <section class="band"><div class="in"><h1 data-h="Paisa bhejne se pehle, check kijiye">Check before you pay</h1>
 <p class="lead" data-h="Kisi ne tip, group ka link ya payment ka message bheja? Yahan paste kijiye, ya apni bhasha mein bataiye.">Did someone send a tip, a group link or a payment request? Paste it here, or tell us in your language.</p>
 <form class="write" id="form"><textarea id="text" maxlength="2000" aria-label="The message" data-ph="Message yahan paste kijiye"></textarea>
-<div class="row"><button class="go" id="go" data-h="Yeh message check kijiye">Check this message</button><button class="plain" type="button" id="mic" data-h="Bol kar bataiye">Say it instead</button><button class="plain" type="button" id="try" data-h="Ek misaal dekhiye">Try an example</button></div>
+<div class="row"><button class="go" id="go" data-h="Yeh message check kijiye">Check this message</button><button class="plain" type="button" id="mic" data-h="Bol kar bataiye">Say it instead</button><button class="plain" type="button" id="shot" data-h="Screenshot daaliye">Use a screenshot</button><button class="plain" type="button" id="try" data-h="Ek misaal dekhiye">Try an example</button><input type="file" id="file" accept="image/*" hidden></div>
+<p class="src" data-h="Screenshot jaisa hai waisa Sarvam ko jaata hai, aur Sarvam use 45 din tak rakhta hai. Koi private cheez ho, toh pehle kaat dijiye.">A screenshot goes to Sarvam as it is, and Sarvam keeps it for up to 45 days. Crop out anything private first.</p>
 <p id="say" role="status"></p></form>
 <button class="paid" type="button" id="paid" aria-expanded="false" aria-controls="help" data-h="Maine paisa bhej diya hai">I have already sent money</button>
 <div id="help" class="card help1930" hidden><div class="txt"><h2 tabindex="-1" data-h="Abhi yeh kijiye">Do this now</h2><ol>
@@ -25,7 +26,7 @@
 <p><span data-h="Yeh aapki galti nahi hai. Mann bhaari ho, toh Tele-MANAS se baat kijiye:">This is not your fault. If it feels heavy, talk to Tele-MANAS:</span> <a href="tel:14416"><b>14416</b></a></p></div></div>
 <div id="account" hidden></div>
 <div id="found" aria-live="polite"></div>
-<p class="src" style="margin-top:34px;max-width:70ch" data-h="Message hamare server se Sarvam ko jaata hai. Phone, account number aur UPI ka naam pehle chhupa diya jaata hai. Jab tak aap khud save karna na chunein, hum kuch save nahi karte. Awaaz jaisi hai waisi jaati hai.">The message goes through our server to Sarvam. Phone numbers, account numbers and UPI names are covered first. We save nothing unless you choose to keep your checks. If you speak, your recording is sent as it is and never saved.</p>
+<p class="src" style="margin-top:34px;max-width:70ch" data-h="Message hamare server se Sarvam ko jaata hai. Phone, account number aur UPI ka naam pehle chhupa diya jaata hai. Jab tak aap khud save karna na chunein, hum kuch save nahi karte. Awaaz jaisi hai waisi jaati hai. Awaaz aur screenshot hum save nahi karte.">The message goes through our server to Sarvam. Phone numbers, account numbers and UPI names are covered first. We save nothing unless you choose to keep your checks. If you speak, your recording is sent as it is, and we never save it. We do not save screenshots either.</p>
 </div></section>
 <section class="band sun" id="mine" hidden><div class="in"><h2 data-h="Aapke purane check">Your past checks</h2>
 <label class="keep"><input type="checkbox" id="keep"><span data-h="Mere check mere account mein save kijiye">Save my checks in my account</span></label>
