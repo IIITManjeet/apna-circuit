@@ -96,5 +96,5 @@ After changing the page, run `python build_public.py`.
 
 No tips, no market views. Not investment advice.
 
-Bablu, Lalach, their story and every 3D picture are original, made for this project in Blender. Fonts: Mona Sans and Anek Devanagari (OFL). The sample promise on the landing page is an AI voice, made with Bulbul.
+Bablu, Lalach and their story are original drawings. Fonts: Rozha One, Mona Sans and Anek Devanagari (OFL).
 The landing, lesson and notes pages are written by `tools/pages.py`.

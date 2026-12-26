@@ -11,4 +11,4 @@ for old in (out / "static").glob("*"):
         old.unlink()
 for name, to in (("home", "index"), ("learn", "learn"), ("notes", "notes")):
     shutil.copy(src / f"{name}.html", out / f"{to}.html")
-(out / "app.html").write_text(page.replace('data-theme="light">', 'data-theme="light" data-web>', 1), encoding="utf-8")
+(out / "app.html").write_text(page.replace('data-theme="classic">', 'data-theme="classic" data-web>', 1), encoding="utf-8")

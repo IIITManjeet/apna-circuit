@@ -1,7 +1,13 @@
 // One picture for each lesson. Each works small on the shelf and large, with controls, in the lesson.
 const NS = 'http://www.w3.org/2000/svg', FW = 640, FH = 420;
 const sv = (tag, at = {}, text) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (text != null) e.textContent = text; return e; };
-const C = { ink: '#10233a', soft: '#566577', rail: '#c3ced7', gain: '#007582', loss: '#c91d51', gain2: '#b5dadd', loss2: '#f3c3d1', ball: '#f5a30a' };
+// Fair value of a call (Black-Scholes), for the expiry and news pictures.
+const normal = x => { const t = 1 / (1 + .2316419 * Math.abs(x)), d = .3989423 * Math.exp(-x * x / 2), p = d * t * (.3193815 + t * (-.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return x > 0 ? 1 - p : p; };
+function callPrice(s, days, k = 25000, iv = .0867) {
+  if (days <= .002) return Math.max(0, s - k);
+  const v = iv * Math.sqrt(days / 365), d = Math.log(s / k) / v + v / 2; return s * normal(d) - k * normal(d - v);
+}
+const C = { ink: '#0d3328', soft: '#4d5f56', rail: '#c9b98a', gain: '#0b6b45', loss: '#b3202c', gain2: '#bfdcc8', loss2: '#eec0ba', ball: '#d99a22' };
 const inr = n => (n < 0 ? '−' : '') + '₹' + Math.abs(Math.round(n)).toLocaleString('en-IN'), num = n => Math.round(n).toLocaleString('en-IN');
 const area = pts => 'M' + pts.map(p => p.map(x => x.toFixed(1)).join()).join('L');
 const L = (x1, y1, x2, y2, stroke = C.ink, w = 2, more = {}) => sv('line', { x1, y1, x2, y2, stroke, 'stroke-width': w, ...more });

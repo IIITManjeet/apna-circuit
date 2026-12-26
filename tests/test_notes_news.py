@@ -77,6 +77,5 @@ def test_pages_and_lessons_fit_together():
 
 def test_every_picture_the_pages_ask_for_exists():
     text = "".join(p.read_text() for p in [*HERE.glob("*.html"), *(HERE / "static").glob("*.js")])
-    asked = set(re.findall(r"/static/([\w-]+\.\w+)", text)) | {f"{i}.webp" for i in re.findall(r"\{ id: '(\w+)'", (HERE / "static/library.js").read_text())}
-    asked |= {f"{n}.webp" for n in ("calm", "peek", "onphone", "rest")}
+    asked = set(re.findall(r"/static/([\w-]+\.\w+)", text))
     assert not [a for a in asked if not (HERE / "static" / a).is_file()]
