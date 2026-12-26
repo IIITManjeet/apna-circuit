@@ -21,7 +21,7 @@ from urllib.parse import urlparse
 
 from . import app, check, notes, people
 from .day import Day, MemoryBroker, MemoryLog, Refused, from_json, to_json
-from .sarvam import OWN_KEY, SarvamError, check_key, hear_bytes, read_picture
+from .sarvam import OWN_KEY, WORKED, SarvamError, check_key, hear_bytes, read_picture
 
 # The practice day follows the clock in India, wherever this server runs.
 os.environ["TZ"] = "IST-5:30"
@@ -175,11 +175,15 @@ def run(req: dict, who: str, key: str = "", token: str = "") -> dict:
     """`key` is the visitor's own Sarvam key, if they brought one. It is used for this request and then dropped."""
     if key and not re.fullmatch(r"[A-Za-z0-9_\-]{8,200}", key):
         raise ValueError("Yeh Sarvam key jaisi nahi lagti.")
-    mark = OWN_KEY.set(key)
+    mark, models, start = OWN_KEY.set(key), [], clock.monotonic()
+    seen = WORKED.set(models)
     try:
-        return check_message(req, token, who) if req.get("do") == "/api/check" else _run(req, who)
+        out = check_message(req, token, who) if req.get("do") == "/api/check" else _run(req, who)
+        if models:
+            out["work"] = {"models": list(models), "seconds": round(clock.monotonic() - start, 1)}
+        return out
     finally:
-        OWN_KEY.reset(mark)
+        OWN_KEY.reset(mark); WORKED.reset(seen)
 
 
 def sound_of(req: dict) -> tuple[bytes, str]:
@@ -190,7 +194,7 @@ def sound_of(req: dict) -> tuple[bytes, str]:
 
 
 def check_message(req: dict, token: str, who: str = "") -> dict:
-    """Typed messages: three a day for anyone, so a person in a hurry need not sign in first. Twenty a day after signing in,
+    """Typed messages: ten a day for anyone, so a person in a hurry need not sign in first. Twenty a day after signing in,
     and voice too. No limit with their own key. A message we have already judged is free for everyone.
     After that they get the plain rules, and are told so."""
     said, need = str(req.get("text") or "").strip()[:check.LONG], None

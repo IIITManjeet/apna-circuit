@@ -80,6 +80,17 @@ def _get(path: str) -> dict:
     return _reach("get", path)
 
 
+# Which models really answered during one request, so the page can say so. Work done from memory is not listed.
+WORKED = contextvars.ContextVar("worked", default=None)
+MODELS = {"/speech-to-text": "saaras", "/v1/chat/completions": "llm", "/v2/systemone": "prism", "/translate": "mayura", "/text-to-speech": "bulbul", "/v2/embeddings": "gemma", "/doc-ai/v1/job/parse": "vision"}
+
+
+def worked(path: str) -> None:
+    done, name = WORKED.get(), MODELS.get(path)
+    if done is not None and name and name not in done:
+        done.append(name)
+
+
 def _reach(how: str, path: str, **kwargs) -> dict:
     key = api_key()
     if not key:
@@ -102,7 +113,9 @@ def _reach(how: str, path: str, **kwargs) -> dict:
         error.status = r.status_code
         raise error
     try:
-        return r.json()
+        out = r.json()
+        worked(path)
+        return out
     except ValueError as e:
         raise SarvamError(f"Sarvam {path} sent a reply that could not be read.") from e
 

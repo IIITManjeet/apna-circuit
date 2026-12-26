@@ -9,6 +9,8 @@ const face = () => { const i = document.querySelector('#me img'); if (i && /^[a-
 face();
 // Browsers word a lost connection differently (Safari says "Load failed"), so look at the kind of error, not its words.
 const lost = e => e instanceof TypeError || e.name === 'TimeoutError' || e.name === 'AbortError', limit = () => AbortSignal.timeout ? { signal: AbortSignal.timeout(45000) } : {};
+// Which Sarvam models did the work just now, from the server's own list.
+function work(w, did) { const p = el('p', 'work'); p.append(el('b', '', t({ e: 'Sarvam at work', h: 'Sarvam ka kaam' })), ...Object.keys(did).filter(k => w.models.includes(k)).map(k => el('span', '', t(did[k]))), el('small', '', t({ e: `${w.seconds} seconds`, h: `${w.seconds} second` }))); return p; }
 const drawn = [];                                             // things to draw again when the language changes
 function speakLang() {
   document.documentElement.lang = english ? 'en' : 'hi-Latn';
