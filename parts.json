@@ -1,0 +1,154 @@
+[
+ [
+  "ways-hi",
+  2,
+  "Option sirf ek tareeka hai, aur sabse mushkil tareekon mein se ek. Futures aur beche hue option mein lagaye paise se zyada doob sakta hai. Khareede option mein poora paisa.",
+  "ऑप्शन सिर्फ़ एक तरीका है, और सबसे मुश्किल तरीकों में से एक। फ़्यूचर्स और बेचे हुए ऑप्शन में लगाए पैसे से ज़्यादा डूब सकता है। खरीदे हुए ऑप्शन में पूरा पैसा।",
+  "Option सिर्फ़ एक तरीक़ा है, और सबसे मुश्किल तरीक़ों में से एक। Futures और बेचे हुए option में लगाए पैसे से ज़्यादा डूब सकता है, ख़रीदे हुए option में पूरा पैसा।",
+  0.73
+ ],
+ [
+  "option-hi",
+  2,
+  "Option aapko thode samay ke liye ek haq deta hai. Call, tay daam par khareedne ka haq. Put, tay daam par bechne ka haq. Us tay daam ko strike kehte hain.",
+  "ऑप्शन आपको थोड़े समय के लिए एक हक़ देता है। कॉल, तय दाम पर खरीदने का हक़। पुट, तय दाम पर बेचने का हक़। उस तय दाम को स्ट्राइक कहते हैं।",
+  "Option आपको थोड़े समय के लिए एक हक़ देता है। Call, तय दाम पर खरीदने का हक़। Put, तय दाम पर बेचने का हक़। उस तय दाम को Strike कहते हैं।",
+  0.71
+ ],
+ [
+  "option-hi",
+  4,
+  "Jaise flat ka daam ek mahine rokne ke liye token dena. Daam badhe, toh token keemti hai. Gire, toh aap chhod dete hain aur token gaya.",
+  "जैसे फ़्लैट का दाम एक महीने रोकने के लिए टोकन देना। दाम बढ़े, तो टोकन कीमती है। दाम गिरे, तो आप छोड़ देते हैं और टोकन गया।",
+  "जैसे flat का दाम 1 महीने रोकने के लिए token देना। दाम बढ़े तो token कीमती है, दाम गिरे तो आप छोड़ देते हैं और token गया।",
+  0.67
+ ],
+ [
+  "callput-hi",
+  1,
+  "Line zero ke neeche seedhi rehti hai, phir chadhti hai. Call mein NIFTY badhne par chadhti hai. Put mein ulta.",
+  "लाइन ज़ीरो के नीचे सीधी रहती है, फिर चढ़ती है। कॉल में निफ़्टी बढ़ने पर चढ़ती है। पुट में उल्टा।",
+  "Line zero के नीचे सीधी रहती है, फिर चढ़ती है। Call में Nifty बढ़ने पर चढ़ती है, Put में उल्टा।",
+  0.64
+ ],
+ [
+  "callput-hi",
+  2,
+  "CE yaani call. Daam badhe toh khareedne wale ko fayda ho sakta hai. PE yaani put. Daam gire toh khareedne wale ko fayda ho sakta hai.",
+  "सी ई यानी कॉल। दाम बढ़े तो खरीदने वाले को फ़ायदा हो सकता है। पी ई यानी पुट। दाम गिरे तो खरीदने वाले को फ़ायदा हो सकता है।",
+  "CE यानी call, दाम बढ़े तो खरीदने वाले को फ़ायदा हो सकता है। PE यानी put, दाम गिरे तो खरीदने वाले को फ़ायदा हो सकता है।",
+  0.82
+ ],
+ [
+  "callput-hi",
+  4,
+  "Aapko lagta hai NIFTY girega. Sahi hue toh kaun badhega? Call (CE). Ya: Put (PE).",
+  "आपको लगता है निफ़्टी गिरेगा। सही हुए तो कौन बढ़ेगा? कॉल, सी ई। या: पुट, पी ई।",
+  "आपको लगता है Nifty गिरेगा? सही हुए तो कौन बढ़ेगा? Call, CE, या Put, PE?",
+  0.61
+ ],
+ [
+  "strike-hi",
+  2,
+  "Call ko expiry tak rakha, toh daam ko strike paar karna hai aur premium bhi nikaalna hai. Break-even = strike + premium. Put mein strike − premium.",
+  "कॉल को एक्सपायरी तक रखा, तो दाम को स्ट्राइक पार करना है और प्रीमियम भी निकालना है। ब्रेक-ईवन यानी स्ट्राइक प्लस प्रीमियम। पुट में, स्ट्राइक माइनस प्रीमियम।",
+  "Call को expiry तक रखा, तो दाम को strike पार करना है और premium भी निकालना है। Break even, यानी strike plus premium. Put में, strike minus premium.",
+  0.3
+ ],
+ [
+  "expiry-hi",
+  1,
+  "Din baaki hon toh line ek halka mod hai. Din beette hain, toh woh neeche baith jaati hai.",
+  "दिन बाकी हों तो लाइन एक हल्का मोड़ है। दिन बीतते हैं, तो वो नीचे बैठ जाती है।",
+  "दिन बाकी हों तो line एक हल्का मोड़ है। दिन बीतते हैं तो वो नीचे बैठ जाती है।",
+  0.89
+ ],
+ [
+  "expiry-hi",
+  3,
+  "Premium ka ek hissa time ka daam hai. Din beetne par woh pighalta hai, aakhri dinon mein sabse tez. Kuch na ho, tab bhi khareedne wala haarta hai.",
+  "प्रीमियम का एक हिस्सा टाइम का दाम है। दिन बीतने पर वो पिघलता है, आखिरी दिनों में सबसे तेज़। कुछ न हो, तब भी खरीदने वाला हारता है।",
+  "Premium का एक हिस्सा time का दाम है। दिन बीतने पर वो पिघलता है, आख़िरी दिनों में सबसे तेज़। कुछ ना हो तब भी ख़रीदने वाला हारता है।",
+  0.84
+ ],
+ [
+  "expiry-hi",
+  5,
+  "NIFTY poore hafte wahin raha. Aapke khareede option ka aksar kya hoga? Uska daam girega. Ya: Daam wahi rahega.",
+  "निफ़्टी पूरे हफ़्ते वहीं रहा। आपके खरीदे ऑप्शन का अक्सर क्या होगा? उसका दाम गिरेगा। या: दाम वही रहेगा।",
+  "Nifty पूरे हफ़्ते वहीं रहा। आपके ख़रीदे option का अक्सर क्या होगा? उसका दाम गिरेगा, या दाम वही रहेगा?",
+  0.82
+ ],
+ [
+  "iv-hi",
+  1,
+  "Do line. News ke baad poori line neeche aa jaati hai, isliye NIFTY thoda badhe tab bhi loss ho sakta hai.",
+  "दो लाइन। न्यूज़ के बाद पूरी लाइन नीचे आ जाती है, इसलिए निफ़्टी थोड़ा बढ़े तब भी लॉस हो सकता है।",
+  "2 line, news के बाद पूरी line नीचे आ जाती है, इसलिए Nifty थोड़ा बढ़े तब भी loss हो सकता है।",
+  0.55
+ ],
+ [
+  "selling-hi",
+  1,
+  "Baayi taraf chhota, seedha fayda. Daayi taraf line girti hai, aur girti hi jaati hai.",
+  "बाईं तरफ़ छोटा, सीधा फ़ायदा। दाईं तरफ़ लाइन गिरती है, और गिरती ही जाती है।",
+  "बाईं तरफ छोटा सीधा फ़ायदा। दाईं तरफ line गिरती है और गिरती ही जाती है।",
+  0.87
+ ],
+ [
+  "selling-hi",
+  2,
+  "Bechne wala premium leta hai aur chahta hai ki option zero ho jaaye. Chhoti chhoti jeet se yeh safe lagne lagta hai.",
+  "बेचने वाला प्रीमियम लेता है और चाहता है कि ऑप्शन ज़ीरो हो जाए। छोटी छोटी जीत से ये सेफ़ लगने लगता है।",
+  "बेचने वाला premium लेता है और चाहता है कि option zero हो जाए। छोटी-छोटी जीत से ये safe लगने लगता है।",
+  0.66
+ ],
+ [
+  "spread-hi",
+  1,
+  "Line dono taraf seedhi hai. Loss ki ek had hai, aur fayde ki bhi.",
+  "लाइन दोनों तरफ़ सीधी है। लॉस की एक हद है, और फ़ायदे की भी।",
+  "Line दोनों तरफ सीधी है। Loss की एक हद है और फायदे की भी।",
+  0.76
+ ],
+ [
+  "charges-hi",
+  3,
+  "SEBI ke mutabik FY26 mein costs se pehle 82.1% individual derivatives traders loss mein the. Costs ke baad 87.7%. Us saal sabne milkar kareeb ₹25,000 crore costs diye.",
+  "सेबी के मुताबिक वित्त वर्ष 2026 में, कॉस्ट से पहले, 82.1% इंडिविजुअल डेरिवेटिव्स ट्रेडर्स लॉस में थे। कॉस्ट के बाद, 87.7%। उस साल सबने मिलकर करीब ₹25,000 करोड़ कॉस्ट दिए।",
+  "SEBI के मुताबिक़ वित्त वर्ष 2026 में, cost से पहले 82.1% individual derivatives traders loss में थे। cost के बाद 87.7%। उस साल सबने मिलकर करीब ₹25,000 करोड़ cost दिए।",
+  0.59
+ ],
+ [
+  "mind-hi",
+  1,
+  "Bar har trade ka size dikhate hain. Do loss ke baad bar tezi se badhte hain.",
+  "बार हर ट्रेड का साइज़ दिखाते हैं। दो लॉस के बाद बार तेज़ी से बढ़ते हैं।",
+  "Bar हर trade का size दिखाते हैं। 2 loss के बाद, bar तेज़ी से बढ़ते हैं।",
+  0.48
+ ],
+ [
+  "mind-hi",
+  3,
+  "Aur aam galtiyan: sab khareed rahe hain isliye khareedna, haarti position mein aur jodna, aur bore hokar trade karna.",
+  "और आम गलतियाँ: सब खरीद रहे हैं इसलिए खरीदना, हारती पोज़िशन में और जोड़ना, और बोर होकर ट्रेड करना।",
+  "और आम गलतियाँ, सब खरीद रहे हैं इसलिए खरीदना, हारती position में और जोड़ना, और bore होकर trade करना।",
+  0.76
+ ],
+ [
+  "scams-hi",
+  1,
+  "Bees dabbe, bees account. Ek bhara hua hai, aur woh jeeta. Baaki unnees khaali hain, jab tak aap na poochhein.",
+  "बीस डब्बे, बीस अकाउंट। एक भरा हुआ है, और वो जीता। बाकी उन्नीस खाली हैं, जब तक आप न पूछें।",
+  "20 डब्बे, 20 account, 1 भरा हुआ है और वो जीता, बाकी 19 खाली हैं, जब तक आप ना पूछें।",
+  0.66
+ ],
+ [
+  "scams-hi",
+  2,
+  "Market mein return ki guarantee koi nahi de sakta. “Pakka profit”, “sure-shot call” aur “aapka account hum chalayenge” khatre ke nishaan hain.",
+  "मार्केट में रिटर्न की गारंटी कोई नहीं दे सकता। “पक्का प्रॉफ़िट”, “श्योर शॉट कॉल” और “आपका अकाउंट हम चलाएंगे” खतरे के निशान हैं।",
+  "Market में return की guarantee कोई नहीं दे सकता। पक्का profit, sure shot call, और आपका account हम चलाएँगे, खतरे के निशान हैं।",
+  0.47
+ ]
+]
