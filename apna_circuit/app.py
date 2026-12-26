@@ -1,0 +1,336 @@
+"""Local web server: morning promise, practice market, the live call, the lock.
+
+The Sarvam key never reaches the browser. Nothing the call hears can change the lock.
+"""
+from __future__ import annotations
+
+import json
+import os
+import random
+import threading
+import time as clock
+from datetime import date, datetime, time, timedelta
+from decimal import Decimal
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+from . import talk
+from .day import Day, Log, PracticeBroker, Refused, to_json
+from .engine import Rules
+from .sarvam import SarvamError, hear_bytes, sort_answer, speak_b64, understand
+
+HERE = Path(__file__).parent
+MAX_BODY = 5_000_000
+LOT = 75
+STATIC = {".woff2": "font/woff2", ".js": "text/javascript; charset=utf-8"}
+KINDS = {"webm": "audio/webm", "m4a": "audio/mp4", "ogg": "audio/ogg", "wav": "audio/wav"}
+
+
+def live() -> bool:
+    return bool(os.environ.get("SARVAM_API_KEY"))
+
+
+class Practice:
+    """A pretend market with its own clock, so the whole day can be shown in a few minutes."""
+
+    def __init__(self, home: Path):
+        self.home, self.guard = home, threading.RLock()
+        home.mkdir(parents=True, exist_ok=True)
+        self.start()
+
+    def start(self, fresh: bool = False) -> None:
+        with self.guard:
+            mark = self.home / "practice.txt"
+            name = mark.read_text().strip() if mark.exists() and not fresh else f"{clock.time_ns()}"
+            mark.write_text(name)
+            for old in self.home.glob("practice-*"):            # yesterday's voice is not kept
+                if not old.name.startswith(f"practice-{name}"):
+                    try:
+                        old.unlink()
+                    except OSError:
+                        pass                                    # still open on Windows, goes next time
+            self.name, self.today = name, date.today()
+            self.broker = PracticeBroker(self.home / f"practice-{name}-orders.db")
+            self.day = Day(self.today, Log(self.home / f"practice-{name}-log.db"), self.broker)
+            log = self.day.log.read(self.today)
+            self.base = max([datetime.combine(self.today, time(9, 0)), *(at for at, _, _ in log)])
+            self.zero, self.pending, self.said = clock.monotonic(), None, []
+            self.prices, self.candles, self.beats = {"NIFTY CE": 120.0, "NIFTY PE": 110.0}, {}, 0
+            self._history(name)
+            self.answers = sum(k == "answer" for _, k, _ in log)
+
+    def _history(self, seed: str) -> None:
+        for i, (s, last) in enumerate(self.prices.items()):         # made-up, ending at today's price
+            rng, bars = random.Random(f"{seed}{i}"), []
+            for _ in range(36):
+                first = max(5.0, last + rng.uniform(-3.2, 3.0))
+                bars.append([first, max(first, last) + rng.uniform(0, 1.6), min(first, last) - rng.uniform(0, 1.6), last])
+                last = first
+            self.candles[s] = [[round(x, 2) for x in b] for b in reversed(bars)]
+
+    def live(self) -> bool:
+        return live()
+
+    def voice(self, text: str) -> str | None:
+        return voice(text) if self.live() else None
+
+    def now(self) -> datetime:
+        # The practice clock never runs past the market, however long the page stays open.
+        return min(self.base + timedelta(seconds=clock.monotonic() - self.zero), datetime.combine(self.today, time(15, 29)))
+
+    def jump(self, to: datetime) -> None:
+        self.base, self.zero = max(to, self.now()), clock.monotonic()
+
+    def beat(self) -> None:
+        with self.guard:
+            self.beats += 1
+            for s, p in self.prices.items():
+                self._trade_at(s, p + random.uniform(-1.2, 1.2))
+                if self.beats % 6 == 0:
+                    self.candles[s] = self.candles[s][-47:] + [[self.prices[s]] * 4]
+            self.day.tick(self.now())
+
+    def _trade_at(self, symbol: str, price: float) -> None:
+        p = self.prices[symbol] = round(max(5.0, price), 2)
+        bar = self.candles[symbol][-1]
+        self.candles[symbol][-1] = [bar[0], max(bar[1], p), min(bar[2], p), p]
+
+    # ---- morning
+    def hear_promise(self, said: str, sound: tuple[bytes, str] | None, losses: int, typed_why: str = "") -> dict:
+        if self.live():
+            rules, why = understand(said)
+        else:                                                   # demo mode cannot understand speech
+            rules = Rules(max_losses=losses)
+            why = typed_why or (said.partition("kyunki")[2] or said.partition("क्योंकि")[2]).strip(" .,।")
+            said = said or f"Agar {losses} loss hue, toh main band karunga" + (f", kyunki {why}" if why else "")
+        with self.guard:
+            self.pending = (rules, said, why, sound)
+        return {"said": said, "why": why, "rules": to_json(rules), "text": rules.spoken(), "voice": rules.spoken_hi()}
+
+    def confirm(self) -> None:
+        with self.guard:
+            if not self.pending:
+                raise ValueError("Pehle apna vaada boliye.")
+            rules, said, why, sound = self.pending
+            name = f"practice-{self.name}-voice.{sound[1]}" if sound else None
+            self.day.promise(rules, self.now(), said, why, name)
+            if sound:
+                (self.home / name).write_bytes(sound[0])
+            self.pending = None
+            if self.now().time() < time(9, 20):
+                self.jump(datetime.combine(self.today, time(9, 20)))
+            self.day.tick(self.now())
+
+    def recording(self) -> Path | None:
+        p = self.day._last("promise")
+        path = p and p[2]["recording"] and self.home / p[2]["recording"]
+        return path if path and path.exists() else None
+
+    def forget(self) -> None:
+        if path := self.recording():
+            path.unlink()
+
+    # ---- market
+    def order(self, symbol: str, side: str) -> None:
+        with self.guard:
+            if symbol not in self.prices:
+                raise ValueError("Yeh symbol practice mein nahi hai.")
+            if not self.day.rules:
+                raise Refused("Pehle aaj ka vaada.")
+            qty = LOT if side == "buy" else self.broker.open_positions().get(symbol, 0)
+            if not qty:
+                raise Refused("Is mein koi position nahi hai.")
+            self.jump(self.now() + timedelta(minutes=4))
+            self.broker.place(symbol, side, qty, Decimal(str(self.prices[symbol])), self.now())
+            self.day.tick(self.now())
+
+    def drop(self, symbol: str) -> None:
+        with self.guard:
+            if symbol in self.prices:
+                self._trade_at(symbol, self.prices[symbol] - 14)
+
+    def do(self, path: str, q: dict) -> bool:
+        """The plain buttons. False if there is no such button."""
+        jobs = {"/api/confirm": self.confirm, "/api/order": lambda: self.order(q.get("symbol", ""), q.get("side", "")),
+                "/api/drop": lambda: self.drop(q.get("symbol", "")), "/api/forget": self.forget,
+                "/api/new": lambda: self.start(fresh=True)}
+        if path not in jobs:
+            return False
+        jobs[path]()
+        return True
+
+    # ---- the call
+    def pick(self) -> dict:
+        with self.guard:
+            events = self.day.log.read(self.today)
+            hit, p = self.day._last("limit_hit"), self.day._last("promise")
+            if not hit:
+                raise ValueError("Abhi koi call nahi hai.")
+            for _ in range(sum(k == "call" for _, k, _ in events) - sum(k == "picked" for _, k, _ in events)):
+                self.day.log.add(self.today, self.now(), "picked")
+            self.said, self.answers = [], 0
+            return {"at": hit[2]["hit_at"][11:16], "why": hit[2]["why"], "said": p[2]["said"], "reason": p[2]["why"],
+                    "recording": bool(self.recording()), "ask": {"text": talk.ASK[0], "voice": talk.ASK[1], "audio": self.voice(talk.ASK[1])}}
+
+    def answer(self, said: str) -> dict:
+        hit, p = self.day._last("limit_hit"), self.day._last("promise")
+        if not hit:
+            raise ValueError("Abhi koi call nahi hai.")
+        before = " / ".join(self.said)
+        if talk.is_distress(said):
+            meant = {"kind": "distress", "excuse": "other", "words": ""}
+        elif self.live():
+            try:
+                meant = sort_answer(said, before)
+            except SarvamError as e:
+                print("Understanding skipped:", e)
+                meant = talk.guess(said)
+        else:
+            meant = talk.guess(said)
+        with self.guard:
+            self.said.append(said)
+            self.answers += 1
+            self.day.log.add(self.today, self.now(), "answer", meant=meant["kind"], excuse=meant["excuse"])  # not the words
+            out = talk.answer(meant, self.day.state(self.now()), p[2]["why"], hit[2]["hit_at"][11:16], self.answers)
+        return {**out, "said": said, "audio": self.voice(out["voice"])}
+
+    def view(self) -> dict:
+        with self.guard:
+            now = self.now()
+            events = self.day.log.read(self.today)
+            kinds = [k for _, k, _ in events]
+            net = self.broker.open_positions()
+            p, h = self.day._last("promise"), self.day.hisaab()
+            avg = {s: float(e) for s, e in self._average().items()}
+            answers = [d["excuse"] for _, k, d in events if k == "answer" and d["meant"] == "continue"]
+            return {"live": self.live(), "practice": True, "time": f"{now:%H:%M}", "state": self.day.state(now),
+                    "promise": p and {"said": p[2]["said"], "why": p[2]["why"], "rules": p[2]["rules"],
+                                      "recording": bool(self.recording())},
+                    "ringing": kinds.count("call") > kinds.count("picked"),
+                    "care": any(k == "answer" and d["meant"] == "distress" for _, k, d in events),
+                    "excuses": answers,
+                    "orders": [{"time": d["when"][11:16], "side": d["side"], "symbol": d["symbol"], "qty": d["qty"],
+                                "price": float(d["price"])} for _, k, d in events if k == "fill"][::-1],
+                    "market": [{"symbol": s, "price": pr, "qty": int(net.get(s, 0)), "candles": self.candles[s],
+                                "avg": round(avg[s], 2) if s in net else None,
+                                "open": round((pr - avg[s]) * int(net[s])) if s in net else None}
+                               for s, pr in self.prices.items()],
+                    "hisaab": {k: float(v) if isinstance(v, Decimal) else v for k, v in h.items()}}
+
+    def _average(self) -> dict:
+        cost: dict[str, list] = {}
+        for _, f in self.broker._all():
+            q, a = cost.get(f.symbol, [Decimal(0), Decimal(0)])
+            if f.side == "buy":
+                cost[f.symbol] = [q + f.qty, (q * a + f.qty * f.price) / (q + f.qty)]
+            else:
+                cost[f.symbol] = [q - f.qty, a]
+        return {s: a for s, (q, a) in cost.items()}
+
+
+def voice(text: str) -> str | None:
+    """Voice is a bonus: if it fails, the screen still shows the words."""
+    if not live():
+        return None
+    try:
+        return speak_b64(text)
+    except SarvamError as e:
+        print("Voice skipped:", e)
+        return None
+
+
+class Handler(BaseHTTPRequestHandler):
+    app: Practice
+
+    def send(self, body: bytes, kind: str, status: int = 200) -> None:
+        self.send_response(status)
+        self.send_header("Content-Type", kind)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def send_json(self, data: dict, status: int = 200) -> None:
+        self.send(json.dumps(data, ensure_ascii=False).encode(), "application/json; charset=utf-8", status)
+
+    def do_GET(self) -> None:
+        path = urlparse(self.path).path
+        if path == "/":
+            self.send((HERE / "page.html").read_bytes(), "text/html; charset=utf-8")
+        elif path == "/api/state":
+            self.send_json(self.app.view())
+        elif path == "/api/recording" and (sound := self.app.recording()):
+            self.send(sound.read_bytes(), KINDS.get(sound.suffix[1:], "application/octet-stream"))
+        elif path.startswith("/static/") and (f := HERE / "static" / Path(path).name).suffix in STATIC and f.is_file():
+            self.send(f.read_bytes(), STATIC[f.suffix])
+        else:
+            self.send_json({"error": "Not found"}, 404)
+
+    def words(self) -> tuple[str, tuple[bytes, str] | None]:
+        """Typed text, or a recording. Without Sarvam a recording is kept but not understood."""
+        size = int(self.headers.get("Content-Length") or 0)
+        if not 0 <= size <= MAX_BODY:
+            raise ValueError("Recording bahut badi hai.")
+        body, kind = self.rfile.read(size), self.headers.get("Content-Type", "")
+        if kind.startswith("text/plain"):
+            return body.decode("utf-8", "replace").strip()[:500], None
+        ext = next((v for k, v in (("webm", "webm"), ("mp4", "m4a"), ("ogg", "ogg"), ("wav", "wav")) if k in kind), "webm")
+        return (hear_bytes(body, "voice." + ext) if live() else ""), (body, ext)
+
+    def do_POST(self) -> None:
+        origin = self.headers.get("Origin")
+        if origin and urlparse(origin).netloc != self.headers.get("Host"):
+            return self.send_json({"error": "Not allowed"}, 403)          # another website is trying to act for you
+        url = urlparse(self.path)
+        q = {k: v[0] for k, v in parse_qs(url.query).items()}
+        a = self.app
+        try:
+            if url.path == "/api/promise":
+                said, sound = self.words()
+                if live() and not said:
+                    raise ValueError("Apni limit boliye ya likhiye.")
+                d = a.hear_promise(said, sound, int(q.get("losses", 2)), q.get("why", "").strip()[:150])
+                return self.send_json({**d, "audio": voice(d["voice"])})
+            if url.path == "/api/answer":
+                said, _ = self.words()
+                if not said:
+                    raise ValueError("Demo mode sun nahi sakta. Apna jawab likhiye." if not live() else "Kuch sunai nahi diya.")
+                return self.send_json(a.answer(said))
+            self.rfile.read(min(int(self.headers.get("Content-Length") or 0), MAX_BODY))
+            if url.path == "/api/pick":
+                return self.send_json(a.pick())
+            if not a.do(url.path, q):
+                return self.send_json({"error": "Not found"}, 404)
+            self.send_json(a.view())
+        except (SarvamError, Refused, ValueError) as e:
+            self.send_json({"error": str(e)}, 400)
+
+    def log_message(self, *args) -> None:
+        pass
+
+
+def make_server(port: int, home: Path) -> ThreadingHTTPServer:
+    app = Practice(home)
+    server = ThreadingHTTPServer(("127.0.0.1", port), type("H", (Handler,), {"app": app}))
+    server.daemon_threads = True
+
+    def beat():
+        while True:
+            try:
+                app.beat()
+            except Exception as e:                               # the page then shows "not watching"
+                print("Watching stopped for a moment:", type(e).__name__)
+            clock.sleep(1)
+    threading.Thread(target=beat, daemon=True).start()
+    return server
+
+
+def serve(port: int, home: Path = Path(".circuit")) -> None:
+    server = make_server(port, home)
+    print(f"Open http://localhost:{port}   ({'Sarvam live' if live() else 'DEMO MODE, no Sarvam key set'})")
+    print("Practice market, pretend money. Press Ctrl+C to stop.")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass

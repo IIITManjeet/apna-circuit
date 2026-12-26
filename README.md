@@ -2,34 +2,59 @@
 
 ![Apna Circuit](assets/poster.jpg)
 
-**Limit pata hai. Rukna mushkil hai.**
+**When the market falls, a circuit breaker stops it. When you fall, who stops you?**
 
-For traders who know their limit, but can't stop at it.
-Being built for the Sarvam Year-End Hackathon. The full demo is coming soon.
+Apna Circuit is for Indian option buyers who know their limit but can't stop at it.
+In the morning, while calm, you say your limit and your reason aloud. When you hit it, your own morning voice calls you.
+Then trading is closed for the day.
 
-## What is here now
+Built for the Sarvam Year-End Hackathon.
 
-The part that reads past trades and finds when a daily limit was reached.
+![Screens](assets/screens.jpg)
 
-```
-python -m apna_circuit sample_trades.csv --losses 2 --max-loss 3000
-```
+## How a day goes
 
-`sample_trades.csv` is made-up data. Your own file needs these columns:
-`symbol`, `trade_type`, `quantity`, `price`, `order_execution_time`.
+1. **Vaada.** "Agar do loss hue, toh main band karunga, kyunki recover karne mein aur doobta hoon."
+2. **Watch.** Losing trades, booked loss, number of trades and stop time are counted by plain code.
+3. **Call.** At the limit a bell rings, your recording plays, and you are asked: "Ab kya badal gaya?"
+4. **Close.** You close any open position yourself. The app never sells for you.
+5. **Band.** Locked till tomorrow, even if you ignore the call. There is no unlock.
 
-To run the tests:
+## How Sarvam is used
 
-```
-pip install -r requirements.txt
-python -m pytest
-```
+| Product | Job |
+|---|---|
+| Saaras v4 (codemix) | Hears the promise and your answers in Hindi, Hinglish or English |
+| Sarvam-105B (JSON schema) | Finds your limits and exact reason, and what your excuse means |
+| Bulbul v4 | Speaks to you on the call |
 
-## How trades are counted
+Sarvam understands you, but it never decides. Every sentence said back is written in `talk.py`, quotes are used only if you
+really said them, and nothing said on the call can change the lock in `day.py`. Signs of distress are checked before any AI
+and show the Tele-MANAS helpline, 14416.
 
-- A trade runs from opening a position to fully closing it, so partial fills count once.
-- The loss limit uses closed trades only.
-- Results are before brokerage, taxes and other charges.
-- Overnight trades and positions with no closing trade are left out.
+## Run it
+
+    pip install -r requirements.txt
+    python -m apna_circuit serve        # open http://localhost:8000
+
+Copy `.env.example` to `.env` and add your Sarvam key. Without a key it runs in demo mode with typed answers.
+
+Tests: `pip install -r requirements-dev.txt && python -m pytest`
+
+## Host it on Vercel
+
+Import this repo and set `SARVAM_API_KEY`. The server stores nothing: each visitor's practice day is kept in their own browser,
+signed. Recordings are sent to Sarvam to be understood and are not saved by us. Use per visitor is capped.
+After changing the page, run `python build_public.py`.
+
+## What it does not do yet
+
+- It uses a **practice market with pretend money**. No real broker is connected.
+- It is for traders who only buy options. Multi-leg strategies are not covered.
+- The rupee limit counts booked losses, not open ones, and results are before charges.
+- The lock comes once open positions are closed. A second broker account is outside its reach.
+- We have not yet shown that it changes behaviour. That needs testing with real traders.
 
 No tips, no market views. Not investment advice.
+
+Bablu, Lalach and the film are original. Fonts: Anek and Rozha One (OFL).

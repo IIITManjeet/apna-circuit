@@ -1,0 +1,212 @@
+"""The hosted demo. The server keeps nothing: each visitor's practice day travels with them, signed.
+
+Their recording never leaves the browser except to be understood by Sarvam, and is not stored here.
+"""
+from __future__ import annotations
+
+import base64
+import hashlib
+import hmac
+import json
+import os
+import re
+import threading
+import time as clock
+import zlib
+from collections import defaultdict, deque
+from datetime import date, datetime, time, timedelta
+from http.server import BaseHTTPRequestHandler
+from urllib.parse import urlparse
+
+from . import app
+from .day import Day, MemoryBroker, MemoryLog, Refused, from_json, to_json
+from .sarvam import SarvamError, hear_bytes
+
+MAX_BODY, MAX_SOUND, MAX_STATE = 2_500_000, 1_200_000, 200_000
+PER_VISIT, PER_HOUR, PER_SERVER = 16, 48, 600         # Sarvam turns: one day, one address an hour, one server a day
+
+
+def _secret() -> bytes:
+    key = os.environ.get("STATE_SECRET") or os.environ.get("SARVAM_API_KEY") or "practice only"
+    return hashlib.sha256(b"apna-circuit-day:" + key.encode()).digest()
+
+
+def seal(data: dict) -> str:
+    body = base64.urlsafe_b64encode(zlib.compress(json.dumps(data, ensure_ascii=False).encode())).decode()
+    return body + "." + hmac.new(_secret(), body.encode(), hashlib.sha256).hexdigest()
+
+
+def unseal(token) -> dict | None:
+    if not isinstance(token, str) or len(token) > MAX_STATE:
+        return None
+    body, _, mark = token.rpartition(".")
+    if not hmac.compare_digest(hmac.new(_secret(), body.encode(), hashlib.sha256).hexdigest(), mark):
+        return None
+    d = json.loads(zlib.decompressobj().decompress(base64.urlsafe_b64decode(body), 2_000_000))
+    return d if d.get("today") == str(date.today()) else None        # a new day starts clean
+
+
+class Meter:
+    """Keeps one visitor from using up the Sarvam credits. Counts live in this server's memory only."""
+
+    def __init__(self):
+        self.guard, self.seen, self.day, self.total = threading.Lock(), defaultdict(deque), None, 0
+
+    def allow(self, who: str) -> bool:
+        with self.guard:
+            now, today = clock.time(), date.today()
+            if self.day != today:
+                self.day, self.total = today, 0
+                self.seen.clear()
+            q = self.seen[who]
+            while q and now - q[0] > 3600:
+                q.popleft()
+            if len(q) >= PER_HOUR or self.total >= PER_SERVER:
+                return False
+            q.append(now)
+            self.total += 1
+            return True
+
+
+METER = Meter()
+
+
+class Visit(app.Practice):
+    """One visitor's practice day, rebuilt for each request."""
+
+    def __init__(self, token=None, who: str = ""):
+        self.guard, self.who, self.off, self.beats = threading.RLock(), who, False, 0
+        d = unseal(token)
+        self.fresh = d is None
+        if d is None:
+            self.start()
+            return
+        self.today, self.turns = date.fromisoformat(d["today"]), d["turns"]
+        self.broker = MemoryBroker(d["orders"], d["flags"])
+        self.day = Day(self.today, MemoryLog(d["rows"]), self.broker)
+        self.base, self.zero = datetime.fromisoformat(d["base"]), d["zero"]
+        self.prices, self.said, self.answers = d["prices"], d["said"], d["answers"]
+        self.candles = {s: [[p] * 4] for s, p in self.prices.items()}     # the browser keeps the real chart
+        p = d["pending"]
+        self.pending = p and (from_json(p[0]), p[1], p[2], None)
+
+    def start(self, fresh: bool = False) -> None:
+        self.turns = getattr(self, "turns", 0)                    # a new practice day does not reset the credits used
+        self.today, self.broker = date.today(), MemoryBroker()
+        self.day = Day(self.today, MemoryLog(), self.broker)
+        self.base, self.zero = datetime.combine(self.today, time(9, 0)), clock.time()
+        self.pending, self.said, self.answers = None, [], 0
+        self.prices, self.candles, self.fresh = {"NIFTY CE": 120.0, "NIFTY PE": 110.0}, {}, True
+        self._history(str(clock.time_ns()))
+
+    def token(self) -> str:
+        p = self.pending
+        return seal({"today": str(self.today), "turns": self.turns, "orders": self.broker.orders,
+                     "flags": sorted(self.broker.flags), "rows": self.day.log.rows, "base": self.base.isoformat(),
+                     "zero": self.zero, "prices": self.prices, "said": self.said[-4:], "answers": self.answers,
+                     "pending": p and [to_json(p[0]), p[1], p[2]]})
+
+    def now(self) -> datetime:
+        return min(self.base + timedelta(seconds=max(0, clock.time() - self.zero)), datetime.combine(self.today, time(15, 29)))
+
+    def jump(self, to: datetime) -> None:
+        self.base, self.zero = max(to, self.now()), clock.time()
+
+    # ---- credits
+    def live(self) -> bool:
+        return app.live() and os.environ.get("LIVE", "on") != "off" and not self.off and self.turns < PER_VISIT
+
+    def spend(self) -> None:
+        """Called once before a request that uses Sarvam. Over the limit, the day goes on in typed mode."""
+        if self.live():
+            if METER.allow(self.who):
+                self.turns += 1
+            else:
+                self.off = True
+
+    # ---- the recording stays with the visitor
+    def recording(self):
+        return None
+
+    def forget(self) -> None:
+        pass
+
+    def see(self, prices) -> None:
+        """The browser moves the pretend prices. Nothing real depends on them."""
+        for s in self.prices:
+            v = prices.get(s) if isinstance(prices, dict) else None
+            if isinstance(v, (int, float)) and not isinstance(v, bool) and 5 <= v <= 1000:
+                self.prices[s] = round(float(v), 2)
+                self.candles[s][-1] = [self.prices[s]] * 4 if not self.fresh else self.candles[s][-1]
+
+
+def run(req: dict, who: str) -> dict:
+    path, q = str(req.get("do", "")), req.get("q") if isinstance(req.get("q"), dict) else {}
+    q = {str(k): str(v) for k, v in q.items()}
+    v = Visit(req.get("state"), who)
+    v.see(req.get("prices"))
+    v.day.tick(v.now())
+    said, sound = str(req.get("text") or "").strip()[:500], None
+    out = None
+    if path in ("/api/promise", "/api/answer", "/api/pick"):
+        v.spend()
+        if path != "/api/pick" and req.get("audio"):
+            data = base64.b64decode(str(req["audio"]), validate=True)
+            if len(data) > MAX_SOUND:
+                raise ValueError("Recording bahut badi hai. 25 second se kam boliye.")
+            ext = {"audio/mp4": "m4a", "audio/ogg": "ogg", "audio/wav": "wav"}.get(re.split("[; ]", str(req.get("kind", "")))[0], "webm")
+            said = hear_bytes(data, "voice." + ext) if v.live() else ""
+        if path == "/api/promise":
+            if v.live() and not said:
+                raise ValueError("Apni limit boliye ya likhiye.")
+            losses = int(q.get("losses", "2") or 2)
+            out = v.hear_promise(said, sound, losses, q.get("why", "").strip()[:150])
+            out["audio"] = v.voice(out["voice"])
+        elif path == "/api/pick":
+            out = v.pick()
+        else:
+            if not said:
+                raise ValueError("Kuch sunai nahi diya. Likh kar bhejiye.")
+            out = v.answer(said)
+    elif path != "/api/state" and not v.do(path, q):
+        raise ValueError("Yeh button yahan nahi hai.")
+    return {"state": v.token(), "view": v.view(), "result": out, "new": v.fresh}
+
+
+class handler(BaseHTTPRequestHandler):
+    def reply(self, data: dict, status: int = 200) -> None:
+        body = json.dumps(data, ensure_ascii=False).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self) -> None:
+        self.reply({"ok": True, "sarvam": app.live()})
+
+    def do_POST(self) -> None:
+        try:
+            size = int(self.headers.get("Content-Length") or 0)
+            if not 0 < size <= MAX_BODY:
+                return self.reply({"error": "Recording bahut badi hai."}, 413)
+            raw = self.rfile.read(size)
+            home = self.headers.get("X-Forwarded-Host") or self.headers.get("Host")
+            if urlparse(self.headers.get("Origin") or "").netloc != home:
+                return self.reply({"error": "Not allowed"}, 403)
+            req = json.loads(raw)
+            if not isinstance(req, dict):
+                raise ValueError("Galat request.")
+            who = (self.headers.get("X-Real-Ip") or self.headers.get("X-Forwarded-For") or "?").split(",")[0].strip()
+            self.reply(run(req, who))
+        except (Refused, SarvamError) as e:
+            self.reply({"error": str(e) if isinstance(e, Refused) else "Awaaz samajh nahi aayi. Phir se boliye ya likhiye."}, 400)
+            if isinstance(e, SarvamError):
+                print("Sarvam:", str(e)[:200])
+        except (ValueError, KeyError, TypeError, zlib.error) as e:
+            safe = str(e) if isinstance(e, ValueError) and type(e) is ValueError and "\\" not in str(e) and len(str(e)) < 90 else "Kuch gadbad hui."
+            self.reply({"error": safe}, 400)
+
+    def log_message(self, *args) -> None:
+        pass

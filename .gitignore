@@ -1,4 +1,6 @@
-.env
+.env*
+!.env.example
+.vercel/
 .circuit/
 __pycache__/
 .pytest_cache/
@@ -10,5 +12,5 @@ __pycache__/
 *.mp3
 *.ogg
 
-# Not public yet: move files out of here when you are ready to show them
+# Local working copies
 private/

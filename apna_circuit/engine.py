@@ -1,4 +1,4 @@
-"""Reads past trades and finds when a daily limit was reached."""
+"""Rule engine. No AI here: every number shown to the trader comes from this file."""
 from __future__ import annotations
 
 import csv
@@ -16,6 +16,18 @@ class Rules:
     stop_time: time | None = None        # no new trades from this time
 
     def __post_init__(self):
+        # Exact types only: a stray 1.0 or "2" must fail here, not in the middle of the day.
+        for name in ("max_losses", "max_trades"):
+            v = getattr(self, name)
+            if v is not None and (isinstance(v, bool) or not isinstance(v, int)):
+                raise ValueError(f"{name} must be a whole number")
+        v = self.max_daily_loss
+        if v is not None:
+            if isinstance(v, (bool, float)) or not isinstance(v, (int, Decimal)) or not Decimal(v).is_finite():
+                raise ValueError("max_daily_loss must be an exact amount")
+            object.__setattr__(self, "max_daily_loss", Decimal(v))
+        if self.stop_time is not None and (not isinstance(self.stop_time, time) or self.stop_time.tzinfo):
+            raise ValueError("stop_time must be a plain time")
         for name in ("max_losses", "max_daily_loss", "max_trades"):
             value = getattr(self, name)
             if value is not None and value <= 0:
@@ -24,6 +36,31 @@ class Rules:
                                    self.max_trades, self.stop_time)):
             raise ValueError("No rule found. Set at least one.")
 
+    def spoken(self) -> str:
+        """Read-back text, built in code so the numbers cannot drift."""
+        parts = []
+        if self.max_losses is not None:
+            parts.append(f"{self.max_losses} loss ke baad band")
+        if self.max_daily_loss is not None:
+            parts.append(f"{self.max_daily_loss:,.0f} rupaye ke loss par band")
+        if self.max_trades is not None:
+            parts.append(f"din mein sirf {self.max_trades} trade")
+        if self.stop_time is not None:
+            parts.append(f"{self.stop_time:%H:%M} ke baad koi naya trade nahi")
+        return "Aaj ka rule: " + ", ".join(parts) + "."
+
+    def spoken_hi(self) -> str:
+        """Same sentence in Devanagari, for the voice."""
+        parts = []
+        if self.max_losses is not None:
+            parts.append(f"{self.max_losses} loss के बाद बंद")
+        if self.max_daily_loss is not None:
+            parts.append(f"{self.max_daily_loss:.0f} रुपये के loss पर बंद")
+        if self.max_trades is not None:
+            parts.append(f"दिन में सिर्फ {self.max_trades} trade")
+        if self.stop_time is not None:
+            parts.append(f"{self.stop_time:%H:%M} के बाद कोई नया trade नहीं")
+        return "आज का rule: " + ", ".join(parts) + "।"
 
 
 @dataclass(frozen=True)

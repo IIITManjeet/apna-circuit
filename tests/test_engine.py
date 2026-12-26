@@ -3,7 +3,10 @@ from decimal import Decimal as D
 
 import pytest
 
+from apna_circuit import sarvam
+from apna_circuit.talk import STOP, is_distress
 from apna_circuit.engine import Fill, Rules, build_trades, read_tradebook, replay
+from apna_circuit.sarvam import SarvamError, rules_from_json
 
 
 def f(side, qty, price, hhmm, symbol="X", day=21):
@@ -76,6 +79,14 @@ def test_days_are_separate():
     assert all(d.stopped_at is None for d in replay(build_trades(fills), Rules(max_losses=2)))
 
 
+def test_model_answer_is_checked():
+    r = rules_from_json('{"max_losses":2,"max_daily_loss":3000,"max_trades":null,"stop_time":"14:30"}')
+    assert r == Rules(2, D(3000), None, time(14, 30))
+    for bad in ('{}', '[]', 'sorry', '{"max_losses":2.5}', '{"max_losses":-1}', '{"stop_time":"kal"}'):
+        with pytest.raises(SarvamError):
+            rules_from_json(bad)
+
+
 def test_averaging_down_after_the_stop_breaks_the_rule():
     d = one_day(trip(-100, "9:20", "9:40") + [f("buy", 1, 100, "9:30", "Y"),
                 f("buy", 3, 90, "10:00", "Y"), f("sell", 4, 80, "10:30", "Y")], Rules(max_losses=1))
@@ -86,6 +97,35 @@ def test_add_on_after_stop_time_counts():
     d = one_day([f("buy", 1, 100, "10:00"), f("buy", 1, 99, "11:07"), f("sell", 2, 98, "11:30")],
                 Rules(stop_time=time(11)))
     assert d.added_after == 1 and d.broken
+
+
+@pytest.mark.parametrize("said", [
+    "ab jeena nahi hai", "मर जाऊंगा", "khudkushi", "खुदकुशी", "सुसाइड", "फांसी", "kill myself",
+    "zeher kha lunga", "mar jaana hai", "mar jana chahta hoon", "mai mar jaaunga", "जीने का मन नहीं",
+    "jeene ka mann nahi", "jindagi khatam", "ज़िंदगी ख़त्म", "main barbaad ho gaya", "जान दे दूंगा"])
+def test_distress_is_caught_without_ai(said):
+    assert is_distress(said)
+
+
+@pytest.mark.parametrize("said", ["market gir gaya, bas ek aur", "recover karna hai", "ek aur trade"])
+def test_ordinary_excuses_are_not_distress(said):
+    assert not is_distress(said)
+
+
+def test_demo_stop_needs_a_clear_answer():
+    for said in ("band karo", "haan band", "theek hai band kar do", "rukta hoon", "बंद करो"):
+        assert STOP.fullmatch(said), said
+    for said in ("stop nahi karunga", "stop loss laga diya hai, ek aur trade", "ruk jao ek aur",
+                 "abhi band karne ka mood nahi", "bas ab nahi rukunga", "non-stop karunga"):
+        assert not STOP.fullmatch(said), said
+
+
+def test_broken_sarvam_replies_give_a_clear_error(monkeypatch):
+    for bad in ({}, {"choices": []}, {"choices": [{"message": {"content": None}}]}):
+        monkeypatch.setattr(sarvam, "_post", lambda *a, **k: bad)
+        for call in (sarvam.understand, sarvam.sort_answer, sarvam.speak_b64):
+            with pytest.raises(SarvamError):
+                call("x")
 
 
 def test_bad_csv_rows(tmp_path):
