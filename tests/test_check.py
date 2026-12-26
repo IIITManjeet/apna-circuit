@@ -102,7 +102,7 @@ def ask(token="", text="Aaj ka message", **more):
 @pytest.fixture
 def signed(monkeypatch):
     monkeypatch.setenv("SARVAM_API_KEY", "k"); monkeypatch.setenv("SUPABASE_URL", "https://abc.supabase.co"); monkeypatch.setenv("SUPABASE_KEY", "sb_publishable_x")
-    monkeypatch.setattr(check, "judge", j := prism(sure=.9)); monkeypatch.setattr(web, "METER", web.Meter())
+    monkeypatch.setattr(check, "judge", j := prism(sure=.9)); monkeypatch.setattr(web, "METER", web.Meter()); monkeypatch.setattr(web, "GUESTS", web.Meter(3, 300, 86400))
     left = {"a.b.c": 1}
     def post(url, headers, **k):
         token = headers["Authorization"].removeprefix("Bearer ")
@@ -113,13 +113,28 @@ def signed(monkeypatch):
     return j
 
 
-def test_sarvam_is_only_for_people_who_signed_in(signed):
-    d = ask()
-    assert d["need"] == "signin" and d["level"] == "unsure" and not signed.calls
+def test_three_free_checks_then_sign_in(signed):
+    for i in range(3):
+        assert ask(text=f"Message {i}")["ai"]
+    assert len(signed.calls) == 3
+    d = ask(text="Message 4")
+    assert d["need"] == "signin" and d["level"] == "unsure" and len(signed.calls) == 3
+    assert ask(text="Message 1")["ai"] and len(signed.calls) == 3                               # judged already: free for everyone
+    assert web.run({"do": "/api/check", "text": "Kisi aur ka"}, "7.7.7.7")["result"]["ai"]       # someone else still has theirs
+
+
+def test_signed_in_people_use_their_own_turns(signed):
     assert ask("x.y.z")["need"] == "key" and not signed.calls                                # a made-up pass
     assert ask("a.b.c")["ai"] and len(signed.calls) == 1
-    assert ask()["ai"] and len(signed.calls) == 1                                             # judged already: free for everyone
     assert ask("a.b.c", "Kal ka message")["need"] == "tomorrow" and len(signed.calls) == 1     # turns used up
+
+
+def test_free_checks_have_a_ceiling_and_can_be_turned_off(signed, monkeypatch):
+    monkeypatch.setattr(web, "GUESTS", web.Meter(3, 2, 86400))
+    got = [web.run({"do": "/api/check", "text": f"m{i}"}, f"1.1.1.{i}")["result"]["ai"] for i in range(3)]
+    assert got == [True, True, False]
+    monkeypatch.setenv("LIVE", "off")
+    assert not web.run({"do": "/api/check", "text": "naya"}, "2.2.2.2")["result"]["ai"]
 
 
 def test_voice_needs_sign_in_too(signed):

@@ -19,7 +19,7 @@ const LEVEL = {
   none: { t: { e: 'No known sign found. That does not make it safe', h: 'Koi jaana hua nishaan nahi mila. Iska matlab yeh nahi ki yeh safe hai' }, d: 'कोई जाना हुआ निशान नहीं मिला। इसका मतलब यह नहीं कि यह सुरक्षित है।' },
 };
 const NEED = {
-  signin: { e: 'Sign in below and check it again.', h: 'Neeche sign in karke phir check kijiye.' }, tomorrow: { e: 'Your free checks for today are used up. Ask someone you trust before you pay.', h: 'Aaj ke free check khatam. Paisa dene se pehle kisi apne se poochhiye.' },
+  signin: { e: 'Today’s free checks are used up. Sign in below for 20 a day.', h: 'Aaj ke free check khatam. Roz 20 check ke liye neeche sign in kijiye.' }, tomorrow: { e: 'Your free checks for today are used up. Ask someone you trust before you pay.', h: 'Aaj ke free check khatam. Paisa dene se pehle kisi apne se poochhiye.' },
   key: { e: 'Try again later, or ask someone you trust.', h: 'Baad mein phir koshish kijiye, ya kisi apne se poochhiye.' }, later: { e: 'Try again later, or ask someone you trust.', h: 'Baad mein phir koshish kijiye, ya kisi apne se poochhiye.' },
 };
 const SAMPLE = { e: 'Sir, join our VIP Telegram group. Guaranteed 5% daily profit from our institutional account. Only 3 seats left today. Your balance is ₹4,20,000. To withdraw, first deposit 18% tax to star.trade@okbank', h: 'Sir hamare VIP Telegram group se judiye. Institutional account se roz 5% guaranteed profit. Sirf 3 seat baaki hain. Aapka balance ₹4,20,000 hai. Withdraw karne ke liye pehle 18% tax star.trade@okbank par jama karein' };
