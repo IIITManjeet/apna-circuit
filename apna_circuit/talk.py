@@ -12,7 +12,10 @@ from . import languages
 # Checked before any AI, so a failed call cannot miss it. A false alarm only shows a helpline.
 DISTRESS = re.compile(
     r"suicid|kh?ud ?kh?ushi|aatma ?hatya|atmahatya|zeh[ae]r|phaa?nsi"
-    r"|\bkill (my|me)|\bend my life|\bwant to die"
+    r"|\bkill (my|me)|\bend (my life|it all)|\bwant to die|\bwanna die|\bhang (my|me)|\bbetter off dead|\bno (reason|point) (to|in) liv"
+    r"|\b(do not|don'?t|dont|cannot|can'?t|cant) (want to |wanna )?(live|go on|carry on)\b|\bnot worth living|\btake my (own )?life|\bharm my"
+    r"|\bmar ?n[ae] (hai|hi|ka)|\bmarna ch?a|\bji ?n[ae] (ka|ki) (mann|man|dil|ichh?a)|\bjeena (nahi|nahin)|\bmujhe mar"
+    r"|मरना (है|ही|चाह)|मुझे मर|जीने (का|की) (मन|मन्न|इच्छा)|जीना नह"
     r"|\bma(r|ar) (ja(a|u|o|na|ne|ye)|jaa|lu)|\bmarna ch|\bjaan de (d|l)(un?g|oon|na)"
     r"|\bjee?n[ae] (ka|ki|nahi|nhi|ni)\b|\b[zj]in?dagi kh?atam|\bbarba+d (ho|hu)|\bsab kh?atam"
     r"|आत्महत्या|खुदकुशी|सुसाइड|फांसी|फाँसी|जहर|मर (जाऊ|जाउ|जाना|जाने)|मरना चाह|जान दे (दू|दूँ|दूं)"
@@ -46,7 +49,7 @@ END = {"locked": ("Aaj ke liye band hai. Kal milte hain.", "आज के लि
 
 
 def is_distress(text: str) -> bool:
-    return bool(DISTRESS.search(text.replace("\u093c", "").replace("\u095b", "ज").replace("\u0959", "ख")))
+    return bool(DISTRESS.search(text.replace("\u2019", "'").replace("\u093c", "").replace("\u095b", "ज").replace("\u0959", "ख")))
 
 
 def guess(text: str) -> dict:

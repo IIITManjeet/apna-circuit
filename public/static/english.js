@@ -43,6 +43,7 @@
     'Yeh limit bahut door hai.': 'This limit is very far away.', 'Itne loss ke baad rukna shayad kaam na aaye. Chaahein toh chhoti limit boliye.': 'Stopping after that much may not help you. You can say a smaller limit.',
     'Rang': 'Colours', 'Ghanti band kijiye': 'Silence the bell', 'Sun rahe hain. Bol kar dabaiye': 'Listening. Tap when you finish', 'Sun rahe hain. 25 second tak bol sakte hain.': 'Listening. You can speak for up to 25 seconds.',
     'Ab ek trade kijiye: BUY dabaiye. Ya seedha call tak chaliye.': 'Now make a trade: press BUY. Or skip to the call.', 'Ab daam dekhiye. Bechne ke liye SELL dabaiye.': 'Now watch the price. Press SELL to sell.', 'Sahi.': 'Right.', 'Sahi. Ab BUY khula hai.': 'Right. BUY is open now.', 'Sahi nahi.': 'Not quite.',
+    'Free round khatam. Limit neeche likh kar chuniye.': 'The free rounds are used up. Set your limit below by typing.', 'Mann bhaari hai? Tele-MANAS, din-raat:': 'Feeling low? Tele-MANAS, day and night:', 'Bol kar ya likh kar jo bataate hain, woh samajhne ke liye Sarvam ko jaata hai.': 'What you say or type goes to Sarvam, to be understood.',
     'Seekhiye': 'Learn', 'Practice': 'Practise', 'Galtiyan': 'Mistakes',
     'recover mein aur doobta hoon': 'I lose more when I chase', 'Aapka avg': 'Your avg',
   };

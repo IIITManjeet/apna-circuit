@@ -8,6 +8,7 @@ The signs follow SEBI's press release 76/2026 (23 November 2026) and its caution
 from __future__ import annotations
 
 import json
+import math
 import re
 
 from . import talk
@@ -49,10 +50,12 @@ FIND = {k: re.compile(p.replace(r"(\S+\W+)", f"(?:{CH}+[^\\w\u0900-\u0DFF]+)").r
 NEVER = re.compile(r"(\b(never|do not|don'?t|not|no|kabhi|mat|nobody|beware)\b|कभी|मत |नहीं)(?!\s+(miss|wait|worry|delay|think))", re.I)
 WARNS = re.compile(r"\b(never asks?|beware|be careful|fraudsters?|scammers?|saavdhaan|savdhan)\b|सावधान|धोखेबाज", re.I)
 STRONG = ("unlock", "secret", "sure", "institution", "recover", "handover", "person")
-PAID = re.compile(r"\b(i|maine|main ne|mene|we|humne)\W+(\S+\W+){0,6}(paid|sent|transferred|deposited|bhej (diy\w+|chuk\w+)|de (diy\w+|chuk\w+)|jama kiy\w+)"
-                  r"|(मैंने|मैने|हमने)\W+(\S+\W+){0,6}(भेज (दिए|दिया|चुका)|दे दिए|जमा)", re.I)
+PAID = re.compile((r"\b(i|maine|main ne|mene|we|humne)\W+(\S+\W+){0,6}(paid|sent|transferred|deposited|bhej (diy\w+|chuk\w+)|de (diy\w+|chuk\w+)|jama kiy\w+)"
+                  r"|(मैंने|मैने|हमने)\W+(\S+\W+){0,6}(भेज (दिए|दिया|चुका)|दे दिए|जमा)").replace(r"(\S+\W+)", f"(?:{CH}+[^\\w\u0900-\u0DFF]+)").replace(r"\W+", "[^\\w\u0900-\u0DFF]+"), re.I)
 UPI = re.compile(r"(?<![\w.@])[\w.\-]{2,60}@[A-Za-z][A-Za-z0-9]{1,30}(?![\w.]*\.[A-Za-z])\b")
 HIDE = re.compile(r"\d(?:[\d \-]{4,}\d)")
+SPREAD = re.compile(r"(?<![\d₹])(?<!rs )(?<!rs\.)(?<!rs\. )\+?\(?\d[\d ().,/_\-\u00a0\u2000-\u2015\u202f]{7,}\d", re.I)      # (98765) 43210, 98765.43210, 1234.5678.9012
+NAMES = re.compile(r"(?<![\w.@])[\w.\-]{2,60}(?=\s?@[A-Za-z][A-Za-z0-9]{1,30}\b(?!\.(com|in|org|net|co|gov|edu|io|example)\b))", re.I)
 LONG = 2000
 
 # Sarvam Prism answers one yes or no question for each sign, with a probability. One request asks them all.
@@ -90,7 +93,8 @@ def rules(text: str) -> dict[str, str]:
 
 def hidden(text: str) -> str:
     """The same text with phone, card and account numbers and UPI names covered. Length stays the same."""
-    text = UPI.sub(lambda m: "x" * m[0].index("@") + m[0][m[0].index("@"):], text)
+    text = NAMES.sub(lambda m: "x" * len(m[0]), UPI.sub(lambda m: "x" * m[0].index("@") + m[0][m[0].index("@"):], text))
+    text = SPREAD.sub(lambda m: re.sub(r"\d", "x", m[0]) if sum(c.isdigit() for c in m[0]) >= 9 else m[0], text)
     return HIDE.sub(lambda m: re.sub(r"\d", "x", m[0]), text)
 
 
@@ -111,6 +115,8 @@ def places(cover: str, signs: list[str]) -> dict[str, int]:
 def decide(seen: dict[str, str], a: dict) -> tuple[list[str], str]:
     """Signs and level from Prism's probabilities and from what our own rules saw."""
     p = lambda k: float(a[k]["noul"])
+    if not all(math.isfinite(p(k)) for k in (*SIGNS, "scam")):
+        raise SarvamError("Prism sent a score that is not a number.")
     signs = [k for k in SIGNS if p(k) >= SURE or k in seen and p(k) >= BACKED]
     return signs, level(signs) if signs else "slow" if p("scam") >= ALARM else "none"
 

@@ -13,7 +13,7 @@ const wall = () => {
     if (x.wish) b.append(el('p', 'msg', x.wish)); if (x.reply) { const r = el('p', 'reply'); r.append(el('b', '', t({ e: 'What we did: ', h: 'Humne kya kiya: ' })), x.reply); b.append(r); } li.append(b); return li;
   }));
 };
-base('feedback?select=id,at,trouble,wish,name,reply&order=at.desc&limit=60').then(d => { told = d; wall(); }).catch(() => { });
+base('feedback?select=id,at,trouble,wish,name,reply&order=at.desc&limit=60').then(d => { told = d; wall(); }).catch(() => { $('#none').textContent = t({ e: 'These could not be loaded just now.', h: 'Yeh abhi load nahi ho paaye.' }); delete $('#none').dataset.h; });
 drawn.push(wall);
 const say = m => { $('#say').textContent = m; };
 $('#form').onsubmit = async e => {
