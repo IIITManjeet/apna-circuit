@@ -25,7 +25,7 @@ SIGNS = {
                r"(send|share|give|tell|bata\w*|bhej\w*|de ?do|dijiye)\W+(\S+\W+){0,4}(otp|pin|password|cvv)\b"
                r"|\b(otp|pin|password|cvv)\W+(\S+\W+){0,2}(bhej\w*|bata\w*|send|share|de ?do|dijiye|बता\S*|भेज\S*)|anydesk|teamviewer|quick ?support|screen ?shar"),
     "sure": ("promises a sure, guaranteed, very high or risk-free profit",
-             r"guarant\w+|sure ?-?shot|pakk?a (profit|munafa|return)|risk ?-?free|no (risk|loss)\b|100 ?% (profit|accura|sure|safe)|(double|dugna|do ?guna|triple)\W+(\S+\W+){0,3}(money|paisa|days?|din)"
+             r"guarant\w+|jackpot (call|tip|trade)|\b\d+ ?(guna|gunaa|times|x)\b\W+(\S+\W+){0,3}(ho|hoga|milega|return|profit|money|paisa)|\d[\d,]* (lagao|lagaiye|do|dijiye|invest)\W+(\S+\W+){0,3}\d[\d,]* (milega|milenge|pao|paaiye|lo|le jao|return)|sure ?-?shot|pakk?a (profit|munafa|return)|risk ?-?free|no (risk|loss)\b|100 ?% (profit|accura|sure|safe)|(double|dugna|do ?guna|triple)\W+(\S+\W+){0,3}(money|paisa|days?|din)"
              r"|(money|paisa|paise|amount)\W+(\S+\W+){0,3}(double|dugna|triple)|\d+ ?% (daily|per day|weekly|roz|har din|har hafte|monthly)|गारंटी|पक्का (मुनाफा|मुनाफ़ा|प्रॉफिट)|दोगुना|दुगना"),
     "institution": ("offers an institutional or FPI account, block trades, or a sure or discounted IPO allotment",
                     r"institutional (account|trad\w+|quota|id)|\b(fpi|fii)\b|block (trade|deal)|(sure|confirmed|guaranteed|discount\w*) (ipo )?allot\w*|ipo\W+(\S+\W+){0,3}(quota|discount|confirm\w*)|upper circuit stocks?"),

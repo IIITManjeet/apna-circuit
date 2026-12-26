@@ -65,7 +65,7 @@ def ex(i):
     (e,h,pe,ph,links),(icon,se,sh)=exist[i],short[i]
     ls=", ".join(f'<a href="{u}"{"" if u[0] in "/t" else " target=_blank rel=noopener"}>{n}</a>' for n,u in links)
     return f'''<li class="card{" care" if icon=="help" else ""}"><div class="txt"><i class="ic" style="--i:url(/static/i-{icon}.svg)"></i><h3 data-h="{h}">{e}</h3><p data-h="{sh}">{se}</p><details><summary data-h="{"Call kijiye" if icon=="help" else "Kaise kaam karta hai"}">{"Call" if icon=="help" else "How it works"}</summary><p data-h="{ph}">{pe}</p><p>{ls}</p></details></div></li>'''
-tale=[("morning","In the morning, he is calm.","Subah, dimaag shaant hai.","“Two losses, and I stop.”","“Do loss, phir main rukunga.”"),("tempt","By eleven, greed arrives.","Gyarah baje, Lalach aata hai.","“Just one more.”","“Bas ek aur.”"),("call","Then the phone rings.","Tab phone bajta hai.","It is Bablu, from this morning.","Subah wala Bablu bol raha hai."),("night","Closed for today.","Aaj ke liye band.","Greed is locked up. The chai is hot.","Lalach pinjre mein, chai garam.")]
+tale=[("morning","In the morning, he is calm.","Subah, dimaag shaant hai.","“Two losses, and I stop.”","“Do loss, phir band.”"),("tempt","By eleven, greed arrives.","Gyarah baje, Lalach aata hai.","“Just one more.”","“Bas ek aur.”"),("call","Then the phone rings.","Tab phone bajta hai.","It is Bablu, from this morning.","Subah wala Bablu bol raha hai."),("night","Closed for today.","Aaj ke liye band.","Greed is locked up. The chai is hot.","Lalach pinjre mein, chai garam.")]
 story="".join(f'<li class="card"><img src="/static/{i}.webp" width="900" height="900" loading="lazy" alt=""><div class="txt"><h3 data-h="{h}">{e}</h3><p data-h="{sh}">{se}</p></div></li>' for i,e,h,se,sh in tale)
 yours=[("listen","If you cannot see the screen","Agar aap screen nahi dekh sakte","Every lesson can be read aloud, and it tells you what the picture shows. Buttons, prices and results have names for your screen reader.","Har lesson sun sakte hain, aur tasveer mein kya hai, woh bhi bataya jaata hai. Button, daam aur result screen reader ke liye likhe gaye hain."),
 ("wave","If a chart means nothing to you","Agar chart samajh nahi aata","Press “Hear this chart”. The sound goes up as the price or gain goes up, and down as it falls.","“Chart suniye” dabaiye. Daam ya fayda badhe toh awaaz oonchi hoti hai, gire toh neechi."),
@@ -75,8 +75,10 @@ home=f'''<main>
 <section class="hero"><div class="in">
 <div><h1 data-h="Samajh aaye, tabhi trade.">Trade only if you understand the trade.</h1>
 <p class="lead" data-h="Yeh ticket tab tak BUY nahi karega jab tak aap teen baatein nahi samajhte. Koshish kijiye.">This ticket will not let you buy until you know three things. Try it.</p>
+<p class="resolve" data-h="Naye saal ka vaada: apni limit par rukna, aur paisa bachana.">A New Year promise you can keep: stop at your own limit, and save money.</p>
+<p class="ways0"><a href="/app" data-h="Limit todte hain? Ek minute mein apna call suniye">Break your own limits? Hear your call in one minute</a><a href="/check" data-h="Tip ya payment ka message aaya? Check kijiye">Got a tip or a payment message? Check it</a></p>
 <div class="scene"><canvas id="world" role="img" aria-label="Bablu, a trader. He calms down as you answer."></canvas></div></div>
-<div class="ticket" id="ticket"></div>
+<div><div class="ticket" id="ticket"></div><p class="src" data-h="NIFTY bharat ki 50 badi companiyon ka index hai. Option ek haq hai, thode samay ke liye, tay daam par.">NIFTY is an index of 50 large Indian companies. An option is a right at a fixed price, for a limited time.</p></div>
 </div></section>
 
 <section class="band" id="story"><div class="in"><h2 data-h="Bablu ka ek din">One day with Bablu</h2><ol class="row4 tale" tabindex="0" aria-label="One day with Bablu, four pictures">{story}</ol><p style="margin-top:28px"><a class="go" href="/app" data-h="Yeh call khud suniye, ek minute mein">Hear this call yourself, in one minute</a></p><p style="margin-top:44px"><a class="go" href="/app" data-h="Apna din shuru kijiye">Start your practice day</a></p></div></section>
@@ -125,7 +127,7 @@ page("check","Check before you pay | Apna Circuit","Paste or say a trading tip o
 <li data-h="Chat, screenshot aur transaction number sambhal kar rakhiye. Kuch delete mat kijiye.">Keep the chats, screenshots and transaction numbers. Delete nothing.</li></ol>
 <p><span data-h="Yeh aapki galti nahi hai. Mann bhaari ho, toh Tele-MANAS se baat kijiye:">This is not your fault. If it feels heavy, talk to Tele-MANAS:</span> <a href="tel:14416"><b>14416</b></a></p></div></div>
 <div id="account" hidden></div>
-<div id="found" aria-live="polite"></div>
+<div id="found"></div>
 <p class="src" style="margin-top:34px;max-width:70ch" data-h="Message hamare server se Sarvam ko jaata hai. Phone, account number aur UPI ka naam pehle chhupa diya jaata hai. Jab tak aap khud save karna na chunein, hum kuch save nahi karte. Awaaz jaisi hai waisi jaati hai. Awaaz aur screenshot hum save nahi karte.">The message goes through our server to Sarvam. Phone numbers, account numbers and UPI names are covered first. We save nothing unless you choose to keep your checks. If you speak, your recording is sent as it is, and we never save it. We do not save screenshots either.</p>
 </div></section>
 <section class="band sun" id="mine" hidden><div class="in"><h2 data-h="Aapke purane check">Your past checks</h2>
@@ -150,7 +152,7 @@ page("notes","My trading mistakes, matched by meaning | Apna Circuit","Write wha
 <p id="say" role="status"></p>
 <p class="src" data-h="Notes isi browser mein rehti hain. Samajhne ke liye text ya awaaz hamare server se Sarvam ko jaati hai, hum save nahi karte.">Notes stay in this browser. To be understood, your words go through our server to Sarvam. We do not save them.</p></form>
 <div id="careBox" hidden><p data-h="Aap akele nahi hain. Kisi apne se abhi baat kijiye.">You are not alone. Please talk to someone close to you now.</p><p>Tele-MANAS: <a href="tel:14416"><b>14416</b></a></p></div>
-<div id="found" aria-live="polite"></div></div></section>
+<div id="found"></div></div></section>
 <section class="band sun" id="mine" hidden><div class="in"><h2 data-h="Aapka pattern">Your pattern</h2><ul id="tally"></ul><div id="list"></div>
 <div class="row" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:24px"><button class="plain" id="out" type="button" data-h="Notes download kijiye">Download my notes</button><button class="plain" id="wipe" type="button" data-h="Sab mita dijiye">Delete all notes</button></div></div></section></main>''','<script src="/static/notes.js"></script>')
 page("community","Tell us what did not work | Apna Circuit","Try Apna Circuit and tell us what confused you. See what others said, and what we changed.","/community",'''<main>
