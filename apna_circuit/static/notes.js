@@ -33,13 +33,13 @@ async function send(body, find) {
   const b = [$('#save'), $('#mic'), $('#find')]; b.forEach(x => x.disabled = true); tell(t({ e: 'Reading your note', h: 'Note padh rahe hain' }));
   try {
     let key = '', state = null; try { key = sessionStorage.sarvamKey || ''; state = sessionStorage.day || null; } catch { }
-    const r = await fetch('/api/do', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(key && { 'X-Sarvam-Key': key }) }, body: JSON.stringify({ do: '/api/note', q: find ? { find: '1' } : {}, state, ...body }) });
+    const r = await fetch('/api/do', { ...limit(), method: 'POST', headers: { 'Content-Type': 'application/json', ...(key && { 'X-Sarvam-Key': key }) }, body: JSON.stringify({ do: '/api/note', q: find ? { find: '1' } : {}, state, ...body }) });
     const d = await r.json().catch(() => ({ error: 'The server did not answer.' })); if (!r.ok) throw new Error(d.error);
     try { if (state && d.state) sessionStorage.day = d.state; } catch { }
     const { care, ...rest } = d.result, note = { ...rest, at: Date.now() }; $('#careBox').hidden = !care;
     if (!find) { if (!keep.set('notes', [...read(), note].slice(-300))) throw new Error(t({ e: 'This browser did not let us keep the note. Copy it somewhere safe.', h: 'Browser ne note rakhne nahi di. Kahin aur copy kar lijiye.' })); $('#text').value = ''; } else $('#text').value = note.text;
     last = { note: { ...note, care }, find }; tell(''); mine(); show();
-  } catch (e) { tell(e.message); } b.forEach(x => x.disabled = false);
+  } catch (e) { tell(lost(e) ? t({ e: 'We could not connect. Your note is still here. Try again.', h: 'Connect nahi ho paaya. Aapki note yahin hai. Phir koshish kijiye.' }) : e.message); } b.forEach(x => x.disabled = false);
 }
 const typed = find => { const text = $('#text').value.trim(); if (text) send({ text }, find); else { tell(t({ e: 'Write or say what happened first.', h: 'Pehle likhiye ya boliye kya hua.' })); $('#text').focus(); } };
 $('#form').onsubmit = e => { e.preventDefault(); typed(false); }; $('#find').onclick = () => typed(true);

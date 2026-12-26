@@ -7,6 +7,8 @@ const t = x => typeof x === 'string' ? x : english ? x.e : x.h;
 const mine1 = () => ({ avatar: 'bablu', voice: 'shubh', ...keep.get('profile', {}) });      // what this person chose; Bablu until they do
 const face = () => { const i = document.querySelector('#me img'); if (i && /^[a-z-]+$/.test(mine1().avatar)) i.src = `/static/a-${mine1().avatar}.svg`; };
 face();
+// Browsers word a lost connection differently (Safari says "Load failed"), so look at the kind of error, not its words.
+const lost = e => e instanceof TypeError || e.name === 'TimeoutError' || e.name === 'AbortError', limit = () => AbortSignal.timeout ? { signal: AbortSignal.timeout(45000) } : {};
 const drawn = [];                                             // things to draw again when the language changes
 function speakLang() {
   document.documentElement.lang = english ? 'en' : 'hi-Latn';

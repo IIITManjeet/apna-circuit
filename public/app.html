@@ -170,7 +170,7 @@ let myKey=box.get('sarvamKey')||'',blob=box.get('day')||null,myVoice=box.get('vo
 const b64=b=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(b)});
 function webCall(path,body){const job=queue.then(async()=>{const u=new URL(path,location),req={do:u.pathname,q:Object.fromEntries(u.searchParams),state:blob,prices:web&&Object.fromEntries(web.market.map(x=>[x.symbol,x.price]))};
     if(body instanceof Blob&&!web?.live)req.text='';else if(body instanceof Blob){req.kind=body.type;req.audio=(await b64(body)).split(',')[1]}else req.text=body||'';
-    const r=await fetch('/api/do',{method:'POST',headers:{'Content-Type':'application/json',...(myKey&&{'X-Sarvam-Key':myKey})},body:JSON.stringify(req)}),d=await r.json().catch(()=>({error:'Server ne jawab nahi diya.'}));if(!r.ok)throw new Error(d.error);
+    const r=await fetch('/api/do',{method:'POST',...(AbortSignal.timeout?{signal:AbortSignal.timeout(45000)}:{}),headers:{'Content-Type':'application/json',...(myKey&&{'X-Sarvam-Key':myKey})},body:JSON.stringify(req)}).catch(()=>{throw new Error('Connect nahi ho paaya. Internet dekh kar phir koshish kijiye.')}),d=await r.json().catch(()=>({error:'Server ne jawab nahi diya.'}));if(!r.ok)throw new Error(d.error);
     blob=d.state;box.set('day',blob);const old=web?.market;web=d.view;webAt=Date.now();
     if(d.new){if(u.pathname!=='/api/confirm')box.set('voice',myVoice=null)}else{const keep=JSON.parse(box.get('chart')||'null');web.market.forEach((x,i)=>{const c=old?.[i].candles||keep?.[i];if(c){x.candles=c;move(x,x.price)}})}
     box.set('chart',JSON.stringify(web.market.map(x=>x.candles)));

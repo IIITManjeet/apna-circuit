@@ -10,6 +10,7 @@ from datetime import time
 from decimal import Decimal, InvalidOperation
 from functools import lru_cache
 from pathlib import Path
+from time import sleep
 
 import requests
 from requests.adapters import HTTPAdapter
@@ -74,11 +75,19 @@ def _post(path: str, **kwargs) -> dict:
     key = api_key()
     if not key:
         raise SarvamError("Set SARVAM_API_KEY first.")
-    try:
-        r = HTTP.post(BASE + path, headers={"api-subscription-key": key},
-                          timeout=25, **kwargs)
-    except requests.RequestException as e:
-        raise SarvamError(f"Could not reach Sarvam: {e}") from e
+    for again in (True, False):                              # one more try, and only when Sarvam did no work the first time
+        try:
+            r = HTTP.post(BASE + path, headers={"api-subscription-key": key}, timeout=(4, 25), **kwargs)
+        except (requests.ConnectionError, requests.exceptions.ChunkedEncodingError) as e:
+            if again:
+                continue
+            raise SarvamError(f"Could not reach Sarvam: {e}") from e
+        except requests.RequestException as e:               # it was slow: asking again would only make the wait longer
+            raise SarvamError(f"Could not reach Sarvam: {e}") from e
+        if again and r.status_code in (429, 502, 503, 504):
+            sleep(0.4)
+            continue
+        break
     if not r.ok:
         error = SarvamError(f"Sarvam {path} returned {r.status_code}: {r.text[:300].replace(key, '***')}")
         error.status = r.status_code

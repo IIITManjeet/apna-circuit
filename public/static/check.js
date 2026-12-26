@@ -65,10 +65,10 @@ async function send(body) {
   const b = [$('#go'), $('#mic'), $('#try')]; b.forEach(x => x.disabled = true); hush(); tell(t({ e: 'Reading the message', h: 'Message padh rahe hain' }));
   try {
     let key = ''; try { key = sessionStorage.sarvamKey || ''; } catch { } const pass = await account.token();
-    const r = await fetch('/api/do', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(key && { 'X-Sarvam-Key': key }), ...(pass && { Authorization: 'Bearer ' + pass }) }, body: JSON.stringify({ do: '/api/check', ...body }) });
+    const r = await fetch('/api/do', { ...limit(), method: 'POST', headers: { 'Content-Type': 'application/json', ...(key && { 'X-Sarvam-Key': key }), ...(pass && { Authorization: 'Bearer ' + pass }) }, body: JSON.stringify({ do: '/api/check', ...body }) });
     const d = await r.json().catch(() => ({ error: t({ e: 'The server did not answer. Until it does, do not pay.', h: 'Server ne jawab nahi diya. Tab tak paisa mat dijiye.' }) })); if (!r.ok || !d.result) throw new Error(d.error);
     last = d.result; if (last.ai) { seen.set(last.text, last); keepCheck(last); } $('#text').value = last.text; tell(''); show(true); if (last.paid) help(true);
-  } catch (e) { tell(e.message === 'Failed to fetch' ? t({ e: 'No internet. Until this works, do not pay.', h: 'Internet nahi hai. Tab tak paisa mat dijiye.' }) : e.message); } b.forEach(x => x.disabled = false);
+  } catch (e) { tell(lost(e) ? t({ e: 'We could not connect. Until this works, do not pay.', h: 'Connect nahi ho paaya. Tab tak paisa mat dijiye.' }) : e.message); } b.forEach(x => x.disabled = false);
 }
 $('#form').onsubmit = e => { e.preventDefault(); const text = $('#text').value.trim(); if (text) send({ text }); else { tell(t({ e: 'Paste or say the message first.', h: 'Pehle message paste kijiye ya boliye.' })); $('#text').focus(); } };
 $('#try').onclick = () => { $('#text').value = t(SAMPLE); send({ text: t(SAMPLE) }); };
