@@ -1,0 +1,27 @@
+name: Fraud check test
+on:
+  workflow_dispatch:
+  push:
+    branches: [fraud-test]
+    paths: [tools/bench_check.py, apna_circuit/check.py, .github/workflows/fraud-check.yml]
+permissions:
+  contents: write
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q -r requirements.txt
+      - name: Run the marked messages through Sarvam
+        env:
+          SARVAM_API_KEY: ${{ secrets.SARVAM_API_KEY }}
+        run: python tools/bench_check.py live 2>&1 | tee /tmp/fraud.txt
+      - name: Save the result on its own branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q --orphan fraud-test-result
+          git rm -rfq .
+          cp /tmp/fraud.txt .
+          git add fraud.txt && git commit -qm "Fraud check result" && git push -qf origin fraud-test-result
