@@ -5,9 +5,11 @@ create table if not exists public.checks (
   id uuid primary key default gen_random_uuid(),
   owner uuid not null default auth.uid() references auth.users (id) on delete cascade,
   at timestamptz not null default now(),
-  message text not null check (char_length(message) between 1 and 2000),   -- phone, account and UPI names are already covered
-  level text not null check (level in ('stop', 'slow', 'none', 'unsure')),
-  signs jsonb not null default '[]' check (jsonb_typeof(signs) = 'array' and pg_column_size(signs) < 6000)
+  message text not null,                                      -- locked on the person's device (static/vault.js). We never get the code
+  level text not null check (level in ('stop', 'slow', 'none', 'unsure', 'sealed')),
+  signs jsonb not null default '[]' check (jsonb_typeof(signs) = 'array' and pg_column_size(signs) < 6000),
+  constraint checks_message_check check (char_length(message) between 1 and 2000 or (level = 'sealed' and char_length(message) <= 16000)),
+  constraint checks_sealed_check check (level <> 'sealed' or (message ~ '^v1\.[A-Za-z0-9_-]+$' and signs = '[]'::jsonb))
 );
 create index if not exists checks_owner_at on public.checks (owner, at desc);
 alter table public.checks enable row level security;
