@@ -1,0 +1,23 @@
+name: Screenshot reading test
+on:
+  push:
+    branches: [shot-test]
+permissions:
+  contents: write
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q -r requirements.txt
+      - env:
+          SARVAM_API_KEY: ${{ secrets.SARVAM_API_KEY }}
+        run: python tools/try_shots.py /tmp/shots.json 2>&1 | tee /tmp/shots.txt
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q --orphan shot-test-result
+          git rm -rfq .
+          cp /tmp/shots.txt /tmp/shots.json . || true
+          git add . && git commit -qm "Screenshot test result" && git push -qf origin shot-test-result
