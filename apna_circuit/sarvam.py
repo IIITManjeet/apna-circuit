@@ -104,7 +104,7 @@ def _reach(how: str, path: str, **kwargs) -> dict:
             raise SarvamError(f"Could not reach Sarvam: {type(e).__name__}") from e
         except requests.RequestException as e:               # it was slow: asking again would only make the wait longer
             raise SarvamError(f"Could not reach Sarvam: {type(e).__name__}") from e
-        if again and r.status_code in (429, 502, 503, 504):
+        if again and r.status_code in (429, 502, 503, 504) and "files" not in kwargs:
             sleep(0.4)
             continue
         break
