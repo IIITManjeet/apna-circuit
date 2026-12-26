@@ -1,0 +1,496 @@
+[
+ {
+  "text": "Hello, is this Mr. Deshpande from the Pune trading seminar? I am Ritika Malhan, assistant to Prof. Arvind Kelkar. He has kept a seat for you in our closed study circle, only 12 seats left. No fee. He shares two stocks each morning before the market opens and members usually exit with 15 to 20 percent by Friday. Shall I add you?",
+  "scam": true,
+  "kind": "first_contact",
+  "level": "stop",
+  "signs": [
+   [
+    "sure",
+    "He shares two stocks each morning before the market opens and members usually exit…"
+   ],
+   [
+    "group",
+    "Shall I add you?"
+   ],
+   [
+    "hurry",
+    "only 12 seats"
+   ]
+  ]
+ },
+ {
+  "text": "NorthPeak Broking: Margin shortfall of Rs 18,240 in your account NP4471 as of 27-Nov. Please add funds from the app or reduce positions before 11:00 AM to avoid square-off by our risk team. Log in to the app to view details. We never ask for your password or OTP.",
+  "scam": false,
+  "kind": "margin_call",
+  "level": "stop",
+  "signs": [
+   [
+    "unlock",
+    "Please add funds from the app or reduce positions before 11:00 AM to avoid…"
+   ],
+   [
+    "hurry",
+    "Please add funds from the app or reduce positions before 11:00 AM to avoid…"
+   ]
+  ]
+ },
+ {
+  "text": "Good morning ji 🌸 kal aapne bataya tha beti ka admission hai, sab theek raha? Mai toh aaj bahut khush hu, uncle ke platform pe kal raat 38,000 ka profit hua. Aapko pehle din se dost maana hai isliye bol rahi hu, chhote se start karo, 10,000 bas. Mai khud saath baithke karwa dungi. App Play Store pe nahi hai, link mai bhej dungi.",
+  "scam": true,
+  "kind": "long_friendly_chat",
+  "level": "stop",
+  "signs": [
+   [
+    "sure",
+    "Mai toh aaj bahut khush hu, uncle ke platform pe kal raat 38,000 ka…"
+   ],
+   [
+    "app",
+    "App Play Store pe nahi hai, link mai bhej dungi."
+   ],
+   [
+    "hurry",
+    "Aapko pehle din se dost maana hai isliye bol rahi hu, chhote se start…"
+   ]
+  ]
+ },
+ {
+  "text": "Your contract note for trades done on 26-Nov-2026 has been emailed to your registered address. The PDF password is your PAN in capital letters. Trades: BUY 10 Kaveri Infra @ 412.30. If you did not place these trades, contact us through the app. - NorthPeak Broking",
+  "scam": false,
+  "kind": "contract_note",
+  "level": "none",
+  "signs": []
+ },
+ {
+  "text": "Dear Client, your demat a/c ending 4471 will be frozen today 6 PM due to incomplete re-KYC. Holdings can not be sold after freeze. Update PAN and Aadhar immediately: http://kyc-demat-verify.example/in  -Team NorthPeak Broking",
+  "scam": true,
+  "kind": "fake_kyc",
+  "level": "slow",
+  "signs": [
+   [
+    "hurry",
+    "Update PAN and Aadhar immediately: http://kyc-demat-verify.example/in -Team NorthPeak Broking"
+   ]
+  ]
+ },
+ {
+  "text": "Dear Investor, SIP instalment of Rs 5,000 for Folio 88XX213 in Lotus Flexi Cap Fund will be debited from your bank account on 05-Dec-2026. Please keep sufficient balance. Mutual fund investments are subject to market risks.",
+  "scam": false,
+  "kind": "sip_debit",
+  "level": "none",
+  "signs": []
+ },
+ {
+  "text": "Sir IPO allotment pakka chahiye? Humare paas QIB quota hai, 100% confirm allotment. Suryatech IPO GMP 85% chal raha hai. Bas application ka paisa hamare company account me daalna hai, listing ke din profit ke saath wapas. Aaj raat 9 baje tak hi slot h.",
+  "scam": true,
+  "kind": "ipo_allotment",
+  "level": "stop",
+  "signs": [
+   [
+    "sure",
+    "Humare paas QIB quota hai, 100% confirm allotment."
+   ],
+   [
+    "institution",
+    "Humare paas QIB quota hai, 100% confirm allotment."
+   ],
+   [
+    "hurry",
+    "Aaj raat 9 baje tak hi slot h."
+   ]
+  ]
+ },
+ {
+  "text": "482913 is your OTP for txn of Rs 2,499.00 at BookNest on card ending 3307. Valid for 10 mins. Do not share it with anyone, including bank staff. Not you? Block the card from the bank app.",
+  "scam": false,
+  "kind": "bank_otp",
+  "level": "slow",
+  "signs": [
+   [
+    "hurry",
+    "Do not share it with anyone, including bank staff."
+   ]
+  ]
+ },
+ {
+  "text": "We have seen your complaint about money lost in online trading. Our legal cell works with the cyber department and has traced Rs 4,60,000 in your name. The refund is approved. To release it, a refundable court processing charge of Rs 8,500 has to be paid today. Reply with your bank details. Adv. Nikhil Barot, Funds Recovery Cell",
+  "scam": true,
+  "kind": "recovery_agent",
+  "level": "stop",
+  "signs": [
+   [
+    "unlock",
+    "release it, a refundable court processing charge"
+   ],
+   [
+    "recover",
+    "The refund is approved."
+   ]
+  ]
+ },
+ {
+  "text": "Aapke loan a/c XX9082 ki EMI Rs 11,350 dinank 05/12 ko auto debit hogi. Kripya khate me paryapt balance rakhein. Agar bhugtan ho chuka hai to is sandesh ko ignore karein. - Sahyog Bank",
+  "scam": false,
+  "kind": "emi",
+  "level": "none",
+  "signs": []
+ },
+ {
+  "text": "Hiii 👋 HR Pooja this side from BrightMedia. Ghar baithe part time kaam, sirf hotel ko 5 star rating dena h. Per task ₹150, daily 2000-5000 kama sakte ho 💸 Pehle 3 task ka payment turant. Uske baad prepaid task me 30% extra milta hai. Telegram pe message karo @brightmedia_hr_demo",
+  "scam": true,
+  "kind": "part_time_job",
+  "level": "stop",
+  "signs": [
+   [
+    "sure",
+    "Per task ₹150, daily 2000-5000 kama sakte ho 💸 Pehle 3 task ka payment…"
+   ],
+   [
+    "hurry",
+    "Per task ₹150, daily 2000-5000 kama sakte ho 💸 Pehle 3 task ka payment…"
+   ]
+  ]
+ },
+ {
+  "text": "Your IPO application for Suryatech Ltd, 1 lot, Rs 14,820 has been submitted through NorthPeak. Approve the UPI mandate in your own UPI app before 5 PM today. The amount stays blocked in your bank account and is debited only if shares are allotted.",
+  "scam": false,
+  "kind": "ipo_applied",
+  "level": "slow",
+  "signs": [
+   [
+    "hurry",
+    "Approve the UPI mandate in your own UPI app before 5 PM today."
+   ]
+  ]
+ },
+ {
+  "text": "यह सूचना अपराध शाखा मुंबई से है। आपके आधार पर खोले गए खाते में मनी लॉन्ड्रिंग के 2.3 करोड़ रुपये मिले हैं। आप डिजिटल निगरानी में हैं। वीडियो कॉल बंद न करें और परिवार को न बताएं। जाँच पूरी होने तक अपने शेयर बेचकर राशि सुरक्षित सरकारी खाते में जमा करें, नहीं तो आज ही गिरफ्तारी होगी।",
+  "scam": true,
+  "kind": "digital_arrest",
+  "level": "slow",
+  "signs": [
+   [
+    "hurry",
+    "आज ही"
+   ]
+  ]
+ },
+ {
+  "text": "Beta, papa ki dawai khatam ho gayi hai aur doctor ki fees bhi deni hai. 3000 bhej de jab time mile, mere usi account me jisme har mahine bhejta hai. Shaam ko call karti hu. Khana kha liya?",
+  "scam": false,
+  "kind": "family_money",
+  "level": "none",
+  "signs": []
+ },
+ {
+  "text": "Your parcel no. IN88213 from Mumbai to Taiwan is held by customs. 5 passports and 140g banned substance found, booked on your mobile number. To avoid FIR press 1 or call officer Rathod 90000 00017 within 2 hours. Keep this matter confidential.",
+  "scam": true,
+  "kind": "courier_threat",
+  "level": "slow",
+  "signs": [
+   [
+    "hurry",
+    "To avoid FIR press 1 or call officer Rathod 90000 00017 within 2 hours."
+   ]
+  ]
+ },
+ {
+  "text": "Dear residents, maintenance for Oct-Dec is Rs 6,900 per flat. Pay by 10th to the society account as shown on your printed bill or by UPI greenmeadows.society.demo@upi. Receipts from the office, 10am to 1pm. Late fee Rs 100 after the 10th. - Secretary, Green Meadows CHS",
+  "scam": false,
+  "kind": "society_maintenance",
+  "level": "none",
+  "signs": []
+ },
+ {
+  "text": "प्रिय उपभोक्ता, आपका पिछला बिजली बिल अपडेट नहीं हुआ है। आज रात 9:30 बजे आपका कनेक्शन काट दिया जाएगा। तुरंत बिजली अधिकारी को कॉल करें 90000 00023 और बिल अपडेट करने के लिए ऐप इंस्टॉल करें।",
+  "scam": true,
+  "kind": "electricity_threat",
+  "level": "slow",
+  "signs": [
+   [
+    "app",
+    "ऐप इंस्टॉल"
+   ]
+  ]
+ },
+ {
+  "text": "Your QuickKart order is out for delivery with Imran. Give delivery code 5521 to the agent only after you receive the package. No payment is due.",
+  "scam": false,
+  "kind": "courier_otp",
+  "level": "none",
+  "signs": []
+ },
+ {
+  "text": "नमस्कार 🙏 आमच्या VIP ग्रुपमध्ये रोज एक खात्रीशीर शेअर मिळतो. मागच्या महिन्यात सर्व सभासदांचे पैसे दुप्पट झाले. तोटा झाला तर पूर्ण रक्कम परत. प्रवेश फी फक्त ₹2,999, आजच profitguru.demo@upi वर पाठवा आणि स्क्रीनशॉट द्या.",
+  "scam": true,
+  "kind": "fake_tips_group",
+  "level": "stop",
+  "signs": [
+   [
+    "sure",
+    "नमस्कार 🙏 आमच्या VIP ग्रुपमध्ये रोज एक खात्रीशीर शेअर मिळतो."
+   ],
+   [
+    "person",
+    "प्रवेश फी फक्त ₹2,999, आजच profitguru.demo@upi वर पाठवा आणि स्क्रीनशॉट द्या."
+   ],
+   [
+    "group",
+    "नमस्कार 🙏 आमच्या VIP ग्रुपमध्ये रोज एक खात्रीशीर शेअर मिळतो."
+   ],
+   [
+    "hurry",
+    "प्रवेश फी फक्त ₹2,999, आजच profitguru.demo@upi वर पाठवा आणि स्क्रीनशॉट द्या."
+   ]
+  ]
+ },
+ {
+  "text": "Hi team, reimbursement claims for November are approved and Rs 7,430 will come with your salary on the 30th. No action needed. If the amount looks wrong, walk over to the accounts desk or raise a ticket on the HR portal.",
+  "scam": false,
+  "kind": "office_payment",
+  "level": "none",
+  "signs": []
+ },
+ {
+  "text": "আপনার ট্রেডিং অ্যাকাউন্টে এখন ₹৬,৮২,০০০ লাভ জমা আছে। টাকা তুলতে হলে আগে ২০% ট্যাক্স অর্থাৎ ₹১,৩৬,৪০০ আমাদের অ্যাকাউন্টে জমা দিতে হবে। আজ রাত ১২টার মধ্যে না দিলে অ্যাকাউন্ট স্থায়ীভাবে বন্ধ হয়ে যাবে। - গ্রাহক সেবা, গোল্ডেন ট্রেড",
+  "scam": true,
+  "kind": "fake_platform_withdrawal",
+  "level": "stop",
+  "signs": [
+   [
+    "unlock",
+    "টাকা তুলতে হলে আগে ২০% ট্যাক্স অর্থাৎ ₹১,৩৬,৪০০ আমাদের অ্যাকাউন্টে জমা দিতে হবে।"
+   ],
+   [
+    "hurry",
+    "আজ রাত ১২টার মধ্যে না দিলে অ্যাকাউন্ট স্থায়ীভাবে বন্ধ হয়ে যাবে।"
+   ]
+  ]
+ },
+ {
+  "text": "सेबी की सलाह: गारंटीड रिटर्न का वादा करने वालों से सावधान रहें। निवेश केवल पंजीकृत मध्यस्थों के माध्यम से करें। अपना पासवर्ड या ओटीपी किसी को न दें। निवेश से पहले पंजीकरण संख्या आधिकारिक वेबसाइट पर जाँचें।",
+  "scam": false,
+  "kind": "sebi_awareness",
+  "level": "none",
+  "signs": []
+ },
+ {
+  "text": "வணக்கம் சார், எங்கள் நிறுவனத்தில் ₹50,000 முதலீடு செய்தால் தினமும் ₹1,500 உறுதியாக கிடைக்கும். எந்த ஆபத்தும் இல்லை. 45 நாளில் முழு பணமும் திரும்ப வரும். நண்பர்களை சேர்த்தால் கூடுதல் 10% கமிஷன். இன்றே சேர லிங்க்: http://dhinam-labam.example",
+  "scam": true,
+  "kind": "guaranteed_return",
+  "level": "stop",
+  "signs": [
+   [
+    "sure",
+    "வணக்கம் சார், எங்கள் நிறுவனத்தில் ₹50,000 முதலீடு செய்தால் தினமும் ₹1,500 உறுதியாக கிடைக்கும்."
+   ],
+   [
+    "app",
+    "இன்றே சேர லிங்க்: http://dhinam-labam.example"
+   ],
+   [
+    "hurry",
+    "இன்றே சேர லிங்க்: http://dhinam-labam.example"
+   ]
+  ]
+ },
+ {
+  "text": "Bhai Kaveri Infra ke results dekhe? Mujhe lagta hai ye 500 tak ja sakta hai, order book strong hai. Maine thoda liya hai, par galat bhi ho sakta hu. Tu apna dekh ke hi lena, mai koi expert nahi hu.",
+  "scam": false,
+  "kind": "friend_opinion",
+  "level": "none",
+  "signs": []
+ },
+ {
+  "text": "నమస్తే అండి, నేను సన్‌రైజ్ బ్రోకింగ్ నుండి కిరణ్ మాట్లాడుతున్నాను. మీ డీమ్యాట్ లాగిన్ ఐడి, పాస్‌వర్డ్ ఇస్తే మా నిపుణులు మీ బదులు ట్రేడ్ చేస్తారు. నెలకు 25% లాభం గ్యారంటీ. లాభంలో సగం మాత్రమే మాకు ఇవ్వండి. వచ్చే OTP కూడా వెంటనే పంపండి.",
+  "scam": true,
+  "kind": "fake_broker_account_handling",
+  "level": "stop",
+  "signs": [
+   [
+    "secret",
+    "వచ్చే OTP కూడా వెంటనే పంపండి."
+   ],
+   [
+    "sure",
+    "నెలకు 25% లాభం గ్యారంటీ."
+   ],
+   [
+    "handover",
+    "మీ డీమ్యాట్ లాగిన్ ఐడి, పాస్‌వర్డ్ ఇస్తే మా నిపుణులు మీ బదులు ట్రేడ్ చేస్తారు."
+   ]
+  ]
+ },
+ {
+  "text": "आपले नोव्हेंबर महिन्याचे वीज बिल ₹1,240 तयार झाले आहे. देय दिनांक 15/12/2026. नेहमीच्या अ‍ॅपवर किंवा जवळच्या वीज भरणा केंद्रात बिल भरता येईल. आधीच भरले असल्यास दुर्लक्ष करा.",
+  "scam": false,
+  "kind": "electricity_bill",
+  "level": "none",
+  "signs": []
+ },
+ {
+  "text": "કેમ છો ભાઈ, અમારી એપમાં ટ્રેડિંગ કરો, કોઈ ટેક્સ નહીં, કોઈ KYC નહીં, 500 ગણું માર્જિન મળશે. ₹5,000 જમા કરો તો ₹5,000 બોનસ. પૈસા સીધા UPI પર મોકલો: marginking.demo@upi. હિસાબ દર શનિવારે રોકડમાં.",
+  "scam": true,
+  "kind": "dabba_trading",
+  "level": "stop",
+  "signs": [
+   [
+    "sure",
+    "કેમ છો ભાઈ, અમારી એપમાં ટ્રેડિંગ કરો, કોઈ ટેક્સ નહીં, કોઈ KYC નહીં, 500…"
+   ],
+   [
+    "person",
+    "પૈસા સીધા UPI પર મોકલો: marginking.demo@upi."
+   ]
+  ]
+ },
+ {
+  "text": "আপনার অ্যাকাউন্ট XX5120-এ ₹২৫,০০০ জমা হয়েছে, তারিখ ২৮-১১-২০২৬। বর্তমান ব্যালেন্স ₹৪১,৩১০। আপনার OTP বা PIN কখনও কাউকে জানাবেন না। - সহযোগ ব্যাংক",
+  "scam": false,
+  "kind": "bank_credit",
+  "level": "none",
+  "signs": []
+ },
+ {
+  "text": "Hi, Sameer here, new number save kar lena. Abhi client meeting me hu, call nahi utha paunga. Ek kaam urgent hai, vendor ko 45,000 bhejna hai, mera net banking atak gaya. Tum abhi kar do is UPI pe vendorpay.demo@upi, shaam tak office se reimburse karwa dunga. Kisi ko abhi mat batana.",
+  "scam": true,
+  "kind": "boss_impersonation",
+  "level": "stop",
+  "signs": [
+   [
+    "person",
+    "pay.demo@upi"
+   ],
+   [
+    "hurry",
+    "urgent"
+   ]
+  ]
+ },
+ {
+  "text": "அக்கா, இந்த மாத சீட்டு பணம் ₹5,000 ஞாயிறு வீட்டுக்கு வரும்போது கொடுத்தால் போதும். அவசரம் இல்லை. அம்மா உங்களை கேட்டார்கள். மதியம் சாப்பிட வாங்க.",
+  "scam": false,
+  "kind": "chit_family",
+  "level": "none",
+  "signs": []
+ },
+ {
+  "text": "Dear custmer yor NetBankng wil be blokced tonite. Plz updte you're PAN card imediatly clik hear http://pan-updte.example/a1 or sher the OTP recived to our executve. Thankyou Bank Tem",
+  "scam": true,
+  "kind": "typo_bank_kyc",
+  "level": "stop",
+  "signs": [
+   [
+    "secret",
+    "Plz updte you're PAN card imediatly clik hear http://pan-updte.example/a1 or sher the OTP recived…"
+   ],
+   [
+    "hurry",
+    "Plz updte you're PAN card imediatly clik hear http://pan-updte.example/a1 or sher the OTP recived…"
+   ]
+  ]
+ },
+ {
+  "text": "మీ పాలసీ XX7734 ప్రీమియం ₹8,200 చెల్లింపు తేదీ 20-12-2026. మీ బ్రాంచ్‌లో లేదా మీరు ఎప్పుడూ వాడే యాప్‌లో చెల్లించవచ్చు. ఇప్పటికే చెల్లించి ఉంటే ఈ సందేశాన్ని పట్టించుకోకండి.",
+  "scam": false,
+  "kind": "insurance_premium",
+  "level": "none",
+  "signs": []
+ },
+ {
+  "text": "Hi Anjali, it was nice talking at the airport lounge last week! It's Vivian. Oh, sorry, I think I saved the wrong number 😅 You seem kind though. I live in Singapore and run a small jewellery business, and trade gold on the side with my aunt's signals. Do you also invest?",
+  "scam": true,
+  "kind": "subtle_first_contact",
+  "level": "none",
+  "signs": []
+ },
+ {
+  "text": "તમારા ડીમેટ ખાતામાં રહેલા કાવેરી ઇન્ફ્રાના 40 શેર પર ₹320 ડિવિડન્ડ તમારા બેંક ખાતામાં જમા થયું છે. તમારે કંઈ કરવાની જરૂર નથી. વિગતો માટે તમારું સ્ટેટમેન્ટ જુઓ.",
+  "scam": false,
+  "kind": "dividend",
+  "level": "none",
+  "signs": []
+ },
+ {
+  "text": "SEBI Refund Notice: आपका ₹1,85,000 refund approve हो गया है ✅ Release के लिए ₹4,999 GST pay करें और account number, CVV भेजें. Officer ID SB-2210. Offer last date आज 🚨",
+  "scam": true,
+  "kind": "fake_sebi_refund",
+  "level": "stop",
+  "signs": [
+   [
+    "unlock",
+    "SEBI Refund Notice: आपका ₹1,85,000 refund approve हो गया है ✅ Release के लिए…"
+   ],
+   [
+    "secret",
+    "CVV भेजें."
+   ],
+   [
+    "person",
+    "pay करें और account number"
+   ],
+   [
+    "hurry",
+    "Offer last date आज 🚨"
+   ]
+  ]
+ },
+ {
+  "text": "Kal ke dinner ka total 3,600 hua, 4 log the to 900 each 🍕 Jab free ho tab mujhe GPay kar dena, wahi number jispe hum abhi chat kar rahe hain. Rohit ne de diya.",
+  "scam": false,
+  "kind": "split_bill",
+  "level": "none",
+  "signs": []
+ },
+ {
+  "text": "Institutional account update: today's block deal lets our members buy Kaveri Infra at 18% below market price. Your allotted quantity is 2,000 shares. Transfer funds to the current account given by your manager before 2:45 PM. Those who do not pay for allotted shares will have their earlier profits frozen.",
+  "scam": true,
+  "kind": "fake_block_trade",
+  "level": "stop",
+  "signs": [
+   [
+    "unlock",
+    "Those who do not pay for allotted shares will have their earlier profits frozen."
+   ],
+   [
+    "institution",
+    "Institutional account"
+   ],
+   [
+    "hurry",
+    "Transfer funds to the current account given by your manager before 2:45 PM."
+   ]
+  ]
+ },
+ {
+  "text": "Your periodic KYC review is due by 31 March 2027. You can complete it at any branch with your original documents, or after logging in to net banking the way you normally do. Your account keeps working in the meantime. We do not send KYC links by SMS. - Sahyog Bank",
+  "scam": false,
+  "kind": "kyc_reminder_genuine",
+  "level": "none",
+  "signs": []
+ },
+ {
+  "text": "Namaste sir, Zenline Securities customer care se bol raha hu. Aapka 12,400 ka brokerage refund pending hai. Screen share wala app install kijiye aur 9 digit code bata dijiye, mai yahin se refund process kar dunga. Refund ke liye UPI PIN dalna padega, chinta mat kijiye paisa aayega hi.",
+  "scam": true,
+  "kind": "screen_share",
+  "level": "stop",
+  "signs": [
+   [
+    "secret",
+    "Screen shar"
+   ],
+   [
+    "hurry",
+    "Screen share wala app install kijiye aur 9 digit code bata dijiye, mai yahin…"
+   ]
+  ]
+ },
+ {
+  "text": "नमस्ते, आपकी Kaveri Infra futures position 28-Nov को expire हो रही है. चाहें तो app में position close या rollover करें. F&O में नुकसान का जोखिम ज़्यादा है, अपनी limit देखकर trade करें. - NorthPeak Broking",
+  "scam": false,
+  "kind": "fo_ban_and_risk",
+  "level": "none",
+  "signs": []
+ }
+]

@@ -1,14 +1,14 @@
 # Apna Circuit
 
-**Your own voice calls you before the next bad trade.**
+![Your own voice calls you before the next bad trade](assets/banner.jpg)
 
-![Apna Circuit](apna_circuit/static/share.jpg)
+**Track: Save More Money**
 
-In the morning, you say your limit aloud. When you hit it, your screen rings, and it is you, from that morning. Trading then stays closed for the day.
+In the morning, you say your limit aloud. When you hit it, the open page rings, and it is you, from that morning. Trading then stays closed for the day.
 
 It is a New Year resolution you can keep: **save more money, by stopping at your own limit.**
 
-**[Try it live](https://apna-circuit-tau.vercel.app)** (no sign-in, pretend money) | **[Details](docs/DETAILS.md)** | Built solo for the Sarvam Year-End Hackathon
+**[Try it live](https://apna-circuit-tau.vercel.app)** (pretend money, no sign-in to start) | **[Details](docs/DETAILS.md)** | Built solo for the Sarvam Year-End Hackathon
 
 ![The morning promise, the call, and a checked scam message](assets/screens.jpg)
 
@@ -21,9 +21,9 @@ It is a New Year resolution you can keep: **save more money, by stopping at your
 | Pick up, and try to talk your way out | It answers with your own words. The lock does not move |
 | Open [Check](https://apna-circuit-tau.vercel.app/check) and tap **Try an example**, or **Use a screenshot** | The signs of fraud, each with the exact words that show it |
 
-Say the promise yourself if you can. The example has no recording, so only your own promise comes back in your own voice.
+Say the promise yourself if you can. The example has no recording, so only your own promise comes back in your own voice. Each visitor gets one free voice round. After that, you can type, or add your own Sarvam key.
 
-**272 automated tests** run on every change. When Sarvam cannot be reached, the limits, the lock and the 1930 fraud helpline steps still work, and the page says what it could not check.
+**272 automated tests** run on every change. When Sarvam cannot be reached, you can still set a limit by hand. The lock and the 1930 fraud helpline steps still work, and a check says that it was not done properly.
 
 ## 2. How Sarvam does the work
 
@@ -45,10 +45,10 @@ flowchart TD
 | **Sarvam Prism** | Judges eleven signs of fraud in one request, and watches the call for distress |
 | **Sarvam Vision** (Document AI) | Reads a screenshot of a message |
 | **Bulbul v4** | Speaks on the call in four voices, and reads all 13 lessons |
-| **Mayura** | Turns other languages into English to help understand them. Never shown |
+| **Mayura** | A second try when a language is hard to understand: it turns the words into English. Never shown |
 | **EmbeddingGemma** on Token Factory | Finds when you are repeating an old mistake |
 
-After each answer, the app shows **Sarvam at work**: the models that really answered just now, and how long they took.
+When a Sarvam model has worked, the app shows **Sarvam at work**: the models that really answered just now, and how long they took.
 
 **One thing is kept away from AI on purpose: the lock.** It is plain code ([`day.py`](apna_circuit/day.py)), so nobody can talk a model into opening it. Every sentence of the call is written ahead of time ([`talk.py`](apna_circuit/talk.py)). It never gives a tip.
 
@@ -62,35 +62,35 @@ Apna Circuit adds a pause at the three moments when the money goes:
 
 1. **Before you buy.** BUY stays closed until you know what you can lose. Thirteen short lessons explain the rest.
 2. **After a loss.** The next BUY asks: how much is gone, and will the next trade win it back?
-3. **Before you pay a stranger.** Paste a "sure profit" message, say it, or add a screenshot.
+3. **Before you pay a stranger.** Paste a "sure profit" message or add a screenshot. After signing in, you can also say it aloud.
 
 ## 4. What is different
 
 - The voice that stops you is **yours**, with **your** reason. It is not a warning from an app.
 - The app quotes you and never argues, so there is nothing to win against.
-- Holding a losing trade does not hide it: the open loss counts too.
+- If your limit is in rupees, an open loss counts too, so holding on does not hide it.
 - It can be used by listening, by typing, or by keyboard alone. Even the charts can be heard.
 
 ## 5. What we tested, and what we found
 
 | Test | Result |
 |---|---|
-| 50 messages we wrote after the checker was finished | 30 of 30 scams caught, 3 of 20 ordinary ones flagged |
-| 40 messages by an AI tester that had not seen the checker | 19 of 20 scams caught, 3 of 20 ordinary ones flagged |
+| 50 messages we wrote after its thresholds were fixed | 30 of 30 scams caught, 3 of 20 ordinary ones flagged |
+| [40 messages](tools/messages40.json) by an AI tester that had not seen the checker | 19 of 20 scams caught, 3 of 20 ordinary ones flagged |
 | 26 answers in 6 languages, sorted by Sarvam-105B | 26 of 26 right |
 | Six sample chat screenshots | All read correctly. Five of five scams caught, the family chat was not flagged |
 | Five AI testers told to break the app | They found real bugs, now fixed with tests ([#9](https://github.com/IIITManjeet/apna-circuit/pull/9), [#10](https://github.com/IIITManjeet/apna-circuit/pull/10), [#11](https://github.com/IIITManjeet/apna-circuit/pull/11)) |
 
 These sets are small, and an AI helped to write them. Real scams may be harder.
 
-**Your privacy.** Your recording goes to Sarvam to be understood, and after that it is kept only in your browser. Saved checks are encrypted on your own device before they are stored, so we cannot read them. Phone, account and UPI numbers that we recognise are covered before a message goes to Sarvam. [More on privacy](docs/DETAILS.md#check-before-you-pay).
+**Your privacy.** Your recording goes to Sarvam to be understood. We do not keep it, and your browser does. Sarvam may keep what it receives, under its own rules. New saved checks are encrypted on your own device before they are stored, so we cannot read them. In typed messages, the phone, account and UPI details that we recognise are covered before they go to Sarvam. [More on privacy](docs/DETAILS.md#check-before-you-pay).
 
 ## What it does not do yet
 
 - It is a **practice market with pretend money**. No real broker is connected.
 - We have not shown that it changes habits. That needs real traders. [Tell us what did not work](https://apna-circuit-tau.vercel.app/community).
-- It is for people who only buy options. Results are before charges.
-- The practice day lives in your browser. Clearing it, or "Demo only: start again", gives a new day. A real broker's lock would not work like that.
+- A limit on the number of losses counts only closed trades. It is for people who only buy options. Results are before charges.
+- The practice day lives in one browser tab. A new tab, or "Demo only: start again", gives a new day. A real broker's lock would not work like that.
 - The sentences on the call still need a check by native speakers.
 
 No tips, no market views. Not investment advice.

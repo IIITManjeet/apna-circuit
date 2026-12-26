@@ -47,7 +47,7 @@ exist=[
  [("SEBI investor site","https://investor.sebi.gov.in/")]),
 ("Trades where you know the largest loss","Aise trade jinka sabse bada loss pehle se pata ho",
  "Buying one option and selling another, of the same kind, expiry and quantity, can cap the loss before you enter. It caps the gain too.",
- "Ek option khareed kar doosra bechne se loss pehle se seemit ho sakta hai. Fayda bhi seemit hota hai.",
+ "Ek option khareed kar usi kism, expiry aur quantity ka doosra bechne se loss pehle se seemit ho sakta hai. Fayda bhi seemit hota hai.",
  [("Lesson: strategies that cap the loss","/learn#spread")]),
 ("Help when a loss feels too heavy","Jab loss ka bojh zyada lage",
  "Tele-MANAS is the government’s free mental health helpline. Call 14416 at any hour.",

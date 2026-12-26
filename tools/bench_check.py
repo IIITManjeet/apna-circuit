@@ -140,3 +140,7 @@ if __name__ == "__main__":
             if d["level"] == "none": print("   missed", x[0], x[2], x[1][:100])
         for m, d in zip(O, ok):
             if d["level"] != "none": print("   false alarm", [s["sign"] for s in d["signs"]], m[:100])
+    seen = json.loads(Path(__file__).with_name("messages40.json").read_text("utf-8"))      # by an AI tester that had not seen the checker. What the site answered on 27 Dec 2026
+    print(f"Independent 40: scams caught {sum(m['level'] != 'none' for m in seen if m['scam'])}/{sum(m['scam'] for m in seen)}, ordinary messages flagged {sum(m['level'] != 'none' for m in seen if not m['scam'])}/{sum(not m['scam'] for m in seen)}")
+    for m in seen:
+        if (m["level"] != "none") != m["scam"]: print("   ", "missed" if m["scam"] else "false alarm", m["kind"], m["text"][:90])
