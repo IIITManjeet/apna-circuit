@@ -50,7 +50,8 @@ def unseal(token) -> dict | None:
 class Meter:
     """Keeps one visitor from using up the Sarvam credits. Counts live in this server's memory only."""
 
-    def __init__(self):
+    def __init__(self, each: int = PER_HOUR, all_day: int = PER_SERVER, window: int = 3600):
+        self.each, self.all_day, self.window = each, all_day, window
         self.guard, self.seen, self.day, self.total = threading.Lock(), defaultdict(deque), None, 0
 
     def allow(self, who: str) -> bool:
@@ -60,9 +61,9 @@ class Meter:
                 self.day, self.total = today, 0
                 self.seen.clear()
             q = self.seen[who]
-            while q and now - q[0] > 3600:
+            while q and now - q[0] > self.window:
                 q.popleft()
-            if len(q) >= PER_HOUR or self.total >= PER_SERVER:
+            if len(q) >= self.each or self.total >= self.all_day:
                 return False
             q.append(now)
             self.total += 1
@@ -70,6 +71,7 @@ class Meter:
 
 
 METER = Meter()
+GUESTS = Meter(3, 300, 86400)          # message checks for people who have not signed in: three a day from one address
 
 
 class Visit(app.Practice):
@@ -154,7 +156,7 @@ def run(req: dict, who: str, key: str = "", token: str = "") -> dict:
         raise ValueError("Yeh Sarvam key jaisi nahi lagti.")
     mark = OWN_KEY.set(key)
     try:
-        return check_message(req, token) if req.get("do") == "/api/check" else _run(req, who)
+        return check_message(req, token, who) if req.get("do") == "/api/check" else _run(req, who)
     finally:
         OWN_KEY.reset(mark)
 
@@ -166,14 +168,16 @@ def sound_of(req: dict) -> tuple[bytes, str]:
     return data, "voice." + {"audio/mp4": "m4a", "audio/ogg": "ogg", "audio/wav": "wav", "audio/mpeg": "mp3"}.get(re.split("[; ]", str(req.get("kind", "")))[0], "webm")
 
 
-def check_message(req: dict, token: str) -> dict:
-    """Uses Sarvam only for people who signed in (a few each day, on our credits) or who brought their own key.
-    A message we have already judged is answered for anyone, free. Everyone else gets the plain rules and is told so."""
+def check_message(req: dict, token: str, who: str = "") -> dict:
+    """Typed messages: three a day for anyone, so a person in a hurry need not sign in first. Twenty a day after signing in,
+    and voice too. No limit with their own key. A message we have already judged is free for everyone.
+    After that they get the plain rules, and are told so."""
     said, need = str(req.get("text") or "").strip()[:check.LONG], None
     live = bool(OWN_KEY.get()) or bool(said) and not req.get("audio") and check.known(said)
     if not live:
-        left = people.take_turn(token) if app.live() and os.environ.get("LIVE", "on") != "off" else None
-        live = left is not None and left >= 0 and METER.allow("check:" + hashlib.sha256(token.encode()).hexdigest()[:16])
+        on = app.live() and os.environ.get("LIVE", "on") != "off"
+        left = people.take_turn(token) if on else None
+        live = on and not token and bool(said) and not req.get("audio") and GUESTS.allow("check:" + who) or left is not None and left >= 0 and METER.allow("check:" + hashlib.sha256(token.encode()).hexdigest()[:16])
         need = None if live else "tomorrow" if left is not None else "signin" if people.setup() and not token else "key"
     if req.get("audio"):
         if not live:

@@ -32,7 +32,7 @@ Paste or say a message at `/check`. Fixed rules look for eleven signs of investm
 
 **Privacy.** Phone numbers, account numbers and UPI names are covered before the text leaves our server. Nothing is stored unless a person signs in and turns saving on. Then only the covered message and the result are kept, readable only by them (`db/schema.sql`).
 
-**Sign-in.** Sarvam is used for people who sign in with Google (20 checks a day) or bring their own key. "I have already sent money" and the 1930 steps never need an account. If Supabase or Sarvam does not answer, the page says that it could not check.
+**Sign-in.** Anyone can check three typed messages a day with Sarvam. After signing in with Google it is 20 a day, and voice too. With your own key there is no limit. "I have already sent money" and the 1930 steps never need an account. If Supabase or Sarvam does not answer, the page says that it could not check.
 
 ## Profile
 
