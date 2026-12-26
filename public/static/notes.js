@@ -11,6 +11,7 @@ const day = at => new Date(at).toLocaleDateString('en-IN', { day: 'numeric', mon
 function memo(n, old, del) {
   const m = el('div', old ? 'memo old' : 'memo');
   if (del) { const x = el('button', 'x', t({ e: 'Delete', h: 'Mitaiye' })); x.onclick = () => { keep.set('notes', read().filter(y => y.at !== n.at)); mine(); }; m.append(x); }
+  if (window.speechSynthesis) { const s = el('button', 'x', t({ e: 'Listen', h: 'Suniye' })); s.onclick = () => { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(n.text); u.lang = /[A-Za-z]/.test(n.text) && english ? 'en-IN' : 'hi-IN'; speechSynthesis.speak(u); }; m.append(s); }
   m.append(el('small', '', `${day(n.at)}. ${t(KINDS[n.kind]?.[0] || KINDS.other[0])}`), '“' + n.text + '”'); return m;
 }
 function mine() {
@@ -21,8 +22,8 @@ function mine() {
 let last = null;
 function show() {
   if (!last) return; const { note, find } = last, hits = similar(note, read()), box = $('#found'); box.replaceChildren();
-  if (hits.length) box.append(el('h3', '', t({ e: 'Yes, this looks like something from before', h: 'Haan, yeh pehle jaisa lag raha hai' })), ...hits.map(n => memo(n, true)));
-  else box.append(el('h3', '', find ? t({ e: 'Nothing similar in your notes yet', h: 'Aapki notes mein aisa abhi kuch nahi' }) : t({ e: 'Kept. Nothing similar before this', h: 'Rakh liya. Pehle aisa kuch nahi tha' })));
+  if (hits.length) box.append(el('h2', 'ask', t({ e: 'Yes, this looks like something from before', h: 'Haan, yeh pehle jaisa lag raha hai' })), ...hits.map(n => memo(n, true)));
+  else box.append(el('h2', 'ask', find ? t({ e: 'Nothing similar in your notes yet', h: 'Aapki notes mein aisa abhi kuch nahi' }) : t({ e: 'Kept. Nothing similar before this', h: 'Rakh liya. Pehle aisa kuch nahi tha' })));
   const [label, id] = KINDS[note.kind] || KINDS.other, l = LESSONS.find(x => x.id === id);
   if (l && !note.care) { const p = el('p'), a = el('a', '', t(l.t)); a.href = '/learn#' + id; p.append(t({ e: 'This may help: ', h: 'Yeh kaam aa sakta hai: ' }), a); p.style.marginTop = '18px'; box.append(p); }
 }

@@ -1,6 +1,7 @@
 // The page is written in Hinglish. When English is chosen, this swaps each text for its English one.
 (() => {
   const EXACT = {
+    'Seedhe content par': 'Skip to content', 'Practice din': 'Practice day', 'Chart suniye': 'Hear this chart', 'Apna Circuit ka call': 'Call from Apna Circuit',
     'Vaada baaki': 'Promise due', 'Data ruka hai': 'No data', 'Sirf exit': 'Exit only', 'Lock lag raha': 'Locking', 'Band': 'Closed', 'Market band': 'Market closed',
     'Vaada Patra, sirf aaj ke liye': 'My promise, for today only', 'Main, aaj apni limit par rukunga.': 'Today, I will stop at my limit.',
     '“Agar do loss hue, toh main band karunga, kyunki…”': '“If I take two losses, I will stop, because…”',
@@ -39,7 +40,7 @@
     'recover mein aur doobta hoon': 'I lose more when I chase', 'Aapka avg': 'Your avg',
   };
   const PARTS = [[/^Vaada baaki (.*)$/, 'Promise due $1'], [/^Sirf exit (.*)$/, 'Exit only $1'], [/^Data ruka hai (.*)$/, 'No data $1'], [/^Lock lag raha (.*)$/, 'Locking $1'], [/^Band (\d.*)$/, 'Closed $1'], [/^Market band (.*)$/, 'Market closed $1'],
-    [/^Wajah: (.*)$/s, 'Reason: $1'], [/^(\S+ [CP]E) khareedne par fayda kab ho sakta hai\?$/, 'When can buying $1 gain?'], [/^Poora (\S+), aur charges$/, 'All of $1, plus charges'], [/^Aapka vaada: (.*)$/s, 'Your promise: $1'], [/^(\S+) baje aapki limit lag gayi\.$/, 'You hit your limit at $1.']];
+    [/^(\S+ [CP]E) khareeda, (\S+) par\.$/, 'Bought $1 at $2.'], [/^(\S+ [CP]E) becha, (\S+) par\. Loss (\S+)\. Aaj (\d+) loss\.$/, 'Sold $1 at $2. Loss $3. Losses today: $4.'], [/^(\S+ [CP]E) becha, (\S+) par\. Fayda (\S+)\. Aaj (\d+) loss\.$/, 'Sold $1 at $2. Gain $3. Losses today: $4.'], [/^Wajah: (.*)$/s, 'Reason: $1'], [/^(\S+ [CP]E) khareedne par fayda kab ho sakta hai\?$/, 'When can buying $1 gain?'], [/^Poora (\S+), aur charges$/, 'All of $1, plus charges'], [/^Aapka vaada: (.*)$/s, 'Your promise: $1'], [/^(\S+) baje aapki limit lag gayi\.$/, 'You hit your limit at $1.']];
   const WORDS = { 'loss wapas laana': 'winning it back', 'pakka lag raha tha': 'it felt certain', 'bas ek aur': 'just one more', 'limit galat lagi': 'the limit felt wrong', 'market ki baat': 'the market', 'kuch aur': 'something else' };
   const english = window.english = text => {
     const t = text.trim(); if (!t) return text;
@@ -56,5 +57,5 @@
     n.childNodes.forEach(swap);
   };
   document.documentElement.lang = 'en'; swap(document.body);
-  new MutationObserver(all => all.forEach(m => m.type === 'characterData' ? swap(m.target) : m.addedNodes.forEach(swap))).observe(document.body, { childList: true, characterData: true, subtree: true });
+  new MutationObserver(all => all.forEach(m => m.type !== 'childList' ? swap(m.target) : m.addedNodes.forEach(swap))).observe(document.body, { childList: true, characterData: true, attributes: true, attributeFilter: ['aria-label'], subtree: true });
 })();

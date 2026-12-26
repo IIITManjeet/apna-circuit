@@ -3,6 +3,7 @@ from pathlib import Path
 R=Path(__file__).resolve().parent.parent/"apna_circuit"
 def page(name,title,desc,cur,body,scripts):
     nav="".join(f'<a href="{u}"{" aria-current=page" if u==cur else ""} data-h="{h}">{e}</a>' for u,e,h in (("/learn","Learn","Seekhiye"),("/notes","Mistakes","Galtiyan"),("/#news","News","News"),("/app","Practise","Practice")))
+    body=body.replace('<main','<main id="main"',1)
     (R/f"{name}.html").write_text(f'''<!doctype html>
 <html lang="en">
 <head>
@@ -12,7 +13,8 @@ def page(name,title,desc,cur,body,scripts):
 <link rel="stylesheet" href="/static/type.css"><link rel="stylesheet" href="/static/site.css">
 </head>
 <body>
-<div class="top"><div class="in"><a class="brand" href="/">Apna Circuit</a><nav aria-label="Main">{nav}</nav><button id="tongue" type="button">Hinglish</button></div></div>
+<a class="skip" href="#main" data-h="Seedhe content par">Skip to content</a>
+<header class="top"><div class="in"><a class="brand" href="/">Apna Circuit</a><nav aria-label="Main">{nav}</nav><button id="tongue" type="button">Hinglish</button></div></header>
 {body}
 <footer><div class="in"><p data-h="Yeh sikhane ke liye hai, investment advice nahi. Hum koi tip, call ya market ka andaza nahi dete.">This is for learning. It is not investment advice, and we give no tips, calls or market views.</p>
 <p data-h="Practice market mein pretend paisa hai. Koi asli broker juda nahi hai. Humne abhi yeh saabit nahi kiya ki isse aadat badalti hai.">The practice market uses pretend money and no real broker is connected. We have not yet shown that it changes habits.</p>
@@ -51,9 +53,23 @@ exist=[
  "Tele-MANAS sarkar ki free mental health helpline hai. Kabhi bhi 14416 par call kijiye.",
  [("Call 14416","tel:14416")]),
 ]
-def ex(e,h,pe,ph,links):
+short=[('lock', 'Lock your own trading for the day.', 'Aaj ke liye apni trading khud lock kijiye.'),
+ ('shield', 'Your broker closes the position for you.', 'Broker aapki position band kar deta hai.'),
+ ('find', 'Know if the person taking it is registered.', 'Paisa lene wala registered hai ya nahi, jaaniye.'),
+ ('tell', 'Take the complaint to SEBI, online.', 'Shikayat SEBI tak le jaaiye, online.'),
+ ('exam', 'Learn, then test yourself.', 'Seekhiye, phir khud ko parakhiye.'),
+ ('cap', 'Cap the loss before you enter.', 'Trade se pehle hi loss ki seema.'),
+ ('help', 'Talk to someone at any hour. It is free.', 'Kisi bhi samay baat kijiye. Free hai.')]
+def ex(i):
+    (e,h,pe,ph,links),(icon,se,sh)=exist[i],short[i]
     ls=", ".join(f'<a href="{u}"{"" if u[0] in "/t" else " target=_blank rel=noopener"}>{n}</a>' for n,u in links)
-    return f'<details><summary><b data-h="{h}">{e}</b></summary><p data-h="{ph}">{pe}</p><p class="src">{ls}</p></details>'
+    return f'''<li class="card{" care" if icon=="help" else ""}"><div class="txt"><i class="ic" style="--i:url(/static/i-{icon}.svg)"></i><h3 data-h="{h}">{e}</h3><p data-h="{sh}">{se}</p><details><summary data-h="{"Call kijiye" if icon=="help" else "Kaise kaam karta hai"}">{"Call" if icon=="help" else "How it works"}</summary><p data-h="{ph}">{pe}</p><p>{ls}</p></details></div></li>'''
+tale=[("morning","In the morning, he is calm.","Subah, dimaag shaant hai.","“Two losses, and I stop.”","“Do loss, phir main rukunga.”"),("tempt","By eleven, greed arrives.","Gyarah baje, Lalach aata hai.","“Just one more.”","“Bas ek aur.”"),("call","Then the phone rings.","Tab phone bajta hai.","It is Bablu, from this morning.","Subah wala Bablu bol raha hai."),("night","Closed for today.","Aaj ke liye band.","Greed is locked up. The chai is hot.","Lalach pinjre mein, chai garam.")]
+story="".join(f'<li class="card"><img src="/static/{i}.webp" width="900" height="900" loading="lazy" alt=""><div class="txt"><h3 data-h="{h}">{e}</h3><p data-h="{sh}">{se}</p></div></li>' for i,e,h,se,sh in tale)
+yours=[("listen","If you cannot see the screen","Agar aap screen nahi dekh sakte","Every lesson can be read aloud, and it tells you what the picture shows. Buttons, prices and results have names for your screen reader.","Har lesson sun sakte hain, aur tasveer mein kya hai, woh bhi bataya jaata hai. Button, daam aur result screen reader ke liye likhe gaye hain."),
+("wave","If a chart means nothing to you","Agar chart samajh nahi aata","Press “Hear this chart”. The sound goes up as the price or gain goes up, and down as it falls.","“Chart suniye” dabaiye. Daam ya fayda badhe toh awaaz oonchi hoti hai, gire toh neechi."),
+("words","If you cannot hear","Agar aap sun nahi sakte","Everything said on the call is also written on the screen.","Call par jo bhi bola jaata hai, woh screen par likha bhi aata hai."),
+("mic","If typing is hard, or speaking is","Agar likhna ya bolna mushkil hai","Say your promise and your notes, or type them. Both work.","Vaada aur notes bol kar bataiye, ya likh kar. Dono chalte hain.")]
 home=f'''<main>
 <section class="hero"><div class="in">
 <div><h1 data-h="Samajh aaye, tabhi trade.">Trade only if you understand the trade.</h1>
@@ -62,7 +78,7 @@ home=f'''<main>
 <div class="ticket" id="ticket"></div>
 </div></section>
 
-<section class="band" id="story"><div class="in"><h2 data-h="Bablu ka ek din">One day with Bablu</h2><ol class="tale"><li><img src="/static/morning.webp" width="900" height="900" loading="lazy" alt=""><b data-h="Subah, dimaag shaant hai.">In the morning, he is calm.</b><span data-h="“Do loss, phir main rukunga.”">“Two losses, and I stop.”</span></li><li><img src="/static/tempt.webp" width="900" height="900" loading="lazy" alt=""><b data-h="Gyarah baje, Lalach aata hai.">By eleven, greed arrives.</b><span data-h="“Bas ek aur.”">“Just one more.”</span></li><li><img src="/static/call.webp" width="900" height="900" loading="lazy" alt=""><b data-h="Tab phone bajta hai.">Then the phone rings.</b><span data-h="Subah wala Bablu bol raha hai.">It is Bablu, from this morning.</span></li><li><img src="/static/night.webp" width="900" height="900" loading="lazy" alt=""><b data-h="Aaj ke liye band.">Closed for today.</b><span data-h="Lalach pinjre mein, chai garam.">Greed is locked up. The chai is hot.</span></li></ol><p style="margin-top:44px"><a class="go" href="/app" data-h="Apna din shuru kijiye">Start your practice day</a></p></div></section>
+<section class="band" id="story"><div class="in"><h2 data-h="Bablu ka ek din">One day with Bablu</h2><ol class="row4 tale" tabindex="0" aria-label="One day with Bablu, four pictures">{story}</ol><p style="margin-top:44px"><a class="go" href="/app" data-h="Apna din shuru kijiye">Start your practice day</a></p></div></section>
 
 <section class="band green"><div class="in"><h2 data-h="FY26 mein har 100 mein se kareeb 88 traders ka loss hua">In FY26, about 88 of every 100 traders lost money</h2>
 <div class="hundred" id="hundred" role="img" aria-label="100 candles: 88 falling, 12 rising"></div>
@@ -70,22 +86,25 @@ home=f'''<main>
 <p class="src" style="margin-top:14px"><a href="https://www.sebi.gov.in/sebi_data/attachdocs/aug-2026/1787233506209.pdf" target="_blank" rel="noopener">SEBI, August 2026</a></p></div></section>
 
 <section class="band sun" id="exist"><div class="in"><h2 data-h="Yeh sab hota hai, par bahut logon ko pata nahi">These exist, and many traders never hear of them</h2>
-<div class="exist">{"".join(ex(*x) for x in exist)}</div></div></section>
+<ul class="help">{"".join(map(ex,range(len(exist))))}</ul></div></section>
 
 <section class="band" id="library"><div class="in"><h2 data-h="Ek ek sawaal se samjhiye">Learn it one question at a time</h2>
 <p class="lead" data-h="{{n}} chhote lesson. Har ek mein ek tasveer aur ek sawaal.">13 short lessons. Each has a picture you can read at a glance, and one question.</p>
-<ul class="wall" id="wall"></ul></div></section>
+<div id="wall"></div></div></section>
 
 <section class="band green"><div class="in two"><div><h2 data-h="Aapki galtiyan, yaad rakhi hui">Your mistakes, remembered</h2>
 <p class="lead" data-h="Bol kar ya likh kar bataiye kya galat hua, apni bhasha mein. Notes ka matlab milaya jaata hai, sirf shabd nahi. Wahi galti alag shabdon mein ho, tab bhi dikhegi.">Say or type what went wrong, in your own language. Notes are matched by meaning, not only by words, so the same mistake shows up even when you describe it differently.</p>
 <p class="lead" data-h="Notes aapke browser mein rehti hain.">Your notes stay in your browser.</p><a class="go" style="background:var(--sun);color:var(--ink)" href="/notes" data-h="Pehli note likhiye">Write your first note</a></div>
-<div aria-hidden="true"><div class="memo"><small data-h="Misaal, aaj">Example, today</small>“2 loss ke baad gussa aa gaya, double lot le liya.”</div><div class="memo old"><small data-h="Misaal, 9 din pehle. Milti-julti galti">Example, 9 days ago. Similar mistake</small>“Wanted my money back, so I went bigger.”</div></div></div></section>
+<div class="pair" aria-hidden="true"><div class="card"><small data-h="Misaal, aaj">Example, today</small><p>“2 loss ke baad gussa aa gaya, double lot le liya.”</p></div><div class="card"><small data-h="Misaal, 9 din pehle. Milti-julti galti">Example, 9 days ago. Similar mistake</small><p>“Wanted my money back, so I went bigger.”</p></div></div></div></section>
+
+<section class="band sun" id="yours"><div class="in"><h2 data-h="Apne tareeke se istemal kijiye">Use it your way</h2>
+<ul class="ways4">{"".join(f'<li class="card"><div class="txt"><i class="ic" style="--i:url(/static/i-{i}.svg)"></i><h3 data-h="{h}">{e}</h3><p data-h="{sh}">{se}</p></div></li>' for i,e,h,se,sh in yours)}</ul></div></section>
 
 <section class="band" id="news"><div class="in"><h2 data-h="SEBI aur RBI se taaza">Latest from SEBI and RBI</h2>
 <p class="lead" data-h="Headlines seedhe unki apni site se. Hum koi raay nahi jodte.">Headlines straight from their own sites. We add no opinion.</p><ul class="news" id="feed"><li data-h="Headlines aa rahi hain">Getting headlines</li></ul></div></section>
 </main>'''.replace("{n}","13")
 page("home","Apna Circuit: trade only if you understand the trade","Learn options one question at a time, promise your limit in your own voice, and remember your mistakes. In Indian languages, with Sarvam AI.","/",home,'<script src="/static/figures.js"></script><script src="/static/bablu.js"></script><script src="/static/home.js"></script>')
-page("learn","Learn options, one question at a time | Apna Circuit","13 short lessons on options, risk, charges and scams for Indian traders. No tips.","/learn",'<main class="in learn"><nav class="steps" id="steps" aria-label="Lessons"></nav><article class="lesson" id="lesson"></article></main>','<script src="/static/figures.js"></script><script src="/static/learn.js"></script>')
+page("learn","Learn options, one question at a time | Apna Circuit","13 short lessons on options, risk, charges and scams for Indian traders. No tips.","/learn",'<main class="in learn"><nav class="steps" id="steps" aria-label="Lessons"></nav><article class="lesson" id="lesson"></article></main>','<script src="/static/figures.js"></script><script src="/static/voices.js"></script><script src="/static/learn.js"></script>')
 page("notes","My trading mistakes, matched by meaning | Apna Circuit","Write what went wrong in any Indian language and see similar mistakes from before.","/notes",'''<main>
 <section class="band" id="new"><div class="in"><h1 data-h="Aaj kya galat hua?">What went wrong today?</h1>
 <form class="write" id="form"><textarea id="text" maxlength="500" aria-label="What went wrong" data-ph="2 loss ke baad gussa aa gaya, double lot le liya"></textarea>

@@ -27,7 +27,7 @@ MAX_BODY = 5_000_000
 LOT = 65                        # one NIFTY lot since the January 2026 contracts
 DANGER = 0.5                    # a false alarm only shows a helpline, so this leans towards caring
 PAGES = {"/": "home.html", "/learn": "learn.html", "/notes": "notes.html", "/app": "page.html"}
-STATIC = {".css": "text/css; charset=utf-8", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".js": "text/javascript; charset=utf-8"}
+STATIC = {".css": "text/css; charset=utf-8", ".jpg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml", ".mp3": "audio/mpeg", ".woff2": "font/woff2", ".js": "text/javascript; charset=utf-8"}
 KIND_OF = {"webm": "webm", "mp4": "m4a", "ogg": "ogg", "wav": "wav"}
 KINDS = {"webm": "audio/webm", "m4a": "audio/mp4", "ogg": "audio/ogg", "wav": "audio/wav"}
 

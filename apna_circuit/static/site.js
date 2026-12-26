@@ -18,7 +18,7 @@ function question(box, q, done) {
   const list = q.flip ? [[q.no, 0], [q.yes, 1]] : [[q.yes, 1], [q.no, 0]];
   for (const [text, ok] of list) {
     const b = el('button', '', t(text)); b.type = 'button';
-    b.onclick = () => { why.hidden = false; why.textContent = t(q.why); why.className = ok ? 'why ok' : 'why'; b.className = ok ? 'yes' : 'no'; if (ok) { pick.querySelectorAll('button').forEach(x => { if (x !== b) x.disabled = true; }); b.onclick = null; done?.(); } };
+    b.onclick = () => { why.hidden = false; why.textContent = (ok ? t({ e: 'Right. ', h: 'Sahi. ' }) : t({ e: 'Not quite. ', h: 'Sahi nahi. ' })) + t(q.why); why.className = ok ? 'why ok' : 'why'; b.className = ok ? 'yes' : 'no'; if (ok) { pick.querySelectorAll('button').forEach(x => { if (x !== b) x.disabled = true; }); b.onclick = null; done?.(); } };
     pick.append(b);
   }
   box.append(pick, why);

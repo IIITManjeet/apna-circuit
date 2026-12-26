@@ -24,10 +24,31 @@ function payoff(g, o, mini, say) {
   g.append(p, L(A[0], zero, A[1], zero, C.ink, mini ? 4 : 2)); if (mini) return;
   for (const m of o.marks || []) g.append(L(X(m.s), top, X(m.s), bot, C.ink, 1.5, { 'stroke-dasharray': '2 6' }), T(X(m.s), FH - 14, m.t, { 'text-anchor': m.a || 'middle' }));
   const ball = sv('circle', { r: 13, fill: C.ball, stroke: '#fff', 'stroke-width': 4 }), drop = L(0, 0, 0, 0, C.ink, 1.5); g.append(drop, ball);
-  const put = s => { state.s = s = Math.max(x0, Math.min(x1, s)); const v = o.f(s), y = Math.max(top - 8, Math.min(bot + 8, Y(v))); ball.setAttribute('cx', X(s)); ball.setAttribute('cy', y); for (const [k, q] of [['x1', X(s)], ['x2', X(s)], ['y1', zero], ['y2', y]]) drop.setAttribute(k, q); say(o.say(s, v)); };
-  put(state.s); const svg = g.ownerSVGElement || g; const move = e => { const r = svg.getBoundingClientRect(); put(x0 + ((e.clientX - r.left) / r.width * FW - A[0]) / (A[1] - A[0]) * (x1 - x0)); };
+  const put = s => { state.s = s = Math.max(x0, Math.min(x1, s)); const v = o.f(s), y = Math.max(top - 8, Math.min(bot + 8, Y(v))); g.moved?.(s); ball.setAttribute('cx', X(s)); ball.setAttribute('cy', y); for (const [k, q] of [['x1', X(s)], ['x2', X(s)], ['y1', zero], ['y2', y]]) drop.setAttribute(k, q); say(o.say(s, v)); };
+  g.dataset.shape = JSON.stringify(Array.from({ length: 50 }, (_, i) => Math.round(o.f(x0 + (x1 - x0) * i / 49)))); g.go = put; put(state.s); const svg = g.ownerSVGElement || g; const move = e => { const r = svg.getBoundingClientRect(); put(x0 + ((e.clientX - r.left) / r.width * FW - A[0]) / (A[1] - A[0]) * (x1 - x0)); };
   svg.style.cursor = 'ew-resize'; svg.onpointerdown = e => { svg.setPointerCapture(e.pointerId); move(e); }; svg.onpointermove = e => { if (e.buttons || e.pointerType === 'mouse') move(e); };
 }
+// The shape of a gain or loss, as sound: higher is a gain, lower is a loss. Left to right, like the picture.
+let hum = null; function hear(values, done) {
+  hum?.close(); const c = hum = new (window.AudioContext || webkitAudioContext)(), o = c.createOscillator(), g = c.createGain(), now = c.currentTime + .08, long = 3.2, top = Math.max(1, ...values.map(Math.abs));
+  o.type = 'triangle'; values.forEach((v, i) => o.frequency.linearRampToValueAtTime(330 * 2 ** (v / top * 1.2), now + long * i / (values.length - 1))); o.frequency.setValueAtTime(330 * 2 ** (values[0] / top * 1.2), 0);
+  g.gain.setValueAtTime(0, 0); g.gain.linearRampToValueAtTime(.22, now); g.gain.setValueAtTime(.22, now + long); g.gain.linearRampToValueAtTime(0, now + long + .1); o.connect(g).connect(c.destination); o.start(now); o.stop(now + long + .15); o.onended = () => { c.close(); if (hum === c) hum = null; done?.(); }; c.resume();
+}
+const SEEN = {
+  ways: { e: 'Five bars show how much each way can cost you. An index fund bar is short. Shares and a bought option reach all the money you put in. Futures and a sold option go past it.', h: 'Paanch bar dikhate hain ki kis mein kitna doob sakta hai. Index fund ka bar chhota hai. Shares aur khareeda option poore lagaye paise tak jaate hain. Futures aur becha option usse bhi aage.' },
+  option: { e: 'Seven bars, each shorter than the one before, run towards a red line. The line is the last day.', h: 'Saat bar, har ek pehle se chhota, ek laal line ki taraf jaate hain. Woh line aakhri din hai.' },
+  callput: { e: 'A line stays flat below zero, then climbs. For a call, it climbs as NIFTY rises. For a put, it is the mirror image.', h: 'Line zero ke neeche seedhi rehti hai, phir chadhti hai. Call mein NIFTY badhne par chadhti hai. Put mein ulta.' },
+  lot: { e: 'Sixty-five dots, one for each unit in a lot. As the premium falls, all of them turn red together.', h: 'Painsath bindiyan, lot ki har unit ke liye ek. Premium girta hai, toh sab ek saath laal hoti hain.' },
+  strike: { e: 'The loss stays full until the strike, 25,000. Then the line climbs, and reaches zero only at 25,120.', h: 'Strike 25,000 tak poora loss rehta hai. Phir line chadhti hai, aur zero par sirf 25,120 par pahunchti hai.' },
+  expiry: { e: 'With days left, the line is a soft curve. As the days pass, it sinks towards a hard corner.', h: 'Din baaki hon toh line ek halka mod hai. Din beette hain, toh woh neeche baith jaati hai.' },
+  iv: { e: 'Two curves. After the news, the whole curve sits lower, so a small rise in NIFTY can still be a loss.', h: 'Do line. News ke baad poori line neeche aa jaati hai, isliye NIFTY thoda badhe tab bhi loss ho sakta hai.' },
+  selling: { e: 'A small flat gain on the left. On the right, the line falls and keeps falling.', h: 'Baayi taraf chhota, seedha fayda. Daayi taraf line girti hai, aur girti hi jaati hai.' },
+  spread: { e: 'The line is flat on both sides. The loss has a floor, and the gain has a ceiling.', h: 'Line dono taraf seedhi hai. Loss ki ek had hai, aur fayde ki bhi.' },
+  charges: { e: 'Ten bars hang below zero, each longer than the last. They are charges adding up over ten trades with no profit.', h: 'Das bar zero ke neeche latakte hain, har ek pehle se lamba. Yeh das trade ke charges hain, jin mein koi fayda nahi hua.' },
+  orders: { e: 'The price falls towards a dotted stop-loss line, then jumps past it. The trade closes lower than the line.', h: 'Daam stop-loss ki line ki taraf girta hai, phir use paar karke koodta hai. Trade line se neeche band hota hai.' },
+  mind: { e: 'Bars show the size of each trade. After two losses, the bars grow quickly.', h: 'Bar har trade ka size dikhate hain. Do loss ke baad bar tezi se badhte hain.' },
+  scams: { e: 'Twenty boxes stand for twenty accounts. One is filled in, and it won. The other nineteen are empty outlines until you ask.', h: 'Bees dabbe, bees account. Ek bhara hua hai, aur woh jeeta. Baaki unnees khaali hain, jab tak aap na poochhein.' },
+};
 const state = { s: 25180, put: false, days: 7, news: false, drop: 10, all: false };
 const plain = (s, v) => ({ e: `NIFTY at ${num(s)}. ${v < 0 ? 'Loss' : 'Gain'} ${inr(Math.abs(v))} on one lot.`, h: `NIFTY ${num(s)} par. Ek lot par ${v < 0 ? 'loss' : 'fayda'} ${inr(Math.abs(v))}.` });
 const FIGURES = {
@@ -55,9 +76,14 @@ const FIGURES = {
 };
 function figure(id, box, mini) {
   const svg = sv('svg', { viewBox: `0 0 ${FW} ${FH}`, role: 'img' }), line = el('p', 'say'); if (mini) svg.setAttribute('aria-hidden', 'true');
-  let tools = null; const say = x => { line.textContent = t(x); svg.setAttribute('aria-label', t(x)); };
+  let tools = null; const say = x => { line.textContent = t(x); svg.setAttribute('aria-label', t(SEEN[id])); };
   const draw = () => { svg.replaceChildren(); svg.onpointerdown = svg.onpointermove = null; const r = FIGURES[id](svg, mini, say); svg.setAttribute('viewBox', `0 0 ${FW} ${r.h || FH}`); if (r.say) say(r.say); return r; };
   const r = draw(); box.append(svg); if (mini) return; line.setAttribute('aria-live', 'polite'); box.append(line);
+  if (svg.dataset.shape) {
+    const lab = el('label', '', t({ e: 'Move NIFTY', h: 'NIFTY ko hilaiye' })), i = el('input'); i.type = 'range'; i.min = 24600; i.max = 25600; i.step = 20; i.value = state.s; const told = () => i.setAttribute('aria-valuetext', line.textContent);
+    svg.moved = s => { i.value = s; queueMicrotask(told); }; i.oninput = () => { line.setAttribute('aria-live', 'off'); svg.go(+i.value); }; lab.append(i); box.append(lab); told(); svg.style.touchAction = 'pan-y';
+    const b = el('button', 'quiet', t({ e: 'Hear this chart', h: 'Chart suniye' })); b.type = 'button'; b.onclick = () => hear(JSON.parse(svg.dataset.shape)); const row = el('div', 'acts'); row.append(b); box.append(row); box.append(el('p', 'src', t({ e: 'Higher sound is a gain, lower is a loss.', h: 'Oonchi awaaz fayda, neechi awaaz loss.' })));
+  }
   if (r.choose) { const [k, ...opts] = r.choose, row = el('div', 'acts'); row.append(...opts.map(([n, v]) => { const b = el('button', 'quiet', t(n)); b.type = 'button'; b.setAttribute('aria-pressed', state[k] === v); b.onclick = () => { state[k] = v; row.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); }; return b; })); box.append(row); }
   if (r.slide) { const [k, a, z, step, n] = r.slide, lab = el('label', '', t(n)), i = el('input'); i.type = 'range'; i.min = Math.min(a, z); i.max = Math.max(a, z); i.step = step; if (a > z) i.style.direction = 'rtl'; i.value = state[k]; i.oninput = () => { state[k] = +i.value; draw(); }; lab.append(i); box.append(lab); }
 }

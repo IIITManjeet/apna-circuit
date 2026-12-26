@@ -1,0 +1,27 @@
+name: Lesson voices
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [tools/lesson_voices.py, .github/workflows/lesson-voices.yml]
+permissions:
+  contents: write
+jobs:
+  voices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q -r requirements.txt
+      - name: Read the lessons aloud with Sarvam
+        env:
+          SARVAM_API_KEY: ${{ secrets.SARVAM_API_KEY }}
+        run: python tools/lesson_voices.py /tmp/voices 2>&1 | tee /tmp/voices.txt
+      - name: Save it on its own branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q --orphan lesson-voices
+          git rm -rfq .
+          cp /tmp/voices.txt . ; cp /tmp/voices/* . || true
+          git add . && git commit -qm "Lesson voices" && git push -qf origin lesson-voices

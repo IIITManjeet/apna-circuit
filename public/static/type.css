@@ -2,3 +2,5 @@
 @font-face{font-family:Mona;src:url(/static/mona-sans-latin-wght-normal.woff2);font-weight:200 900;font-display:swap;unicode-range:U+0-2FF,U+2000-20B8,U+20BA-2212}
 @font-face{font-family:Mona;src:url(/static/mona-sans-rupee.woff2);font-weight:200 900;font-display:swap;unicode-range:U+20B9}
 @font-face{font-family:Anek;src:url(/static/anek-devanagari-devanagari-wght-normal.woff2);font-weight:100 800;font-display:swap;unicode-range:U+900-97F,U+200C-200D}
+:root{--disp:Rozha,Anek,serif;--text:Mona,Anek,system-ui,sans-serif;--dw:400;--track:0;
+--brand:#0f4a39;--on:#fff6db;--paper:#fffaec;--tint:#f3e9cf;--tint2:#eee1c0;--ink:#0d3328;--soft:#4d5f56;--rule:#d9c793;--gold:#b8902f;--sun:#e2b04a;--edge:0 1px 0 rgba(255,255,255,.7) inset,0 10px 24px -16px rgba(60,45,10,.5)}

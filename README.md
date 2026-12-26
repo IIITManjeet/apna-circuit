@@ -22,6 +22,14 @@ Built for the Sarvam Year-End Hackathon.
 - **News**: headlines from SEBI's and RBI's own feeds, with links. No summary and no opinion. Orders that name private people are left out.
 - **These exist**: kill switches, loss-based exits, SEBI Check, SCORES and other help many traders never hear of.
 
+## For people who cannot see, hear or type easily
+
+- Every lesson has a "Listen" button. It says what the picture shows too. `tools/lesson_voices.py` records the lessons once with Sarvam Bulbul; until a recording is there, the phone's own voice reads.
+- "Hear this chart" plays the shape of a chart as sound: higher is a gain or a higher price.
+- Screen readers hear each order, its result and how many losses there are today. Focus moves to each new screen.
+- Everything said on the call is also written. The promise and notes can be spoken or typed.
+- Checked with axe-core in English and Hinglish: no issues found. Not yet tested by a blind trader, or with VoiceOver on a phone.
+
 ## How a day goes
 
 1. **Vaada.** "Agar do loss hue, toh main band karunga, kyunki recover karne mein aur doobta hoon."
@@ -96,5 +104,5 @@ After changing the page, run `python build_public.py`.
 
 No tips, no market views. Not investment advice.
 
-Bablu, Lalach and their story are original drawings. Fonts: Rozha One, Mona Sans and Anek Devanagari (OFL).
+Bablu, Lalach and their story are original drawings. Fonts: Rozha One, Mona Sans and Anek Devanagari (OFL). Icons: Phosphor (MIT).
 The landing, lesson and notes pages are written by `tools/pages.py`.
