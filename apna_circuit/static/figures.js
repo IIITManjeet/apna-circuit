@@ -30,6 +30,7 @@ function payoff(g, o, mini, say) {
 }
 // The shape of a gain or loss, as sound: higher is a gain, lower is a loss. Left to right, like the picture.
 let hum = null; function hear(values, done) {
+  if (navigator.audioSession) navigator.audioSession.type = 'playback';          // iPhone: play even when the phone is on silent
   hum?.close(); const c = hum = new (window.AudioContext || webkitAudioContext)(), o = c.createOscillator(), g = c.createGain(), now = c.currentTime + .08, long = 3.2, top = Math.max(1, ...values.map(Math.abs));
   o.type = 'triangle'; values.forEach((v, i) => o.frequency.linearRampToValueAtTime(330 * 2 ** (v / top * 1.2), now + long * i / (values.length - 1))); o.frequency.setValueAtTime(330 * 2 ** (values[0] / top * 1.2), 0);
   g.gain.setValueAtTime(0, 0); g.gain.linearRampToValueAtTime(.22, now); g.gain.setValueAtTime(.22, now + long); g.gain.linearRampToValueAtTime(0, now + long + .1); o.connect(g).connect(c.destination); o.start(now); o.stop(now + long + .15); o.onended = () => { c.close(); if (hum === c) hum = null; done?.(); }; c.resume();

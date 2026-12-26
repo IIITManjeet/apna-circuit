@@ -6,7 +6,7 @@ function listen(l, parts) {
   const stop = () => { reader = null; a?.pause(); window.speechSynthesis?.cancel(); mark(-1); name(); };
   const phone = i => { if (!window.speechSynthesis || i >= parts.length) { at = 0; return stop(); } at = i; mark(i); const u = new SpeechSynthesisUtterance(parts[i][1]); u.lang = english ? 'en-IN' : 'hi-IN'; u.rate = speed; const me = reader; u.onend = () => { if (reader === me) phone(i + 1); }; u.onerror = () => { if (reader === me) stop(); }; speechSynthesis.speak(u); };
   b.onclick = () => {
-    if (reader) return stop(); reader = stop; name(); if (!cuts) return phone(at);
+    if (reader) return stop(); if (navigator.audioSession) navigator.audioSession.type = 'playback'; reader = stop; name(); if (!cuts) return phone(at);
     if (!a) { a = new Audio(`/static/say-${l.id}-${lang}.mp3`); a.ontimeupdate = () => { if (reader === stop) mark(cuts.findLastIndex(x => x <= a.currentTime + .05)); }; a.onended = () => { a.currentTime = 0; stop(); }; }
     a.playbackRate = speed; const me = stop; a.play().catch(() => { if (reader === me) { a = null; phone(0); } });
   };
