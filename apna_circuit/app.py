@@ -9,6 +9,7 @@ import os
 import random
 import threading
 import time as clock
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -18,11 +19,12 @@ from urllib.parse import parse_qs, urlparse
 from . import talk
 from .day import Day, Log, PracticeBroker, Refused, to_json
 from .engine import Rules
-from .sarvam import SarvamError, hear_bytes, sort_answer, speak_b64, understand
+from .sarvam import LANGS, SarvamError, danger, hear_bytes, sort_answer, speak_b64, translate, understand
 
 HERE = Path(__file__).parent
 MAX_BODY = 5_000_000
 LOT = 75
+DANGER = 0.5                    # a false alarm only shows a helpline, so this leans towards caring
 STATIC = {".woff2": "font/woff2", ".js": "text/javascript; charset=utf-8"}
 KINDS = {"webm": "audio/webm", "m4a": "audio/mp4", "ogg": "audio/ogg", "wav": "audio/wav"}
 
@@ -31,8 +33,41 @@ def live() -> bool:
     return bool(os.environ.get("SARVAM_API_KEY"))
 
 
+def in_language(parts: list, lang: str, online: bool) -> str:
+    """Our sentences in the trader's language. Their own words are quoted exactly as they said them."""
+    def one(part):
+        line, quote = part
+        out = talk.EN.get(line) if lang == "en" else None
+        if out is None:
+            if not online:
+                raise SarvamError("Offline")
+            out = translate(line, lang)
+        return f"{out.rstrip(' .,:।')}: “{quote}”." if quote else out
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        return " ".join(pool.map(one, parts))
+
+
+def look_closer(said: str, before: str) -> dict:
+    """Sarvam-105B sorts the answer while Prism checks for distress. Either one can raise the alarm."""
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        meaning, risk = pool.submit(sort_answer, said, before), pool.submit(danger, said)
+        try:
+            meant = meaning.result()
+        except SarvamError as e:
+            print("Understanding skipped:", e)
+            meant = talk.guess(said)
+        try:
+            if risk.result() >= DANGER:
+                meant = {"kind": "distress", "excuse": "other", "words": ""}
+        except SarvamError as e:
+            print("Prism skipped:", e)
+    return meant
+
+
 class Practice:
     """A pretend market with its own clock, so the whole day can be shown in a few minutes."""
+
+    lang = "hi"
 
     def __init__(self, home: Path):
         self.home, self.guard = home, threading.RLock()
@@ -72,8 +107,19 @@ class Practice:
     def live(self) -> bool:
         return live()
 
-    def voice(self, text: str) -> str | None:
-        return voice(text) if self.live() else None
+    def voice(self, text: str, lang: str = "hi") -> str | None:
+        return voice(text, lang) if self.live() else None
+
+    def tell(self, text: str, line: str, parts: list) -> dict:
+        """What to show and what to say. If translating fails, Hindi is used, so the call never goes quiet."""
+        lang = self.lang
+        if lang != "hi":
+            try:
+                text = line = in_language(parts, lang, self.live())
+            except SarvamError as e:
+                print("Translation skipped:", e)
+                lang = "hi"
+        return {"text": text, "voice": line, "lang": lang, "audio": self.voice(line, lang)}
 
     def now(self) -> datetime:
         # The practice clock never runs past the market, however long the page stays open.
@@ -97,7 +143,8 @@ class Practice:
         self.candles[symbol][-1] = [bar[0], max(bar[1], p), min(bar[2], p), p]
 
     # ---- morning
-    def hear_promise(self, said: str, sound: tuple[bytes, str] | None, losses: int, typed_why: str = "") -> dict:
+    def hear_promise(self, said: str, sound: tuple[bytes, str] | None, losses: int, typed_why: str = "", lang: str = "hi") -> dict:
+        self.lang = lang if lang in LANGS else "hi"
         if self.live():
             rules, why = understand(said)
         else:                                                   # demo mode cannot understand speech
@@ -106,7 +153,8 @@ class Practice:
             said = said or f"Agar {losses} loss hue, toh main band karunga" + (f", kyunki {why}" if why else "")
         with self.guard:
             self.pending = (rules, said, why, sound)
-        return {"said": said, "why": why, "rules": to_json(rules), "text": rules.spoken(), "voice": rules.spoken_hi()}
+        return {"said": said, "why": why, "rules": to_json(rules),
+                **self.tell(rules.spoken(), rules.spoken_hi(), [(rules.spoken_hi(), "")])}
 
     def confirm(self) -> None:
         with self.guard:
@@ -171,7 +219,7 @@ class Practice:
                 self.day.log.add(self.today, self.now(), "picked")
             self.said, self.answers = [], 0
             return {"at": hit[2]["hit_at"][11:16], "why": hit[2]["why"], "said": p[2]["said"], "reason": p[2]["why"],
-                    "recording": bool(self.recording()), "ask": {"text": talk.ASK[0], "voice": talk.ASK[1], "audio": self.voice(talk.ASK[1])}}
+                    "recording": bool(self.recording()), "ask": self.tell(*talk.ASK, [(talk.ASK[1], "")])}
 
     def answer(self, said: str) -> dict:
         hit, p = self.day._last("limit_hit"), self.day._last("promise")
@@ -181,11 +229,7 @@ class Practice:
         if talk.is_distress(said):
             meant = {"kind": "distress", "excuse": "other", "words": ""}
         elif self.live():
-            try:
-                meant = sort_answer(said, before)
-            except SarvamError as e:
-                print("Understanding skipped:", e)
-                meant = talk.guess(said)
+            meant = look_closer(said, before)
         else:
             meant = talk.guess(said)
         with self.guard:
@@ -193,7 +237,8 @@ class Practice:
             self.answers += 1
             self.day.log.add(self.today, self.now(), "answer", meant=meant["kind"], excuse=meant["excuse"])  # not the words
             out = talk.answer(meant, self.day.state(self.now()), p[2]["why"], hit[2]["hit_at"][11:16], self.answers)
-        return {**out, "said": said, "audio": self.voice(out["voice"])}
+        parts = out.pop("parts")
+        return {**out, **self.tell(out["text"], out["voice"], parts), "said": said}
 
     def view(self) -> dict:
         with self.guard:
@@ -204,7 +249,7 @@ class Practice:
             p, h = self.day._last("promise"), self.day.hisaab()
             avg = {s: float(e) for s, e in self._average().items()}
             answers = [d["excuse"] for _, k, d in events if k == "answer" and d["meant"] == "continue"]
-            return {"live": self.live(), "practice": True, "time": f"{now:%H:%M}", "state": self.day.state(now),
+            return {"live": self.live(), "practice": True, "lang": self.lang, "time": f"{now:%H:%M}", "state": self.day.state(now),
                     "promise": p and {"said": p[2]["said"], "why": p[2]["why"], "rules": p[2]["rules"],
                                       "recording": bool(self.recording())},
                     "ringing": kinds.count("call") > kinds.count("picked"),
@@ -229,12 +274,12 @@ class Practice:
         return {s: a for s, (q, a) in cost.items()}
 
 
-def voice(text: str) -> str | None:
+def voice(text: str, lang: str = "hi") -> str | None:
     """Voice is a bonus: if it fails, the screen still shows the words."""
     if not live():
         return None
     try:
-        return speak_b64(text)
+        return speak_b64(text, lang=lang)
     except SarvamError as e:
         print("Voice skipped:", e)
         return None
@@ -290,8 +335,8 @@ class Handler(BaseHTTPRequestHandler):
                 said, sound = self.words()
                 if live() and not said:
                     raise ValueError("Apni limit boliye ya likhiye.")
-                d = a.hear_promise(said, sound, int(q.get("losses", 2)), q.get("why", "").strip()[:150])
-                return self.send_json({**d, "audio": voice(d["voice"])})
+                d = a.hear_promise(said, sound, int(q.get("losses", 2)), q.get("why", "").strip()[:150], q.get("lang", "hi"))
+                return self.send_json(d)
             if url.path == "/api/answer":
                 said, _ = self.words()
                 if not said:

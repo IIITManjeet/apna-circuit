@@ -8,6 +8,8 @@ Apna Circuit is for Indian option buyers who know their limit but can't stop at 
 In the morning, while calm, you say your limit and your reason aloud. When you hit it, your own morning voice calls you.
 Then trading is closed for the day.
 
+**Try it live: https://apna-circuit-tau.vercel.app** (practice market, pretend money)
+
 Built for the Sarvam Year-End Hackathon.
 
 ![Screens](assets/screens.jpg)
@@ -24,13 +26,21 @@ Built for the Sarvam Year-End Hackathon.
 
 | Product | Job |
 |---|---|
-| Saaras v4 (codemix) | Hears the promise and your answers in Hindi, Hinglish or English |
+| Saaras v4 (codemix) | Hears the promise and your answers, in your language or a mix |
 | Sarvam-105B (JSON schema) | Finds your limits and exact reason, and what your excuse means |
+| Sarvam Prism | Checks each live answer for signs of distress, separately from Sarvam-105B. Either one can raise the alarm |
+| Mayura | Puts our sentences into your language. If a number changes on the way, Hindi is used instead |
 | Bulbul v4 | Speaks to you on the call |
 
-Sarvam understands you, but it never decides. Every sentence said back is written in `talk.py`, quotes are used only if you
-really said them, and nothing said on the call can change the lock in `day.py`. Signs of distress are checked before any AI
-and show the Tele-MANAS helpline, 14416.
+## Languages
+
+Choose the language of the call: Hindi/Hinglish, English, Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi,
+Tamil or Telugu. Your own words are quoted exactly as you said them, never translated. The buttons are still in Hinglish.
+Translations are by machine and have not been reviewed by native speakers.
+
+Sarvam understands you, but it never decides. Every sentence said back is written in `talk.py` and translated as it is, quotes are used only if you
+really said them, and nothing said on the call can change the lock in `day.py`. Common Hindi and English signs of distress are checked before any AI,
+and any alarm shows the Tele-MANAS helpline, 14416.
 
 ## Run it
 

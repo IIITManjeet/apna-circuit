@@ -55,24 +55,51 @@ def guess(text: str) -> dict:
     return {"kind": "continue", "excuse": excuse, "words": " ".join(text.split()[:12])}
 
 
+# English is written by hand, so it needs no translation.
+EN = {
+    CARE[1]: "Please leave trading for now. You are not alone. Call someone close to you now, or call Tele-MANAS on 1 4 4 1 6.",
+    ASK[1]: "What has changed now?",
+    LINES["recover"][1]: "You want to win the loss back. That is understandable.",
+    LINES["sure"][1]: "Right now, it all feels certain.",
+    LINES["small"][1]: "Just one more always sounds small.",
+    LINES["limit_wrong"][1]: "The limit may not be right. Change it tomorrow morning, with a calm mind.",
+    LINES["market"][1]: "I say nothing about the market.",
+    LINES["other"][1]: "I heard you.",
+    AGAIN[1]: "What would you want to tell yourself tomorrow morning about this moment?",
+    END["locked"][1]: "Closed for today. See you tomorrow.",
+    END["close_first"][1]: "One of your positions is still open. You will close it yourself. After that, it is locked for today.",
+    END["locking"][1]: "The lock is being put in place.",
+    "आपने अपनी बात रखी।": "You kept your word.",
+    "ठीक से सुनाई नहीं दिया। एक बार फिर?": "I could not hear that clearly. Once more?",
+    "आपने अभी कहा": "You just said",
+    "पर सुबह आपने खुद कहा था": "But this morning you yourself said",
+}
+
+
 def answer(meant: dict, state: str, why: str, at: str, turn: int) -> dict:
-    """One reply. `turn` starts at 1. The call ends itself by the third answer."""
+    """One reply. `turn` starts at 1. The call ends itself by the third answer.
+
+    `parts` is the same reply in pieces: our sentence, and the trader's own words if it quotes them.
+    """
     end = END.get(state, END["locking"])
-    if meant["kind"] == "distress":
-        return {"text": CARE[0], "voice": CARE[1], "done": True, "kind": "distress"}
-    if meant["kind"] == "stop":
-        return {"text": "Aapne apni baat rakhi. " + end[0], "voice": "आपने अपनी बात रखी। " + end[1], "done": True, "kind": "stop"}
-    if meant["kind"] == "unclear" and turn < 3:
-        return {"text": "Theek se sunai nahi diya. Ek baar phir?", "voice": "ठीक से सुनाई नहीं दिया। एक बार फिर?", "done": False, "kind": "unclear"}
-    text, voice = [], []
-    if meant["words"]:
-        text.append(f"Aapne abhi kaha, “{meant['words']}”."); voice.append(f"आपने अभी कहा, {meant['words']}।")
-    line = LINES.get(meant["excuse"], LINES["other"]); text.append(line[0]); voice.append(line[1])
-    if turn == 1:
-        if why:
-            text.append(f"Par subah aapne khud kaha tha, “{why}”."); voice.append(f"पर सुबह आपने खुद कहा था, {why}।")
+    kind, done = meant["kind"], True
+    if kind == "distress":
+        parts = [(*CARE, "")]
+    elif kind == "stop":
+        parts = [("Aapne apni baat rakhi.", "आपने अपनी बात रखी।", ""), (*end, "")]
+    elif kind == "unclear" and turn < 3:
+        parts, done = [("Theek se sunai nahi diya. Ek baar phir?", "ठीक से सुनाई नहीं दिया। एक बार फिर?", "")], False
+    else:
+        kind = "continue"
+        parts = [("Aapne abhi kaha", "आपने अभी कहा", meant["words"])] if meant["words"] else []
+        parts.append((*LINES.get(meant["excuse"], LINES["other"]), ""))
+        if turn > 1:
+            parts.append((*end, ""))
         else:
-            text.append(f"Par aapki apni limit {at} par aa gayi."); voice.append(f"पर आपकी अपनी limit {at} पर आ गई।")
-        text.append(AGAIN[0]); voice.append(AGAIN[1])
-        return {"text": " ".join(text), "voice": " ".join(voice), "done": False, "kind": "continue"}
-    return {"text": " ".join([*text, end[0]]), "voice": " ".join([*voice, end[1]]), "done": True, "kind": "continue"}
+            done = False
+            parts.append(("Par subah aapne khud kaha tha", "पर सुबह आपने खुद कहा था", why) if why else
+                         (f"Par aapki apni limit {at} par aa gayi.", f"पर आपकी अपनी limit {at} पर आ गई।", ""))
+            parts.append((*AGAIN, ""))
+    return {"text": " ".join(f"{t}, “{q}”." if q else t for t, _, q in parts),
+            "voice": " ".join(f"{v}, {q}।" if q else v for _, v, q in parts),
+            "parts": [(v, q) for _, v, q in parts], "done": done, "kind": kind}

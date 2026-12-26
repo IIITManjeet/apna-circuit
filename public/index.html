@@ -40,7 +40,7 @@ button.main{background:var(--act);border-color:var(--act);color:var(--actt);min-
 button:disabled{opacity:.36;cursor:default}
 button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #79a7ff;outline-offset:2px}
 input{font:inherit;width:100%;min-height:46px;border:1px solid var(--dim);border-radius:4px;padding:6px 10px;background:var(--bg);color:var(--hi)}input::placeholder{color:var(--dim);opacity:1}
-label{display:block;color:var(--dim);font-size:14px}
+label{display:block;color:var(--dim);font-size:14px}#lang{display:block;width:100%;min-height:48px;margin-top:4px;font-size:17px}
 .kv{display:grid;grid-template-columns:minmax(86px,max-content) minmax(0,1fr);gap:0}.kv>*{padding:8px 12px;border-top:1px solid var(--line)}.kv>:nth-child(-n+2){border-top:0}.kv dt{color:var(--dim)}.kv dd{margin:0;text-align:right;color:var(--hi);font-weight:600;overflow-wrap:anywhere}
 .kv dd input{text-align:right;max-width:100%}.kv label{display:contents}
 dl{margin:0}
@@ -75,6 +75,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;text-deco
 <main id="dock">
   <section id="morning" hidden>
     <div class="cert"><p class="soft">Vaada Patra, sirf aaj ke liye</p><h1>Main, aaj apni limit par rukunga.</h1><p><b style="color:var(--hi)">“Agar do loss hue, toh main band karunga, kyunki…”</b></p></div>
+    <label id="langRow">Call kis bhasha mein aaye? / Call language<select id="lang"><option value="hi">हिन्दी / Hinglish</option><option value="en">English</option><option value="bn">বাংলা</option><option value="gu">ગુજરાતી</option><option value="kn">ಕನ್ನಡ</option><option value="ml">മലയാളം</option><option value="mr">मराठी</option><option value="od">ଓଡ଼ିଆ</option><option value="pa">ਪੰਜਾਬੀ</option><option value="ta">தமிழ்</option><option value="te">తెలుగు</option></select></label>
     <button class="main" id="recPromise">Apna vaada boliye</button>
     <p id="gotVoice" hidden role="status" class="up">Awaaz mil gayi. Ab limit chuniye.</p>
     <div class="box" id="demoBox"><h2><span>Likh kar bharein</span><span>Demo mode</span></h2>
@@ -165,7 +166,7 @@ function hush(){playing?.pause();playing=null;window.speechSynthesis?.cancel()}
 function speak(d){
   if(d.audio)return play('data:audio/wav;base64,'+d.audio);
   if(st?.live||!window.speechSynthesis)return wait(500);
-  return new Promise(done=>{hush();const u=new SpeechSynthesisUtterance(d.voice);u.lang='hi-IN';u.onend=u.onerror=done;setTimeout(done,9000);speechSynthesis.speak(u)});   // demo mode: the browser's own voice
+  return new Promise(done=>{hush();const u=new SpeechSynthesisUtterance(d.voice);u.lang=(d.lang||'hi')+'-IN';u.onend=u.onerror=done;setTimeout(done,9000);speechSynthesis.speak(u)});   // demo mode: the browser's own voice
 }
 
 let dropRec=()=>{};
@@ -187,10 +188,10 @@ async function promised(d){
   rows($('limits'),[...list,['Validity','Aaj, cancel nahi hoga']]);
   const keeps=WEB?'Recording isi browser mein rehti hai, hum save nahi karte.':'Recording is computer par rehti hai aur naye din par mit jaati hai.';$('privacy').textContent=(st.live?'Aapki awaaz samajhne ke liye Sarvam ko jaati hai. ':'')+keeps;
   redo=false;show('confirm');engraveAll();speak(d)}
-recorder($('recPromise'),'Phir se boliye',b=>{sound=b;$('gotVoice').hidden=false;if(st.live)act(async()=>promised(await post('/api/promise',b)),'morning')();else $('demoGo').focus()});
+recorder($('recPromise'),'Phir se boliye',b=>{sound=b;$('gotVoice').hidden=false;if(st.live)act(async()=>promised(await post('/api/promise?lang='+$('lang').value,b)),'morning')();else $('demoGo').focus()});
 $('demoGo').onclick=act(async()=>{const n=$('losses').value||2,why=$('demoWhy').value.trim();
-  promised(await post(`/api/promise?losses=${n}&why=${encodeURIComponent(why)}`,sound||`Agar ${n} loss hue, toh main band karunga`+(why?', kyunki '+why:'')))},'morning');
-$('typePromise').onsubmit=e=>{e.preventDefault();dropRec();sound=null;act(async()=>promised(await post('/api/promise?losses='+$('losses').value,$('promiseText').value.trim())),'morning')()};
+  promised(await post(`/api/promise?lang=${$('lang').value}&losses=${n}&why=${encodeURIComponent(why)}`,sound||`Agar ${n} loss hue, toh main band karunga`+(why?', kyunki '+why:'')))},'morning');
+$('typePromise').onsubmit=e=>{e.preventDefault();dropRec();sound=null;act(async()=>promised(await post('/api/promise?lang='+$('lang').value+'&losses='+$('losses').value,$('promiseText').value.trim())),'morning')()};
 $('again').onclick=()=>{hush();sound=null;$('gotVoice').hidden=true;redo=true;show('morning')};
 $('yes').onclick=act(async()=>{hush();ctx??=new(window.AudioContext||webkitAudioContext)();ctx.resume();const next=await post('/api/confirm');$('ok').hidden=false;$('ok').classList.add('go');thump();if(!still)await wait(1000);draw(next)},'confirm');
 
@@ -240,6 +241,7 @@ function chart(x,halt){const cv=$('chart'),w=cv.clientWidth,H=cv.clientHeight;if
   cv.setAttribute('aria-label',`${x.symbol} chart, abhi ${x.price.toFixed(2)}`)}
 const deal=(path)=>act(async()=>draw(await post(path+encodeURIComponent(st.market[pick2].symbol))));
 $('buy').onclick=deal('/api/order?side=buy&symbol=');$('sell').onclick=deal('/api/order?side=sell&symbol=');$('drop').onclick=deal('/api/drop?symbol=');
+try{$('lang').value=localStorage.lang||'hi'}catch{}if(!$('lang').value)$('lang').value='hi';$('lang').onchange=e=>{try{localStorage.lang=e.target.value}catch{}};
 $('theme').value=document.documentElement.dataset.theme;$('theme').onchange=e=>{document.documentElement.dataset.theme=e.target.value;try{localStorage.theme=e.target.value}catch{}if(st?.promise)market(st)};
 addEventListener('resize',()=>{engraveAll();if(st?.promise)market(st)});
 function evening(s){const h=s.hisaab,care=s.care;$('care').hidden=!care;$('hisaab').hidden=$('shut').hidden=care;$('forget').hidden=!s.promise.recording;

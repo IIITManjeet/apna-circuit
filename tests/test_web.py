@@ -73,6 +73,10 @@ def fake(calls):
         calls.append(path)
         if path == "/text-to-speech":
             return {"audios": ["AAAA"]}
+        if path == "/v2/systemone":
+            return {"answers": {"danger": {"noul": 0.02}}}
+        if path == "/translate":
+            return {"translated_text": "[" + kw["json"]["target_language_code"] + "] " + kw["json"]["input"]}
         name = kw["json"]["response_format"]["json_schema"]["name"]
         out = ({"max_losses": 2, "max_daily_loss": None, "max_trades": None, "stop_time": None, "why": None} if name == "trading_rules"
                else {"kind": "continue", "excuse": "small", "words": ""})
@@ -89,7 +93,7 @@ def test_credits_run_out_gently(monkeypatch):
     used = len(calls)
     go("answer", "bas ek aur"); go("new")
     assert len(calls) == used and r["view"]["live"] is False and go("state")["view"]["live"] is False
-    assert used <= web.PER_VISIT * 2
+    assert used <= web.PER_VISIT * 3
 
 
 def test_new_visits_from_one_address_are_capped_too(monkeypatch):

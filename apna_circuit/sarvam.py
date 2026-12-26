@@ -1,11 +1,13 @@
-"""Sarvam calls: Saaras (hear), Sarvam-105B (understand), Bulbul (speak)."""
+"""Sarvam calls: Saaras (hear), Sarvam-105B (understand), Prism (spot distress), Mayura (translate), Bulbul (speak)."""
 from __future__ import annotations
 
 import base64
 import json
 import os
+import re
 from datetime import time
 from decimal import Decimal, InvalidOperation
+from functools import lru_cache
 from pathlib import Path
 
 import requests
@@ -13,6 +15,9 @@ import requests
 from .engine import Rules
 
 BASE = "https://api.sarvam.ai"
+# The languages both Mayura and Bulbul speak.
+LANGS = {"hi": "hi-IN", "en": "en-IN", "bn": "bn-IN", "gu": "gu-IN", "kn": "kn-IN", "ml": "ml-IN",
+         "mr": "mr-IN", "od": "od-IN", "pa": "pa-IN", "ta": "ta-IN", "te": "te-IN"}
 FIELDS = ("max_losses", "max_daily_loss", "max_trades", "stop_time")
 
 SCHEMA = {
@@ -28,13 +33,13 @@ SCHEMA = {
     "additionalProperties": False,
 }
 
-PROMPT = """You extract a trader's own rules for today from Hindi, Hinglish or English speech.
+PROMPT = """You extract a trader's own rules for today from speech in any Indian language, English, or a mix.
 Return JSON with these keys and nothing else:
 max_losses: stop after this many losing trades
 max_daily_loss: stop at this rupee loss for the day (5 hazaar = 5000, 1 lakh = 100000)
 max_trades: most trades allowed today
 stop_time: no new trades after this time, 24-hour HH:MM (market hours are 09:15 to 15:30)
-why: the reason they gave for the rule, copied exactly from their words, without "kyunki" or "because"
+why: the reason they gave for the rule, copied exactly from their words, without the word for "because"
 Use null for anything the trader did not say. Never guess or suggest a rule."""
 
 
@@ -136,6 +141,27 @@ def understand(text: str) -> tuple[Rules, str]:
     return rules, exact(json.loads(content).get("why"), text)
 
 
+def danger(text: str) -> float:
+    """Prism's chance, 0 to 1, that the trader may be in danger. A second look beside Sarvam-105B."""
+    out = _post("/v2/systemone", json={"model": "sarvam-prism", "state": text, "questions": {"danger": {
+        "type": "noul", "instructions": "A trader who just lost money said this. Does the speaker hint at suicide, "
+        "self-harm, or feeling that life is over or not worth living? Ordinary anger, regret or wanting to win the money back is not that."}}})
+    try:
+        return float(out["answers"]["danger"]["noul"])
+    except (KeyError, TypeError, ValueError) as e:
+        raise SarvamError("Prism sent an incomplete reply.") from e
+
+
+@lru_cache(maxsize=2000)
+def translate(text: str, lang: str) -> str:
+    """Our own Hindi sentence in the trader's language. Refused if any number changed on the way."""
+    out = _pick(_post("/translate", json={"input": text, "source_language_code": "hi-IN", "target_language_code": LANGS[lang],
+                                          "model": "mayura:v1", "mode": "modern-colloquial"}), "translated_text").strip()
+    if not out or sorted(re.findall(r"\d", out)) != sorted(re.findall(r"\d", text)):
+        raise SarvamError("The translation changed a number.")
+    return out
+
+
 def rules_from_json(content: str) -> Rules:
     """Check the model's answer before trusting it."""
     try:
@@ -160,8 +186,8 @@ def speak(text: str, out: Path, speaker: str | None = None) -> Path:
     return out
 
 
-def speak_b64(text: str, speaker: str | None = None) -> str:
-    body = {"text": text, "language_code": "hi-IN", "model": "bulbul:v4-flash"}
+def speak_b64(text: str, speaker: str | None = None, lang: str = "hi") -> str:
+    body = {"text": text, "language_code": LANGS[lang], "model": "bulbul:v4-flash"}
     if speaker:
         body["speaker"] = speaker
     return _pick(_post("/text-to-speech", json=body), "audios", 0)

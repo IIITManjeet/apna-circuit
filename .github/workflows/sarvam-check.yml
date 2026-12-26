@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [tools/check_sarvam.py, .github/workflows/sarvam-check.yml]
+    paths: [tools/check_sarvam.py, tools/check_languages.py, .github/workflows/sarvam-check.yml]
 permissions:
   contents: write
 jobs:
@@ -16,15 +16,17 @@ jobs:
       - name: Call Sarvam
         env:
           SARVAM_API_KEY: ${{ secrets.SARVAM_API_KEY }}
-        run: python tools/check_sarvam.py | tee result.json
+        run: |
+          python tools/check_sarvam.py | tee result.json
+          python tools/check_languages.py | tee languages.json
       - name: Save the result on its own branch
         run: |
-          mv result.json /tmp/result.json
+          mv result.json languages.json /tmp/
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -q --orphan sarvam-check-result
           git rm -rfq .
-          cp /tmp/result.json result.json
-          git add result.json
+          cp /tmp/result.json /tmp/languages.json .
+          git add result.json languages.json
           git commit -qm "Sarvam check result"
           git push -qf origin sarvam-check-result

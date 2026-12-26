@@ -99,6 +99,8 @@ def test_live_words_are_understood_but_replies_are_ours(web, monkeypatch):
             return {"transcript": "agar do loss hue toh band kyunki ghar ka paisa hai"}
         if path == "/text-to-speech":
             return {"audios": ["AAAA"]}
+        if path == "/v2/systemone":
+            return {"answers": {"danger": {"noul": 0.01}}}
         name = kw["json"]["response_format"]["json_schema"]["name"]; seen.append(name)
         out = ({"max_losses": 2, "max_daily_loss": None, "max_trades": None, "stop_time": None, "why": "ghar ka paisa hai"}
                if name == "trading_rules" else
