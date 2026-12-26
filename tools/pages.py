@@ -2,7 +2,7 @@
 from pathlib import Path
 R=Path(__file__).resolve().parent.parent/"apna_circuit"
 def page(name,title,desc,cur,body,scripts):
-    nav="".join(f'<a href="{u}"{" aria-current=page" if u==cur else ""} data-h="{h}">{e}</a>' for u,e,h in (("/learn","Learn","Seekhiye"),("/notes","Mistakes","Galtiyan"),("/check","Check","Check"),("/app","Practise","Practice")))
+    nav="".join(f'<a href="{u}"{" aria-current=page" if u==cur else ""} data-h="{h}">{e}</a>' for u,e,h in (("/learn","Learn","Seekhiye"),("/app","Practise","Practice"),("/notes","Mistakes","Galtiyan"),("/check","Check","Check")))
     body=body.replace('<main','<main id="main"',1)
     (R/f"{name}.html").write_text(f'''<!doctype html>
 <html lang="en">
@@ -14,7 +14,7 @@ def page(name,title,desc,cur,body,scripts):
 </head>
 <body>
 <a class="skip" href="#main" data-h="Seedhe content par">Skip to content</a>
-<header class="top"><div class="in"><a class="brand" href="/">Apna Circuit</a><nav aria-label="Main">{nav}</nav><a class="me" id="me" href="/profile" aria-label="Your profile"><img src="/static/a-bablu.svg" width="44" height="44" alt=""></a><button id="tongue" type="button">Hinglish</button></div></header>
+<header class="top"><div class="in"><a class="brand" href="/">Apna Circuit</a><nav aria-label="Main">{nav}</nav><button id="tongue" type="button">Hinglish</button><a class="me" id="me" href="/profile"{" aria-current=page" if cur=="/profile" else ""} aria-label="Your profile"><img src="/static/a-bablu.svg" width="44" height="44" alt=""></a></div></header>
 {body}
 <footer><div class="in"><p data-h="Yeh sikhane ke liye hai, investment advice nahi. Hum koi tip, call ya market ka andaza nahi dete.">This is for learning. It is not investment advice, and we give no tips, calls or market views.</p>
 <p data-h="Practice market mein pretend paisa hai. Koi asli broker juda nahi hai. Humne abhi yeh saabit nahi kiya ki isse aadat badalti hai.">The practice market uses pretend money and no real broker is connected. We have not yet shown that it changes habits.</p>

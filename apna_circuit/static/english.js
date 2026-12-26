@@ -1,7 +1,7 @@
 // The page is written in Hinglish. When English is chosen, this swaps each text for its English one.
 (() => {
   const EXACT = {
-    'Seedhe content par': 'Skip to content', 'Practice din': 'Practice day', 'Chart suniye': 'Hear this chart', 'Apna Circuit ka call': 'Call from Apna Circuit',
+    'Aapki profile': 'Your profile', 'Seedhe content par': 'Skip to content', 'Practice din': 'Practice day', 'Chart suniye': 'Hear this chart', 'Apna Circuit ka call': 'Call from Apna Circuit',
     'Vaada baaki': 'Promise due', 'Data ruka hai': 'No data', 'Sirf exit': 'Exit only', 'Lock lag raha': 'Locking', 'Band': 'Closed', 'Market band': 'Market closed',
     'Vaada Patra, sirf aaj ke liye': 'My promise, for today only', 'Main, aaj apni limit par rukunga.': 'Today, I will stop at my limit.',
     '“Agar do loss hue, toh main band karunga, kyunki…”': '“If I take two losses, I will stop, because…”',
