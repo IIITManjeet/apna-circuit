@@ -18,6 +18,7 @@ def page(name,title,desc,cur,body,scripts):
 {body}
 <footer><div class="in"><p data-h="Yeh sikhane ke liye hai, investment advice nahi. Hum koi tip, call ya market ka andaza nahi dete.">This is for learning. It is not investment advice, and we give no tips, calls or market views.</p>
 <p data-h="Practice market mein pretend paisa hai. Koi asli broker juda nahi hai. Humne abhi yeh saabit nahi kiya ki isse aadat badalti hai.">The practice market uses pretend money and no real broker is connected. We have not yet shown that it changes habits.</p>
+<p><a href="/community" data-h="Bataiye kya theek nahi laga">Tell us what did not work</a></p>
 <p><a href="https://github.com/IIITManjeet/apna-circuit" data-h="Code GitHub par">Code on GitHub</a></p></div></footer>
 <script src="/static/site.js"></script><script src="/static/library.js"></script>{scripts}
 </body>
@@ -151,3 +152,16 @@ page("notes","My trading mistakes, matched by meaning | Apna Circuit","Write wha
 <div id="found" aria-live="polite"></div></div></section>
 <section class="band sun" id="mine" hidden><div class="in"><h2 data-h="Aapka pattern">Your pattern</h2><ul id="tally"></ul><div id="list"></div>
 <div class="row" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:24px"><button class="plain" id="out" type="button" data-h="Notes download kijiye">Download my notes</button><button class="plain" id="wipe" type="button" data-h="Sab mita dijiye">Delete all notes</button></div></div></section></main>''','<script src="/static/notes.js"></script>')
+page("community","Tell us what did not work | Apna Circuit","Try Apna Circuit and tell us what confused you. See what others said, and what we changed.","/community",'''<main>
+<section class="band"><div class="in"><h1 data-h="Kya theek nahi laga?">Tell us what did not work</h1>
+<p class="lead" data-h="Pehle app try kijiye. Phir sach bataiye. Sign in ki zaroorat nahi.">Try the app first. Then be honest with us. You do not need to sign in.</p>
+<form class="write" id="form">
+<fieldset class="ask1"><legend data-h="Kya samajh aaya ki yeh app kis liye hai?">Did you understand what this app is for?</legend><div><label><input type="radio" name="clear" value="yes" required><span data-h="Haan">Yes</span></label><label><input type="radio" name="clear" value="partly" required><span data-h="Thoda">A little</span></label><label><input type="radio" name="clear" value="no" required><span data-h="Nahi">No</span></label></div></fieldset><fieldset class="ask1"><legend data-h="Kya aap trading karte hain?">Do you trade?</legend><div><label><input type="radio" name="trades" value="options" required><span data-h="Haan, options">Yes, options</span></label><label><input type="radio" name="trades" value="other" required><span data-h="Haan, kuch aur">Yes, other things</span></label><label><input type="radio" name="trades" value="no" required><span data-h="Nahi">No</span></label></div></fieldset>
+<label class="line" for="trouble" data-h="Kya samajh nahi aaya, ya kaam nahi kiya?">What confused you, or did not work?</label><textarea id="trouble" minlength="3" maxlength="1000" required></textarea>
+<label class="line" for="wish" data-h="Sabse pehle kya theek karein? (zaroori nahi)">What should we fix first? (optional)</label><textarea id="wish" class="short" maxlength="500"></textarea>
+<label class="line" for="name" data-h="Aapka naam (zaroori nahi)">Your name (optional)</label><input id="name" maxlength="40" autocomplete="given-name">
+<label class="keep"><input type="checkbox" id="may"><span data-h="Yeh is page par dikha sakte hain">You may show this on this page</span></label>
+<p class="src" data-h="Phone number, account number ya OTP mat likhiye. Tick nahi karenge, toh sirf app banane wala padhega.">Please do not write phone numbers, account numbers or an OTP. If you do not tick this, only the maker of the app reads it.</p>
+<div class="row"><button class="go" id="send" data-h="Bhejiye">Send</button></div><p id="say" role="status"></p></form></div></section>
+<section class="band sun" id="told"><div class="in"><h2 data-h="Logon ne kya kaha">What people told us</h2>
+<p class="lead" data-h="Jin logon ne ijaazat di, unki baat yahan hai, taareef ho ya shikayat.">From people who said we may show it, praise or complaint.</p><ul class="signs" id="wall"></ul><p id="none" data-h="Abhi yahan kuch nahi hai. Pehli baat aap keh sakte hain.">Nothing here yet. Yours could be the first.</p></div></section></main>''','<script src="/static/community.js"></script>')

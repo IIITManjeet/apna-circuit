@@ -9,6 +9,6 @@ page = (src / "page.html").read_text(encoding="utf-8")
 for old in (out / "static").glob("*"):
     if not (src / "static" / old.name).exists():
         old.unlink()
-for name, to in (("home", "index"), ("learn", "learn"), ("notes", "notes"), ("check", "check"), ("profile", "profile")):
+for name, to in (("home", "index"), ("learn", "learn"), ("notes", "notes"), ("check", "check"), ("profile", "profile"), ("community", "community")):
     shutil.copy(src / f"{name}.html", out / f"{to}.html")
 (out / "app.html").write_text(page.replace('data-theme="classic">', 'data-theme="classic" data-web>', 1), encoding="utf-8")
