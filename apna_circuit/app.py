@@ -95,6 +95,7 @@ class Practice:
             self.name, self.today = name, date.today()
             self.broker = PracticeBroker(self.home / f"practice-{name}-orders.db")
             self.day = Day(self.today, Log(self.home / f"practice-{name}-log.db"), self.broker)
+            self.day.open_result = self._open
             log = self.day.log.read(self.today)
             self.base = max([datetime.combine(self.today, time(9, 0)), *(at for at, _, _ in log)])
             self.zero, self.pending, self.said = clock.monotonic(), None, []
@@ -192,6 +193,13 @@ class Practice:
             if not qty:
                 raise Refused("Is mein koi position nahi hai.")
             self.jump(self.now() + timedelta(minutes=4))
+            state = self.day.tick(self.now())                   # the clock moved: a stop time may have passed
+            if side == "buy":
+                if state not in ("watching", "locked"):      # when locked, the broker refuses it itself
+                    raise Refused("Limit lag chuki hai. Ab sirf band kar sakte hain.")
+                rules, held = self.day.rules, self.broker.open_positions()
+                if rules.max_trades and not held.get(symbol) and len(self.day.account(rules).entries) >= rules.max_trades:
+                    raise Refused(f"Aaj ke {rules.max_trades} trade ho chuke hain. Ab sirf band kar sakte hain.")
             self.broker.place(symbol, side, qty, Decimal(str(self.prices[symbol])), self.now())
             self.day.tick(self.now())
 
@@ -199,6 +207,7 @@ class Practice:
         with self.guard:
             if symbol in self.prices:
                 self._trade_at(symbol, self.prices[symbol] - 14)
+                self.day.tick(self.now())
 
     def do(self, path: str, q: dict) -> bool:
         """The plain buttons. False if there is no such button."""
@@ -264,6 +273,10 @@ class Practice:
                                 "open": round((pr - avg[s]) * int(net[s])) if s in net else None}
                                for s, pr in self.prices.items()],
                     "hisaab": {k: float(v) if isinstance(v, Decimal) else v for k, v in h.items()}}
+
+    def _open(self) -> Decimal:
+        avg = self._average()
+        return sum(((Decimal(str(self.prices[s])) - avg[s]) * q for s, q in self.broker.open_positions().items() if q and s in self.prices), Decimal(0))
 
     def _average(self) -> dict:
         cost: dict[str, list] = {}

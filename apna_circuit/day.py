@@ -166,6 +166,7 @@ class Day:
         self.day, self.log, self.broker, self.ring = day, log, broker, ring
         self.guard = threading.RLock()
         self.seen: datetime | None = None       # when we last heard from the broker and it all added up
+        self.open_result: Callable[[], Decimal] | None = None      # profit or loss of what is still open, if prices are known
 
     # ---- reading
     def _last(self, *kinds):
@@ -238,6 +239,8 @@ class Day:
         self.seen = now
         if a.hit and not closed:
             self._hit(now, *a.hit)
+        elif r.max_daily_loss and self.open_result and not closed and (total := a.result + min(Decimal(0), self.open_result())) <= -r.max_daily_loss:
+            self._hit(now, now, f"day's loss reached ₹{-total:,.0f}, with the open trade")     # holding on does not hide a loss
         hit = self._last("limit_hit")
         if not hit:
             return
