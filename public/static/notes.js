@@ -1,4 +1,4 @@
-const NEAR = .8;                                              // set from our marked notes, see tools/bench_notes.py
+const NEAR = .94;                                             // from 23 marked notes in 7 languages, see tools/bench_notes.py
 const read = () => keep.get('notes', []);
 const nums = v => Int8Array.from(atob(v), c => c.charCodeAt(0));
 const close = (a, b) => { let d = 0, x = 0, y = 0; for (let i = 0; i < a.length; i++) { d += a[i] * b[i]; x += a[i] * a[i]; y += b[i] * b[i]; } return d / Math.sqrt(x * y); };
