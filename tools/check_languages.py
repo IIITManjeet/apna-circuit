@@ -23,14 +23,14 @@ def attempt(job):
 
 meant = {"kind": "continue", "excuse": "recover", "words": "ek aur"}
 reply = talk.answer(meant, "locked", "ghar ka paisa hai", "11:20", 1)["parts"]
-rule = sarvam.Rules(max_losses=2, max_daily_loss=None).spoken_hi()
-for lang in sarvam.LANGS:
+rule = [("", "", s) for s in sarvam.Rules(max_losses=2, max_daily_loss=5000, max_trades=4, stop_time=sarvam.time(14, 30)).spoken_en()]
+for lang in list(sarvam.LANGS)[1:]:
     start = time.time()
     said = attempt(lambda: app.in_language(reply, lang, True))
     sound = attempt(lambda: sarvam.speak_b64(said, lang=lang))
     out["languages"][lang] = {
-        "reply": said, "rule": attempt(lambda: app.in_language([(rule, "")], lang, True)),
-        "care": attempt(lambda: app.in_language([(talk.CARE[1], "")], lang, True)),
+        "rule": attempt(lambda: app.in_language(rule, lang, True)),
+        "time": attempt(lambda: app.in_language([("", "", "But you reached your own limit at 11:20.")], lang, True)),
         "audio_bytes": 0 if sound.startswith("FAILED") else len(base64.b64decode(sound)),
         "error": sound if sound.startswith("FAILED") else None, "seconds": round(time.time() - start, 1)}
 

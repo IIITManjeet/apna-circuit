@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import base64
+import contextvars
 import json
 import os
 import re
@@ -45,11 +46,23 @@ Use null for anything the trader did not say. Never guess or suggest a rule."""
 
 
 class SarvamError(RuntimeError):
-    pass
+    status = 0
+
+
+OWN_KEY = contextvars.ContextVar("own_key", default="")      # a visitor's own key, for one request only
+
+
+def api_key() -> str:
+    return OWN_KEY.get() or os.environ.get("SARVAM_API_KEY", "")
+
+
+def check_key() -> None:
+    """The cheapest call there is. Raises if Sarvam does not accept the key."""
+    _post("/translate", json={"input": "Hello", "source_language_code": "en-IN", "target_language_code": "hi-IN", "model": "mayura:v1"})
 
 
 def _post(path: str, **kwargs) -> dict:
-    key = os.environ.get("SARVAM_API_KEY")
+    key = api_key()
     if not key:
         raise SarvamError("Set SARVAM_API_KEY first.")
     try:
@@ -58,7 +71,9 @@ def _post(path: str, **kwargs) -> dict:
     except requests.RequestException as e:
         raise SarvamError(f"Could not reach Sarvam: {e}") from e
     if not r.ok:
-        raise SarvamError(f"Sarvam {path} returned {r.status_code}: {r.text[:300]}")
+        error = SarvamError(f"Sarvam {path} returned {r.status_code}: {r.text[:300].replace(key, '***')}")
+        error.status = r.status_code
+        raise error
     try:
         return r.json()
     except ValueError as e:
@@ -155,9 +170,9 @@ def danger(text: str) -> float:
 
 @lru_cache(maxsize=2000)
 def translate(text: str, lang: str) -> str:
-    """Our own Hindi sentence in the trader's language. Refused if any number changed on the way."""
-    out = _pick(_post("/translate", json={"input": text, "source_language_code": "hi-IN", "target_language_code": LANGS[lang],
-                                          "model": "mayura:v1", "mode": "modern-colloquial"}), "translated_text").strip()
+    """Our own English sentence in the trader's language. Refused if any number changed on the way."""
+    out = _pick(_post("/translate", json={"input": text, "source_language_code": "en-IN", "target_language_code": LANGS[lang],
+                                          "model": "mayura:v1", "mode": "formal"}), "translated_text").strip()
     if not out or sorted(re.findall(r"\d", out)) != sorted(re.findall(r"\d", text)):
         raise SarvamError("The translation changed a number.")
     return out

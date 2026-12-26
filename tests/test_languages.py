@@ -42,7 +42,7 @@ def shop(tmp_path, monkeypatch):
 
 
 def test_the_call_is_in_their_language_but_quotes_stay_theirs(shop):
-    assert shop.to_call("ta")["ask"]["text"].startswith("<ta-IN>")
+    assert shop.to_call("ta")["ask"]["text"] == talk.SAY["ta"][talk.ASK[1]]
     d = shop.answer("இன்னும் ஒன்று மட்டும்")
     assert d["lang"] == "ta" and "“இன்னும் ஒன்று”" in d["text"] and "“வீட்டு பணம்”" in d["text"]
     assert not any("ஒன்று" in t or "பணம்" in t for t in shop.seen["sent"])          # their words are never translated
@@ -70,15 +70,23 @@ def test_unknown_language_is_hindi(shop):
     assert shop.hear_promise("x", None, 2, lang="../etc")["lang"] == "hi"
 
 
-def test_every_line_has_english():
-    lines = {talk.ASK[1], talk.CARE[1], talk.AGAIN[1], *(v for _, v in talk.LINES.values()), *(v for _, v in talk.END.values())}
-    assert lines <= set(talk.EN)
-    for kind in ("stop", "unclear"):
-        assert talk.answer({"kind": kind, "excuse": "other", "words": ""}, "locked", "", "11:00", 1)["parts"][0][0] in talk.EN
+def test_every_line_is_in_every_language():
+    assert set(talk.SAY) == set(sarvam.LANGS) - {"hi"}
+    for lang, lines in talk.SAY.items():
+        assert len(lines) == len(set(lines.values())) == 16, lang
+        assert "1 4 4 1 6" in lines[talk.CARE[1]], lang
+        assert sum(ch.isdigit() for t in lines.values() for ch in t) == 5, lang        # no other number anywhere
+
+
+def test_the_call_itself_is_never_machine_translated(shop):
+    shop.to_call("ta"); shop.seen["sent"].clear()
+    shop.answer("x"); shop.seen["danger"] = 0.9
+    care = shop.answer("y")
+    assert shop.seen["sent"] == [] and care["lang"] == "ta" and "1 4 4 1 6" in care["text"]
 
 
 def test_english_works_without_sarvam(tmp_path, monkeypatch):
     monkeypatch.delenv("SARVAM_API_KEY", raising=False)
     a = app.Practice(tmp_path); a.lang = "en"
-    d = a.tell("x", "y", [(talk.ASK[1], "")])
+    d = a.tell("x", "y", [(talk.ASK[1], "", "")])
     assert d["text"] == "What has changed now?" and d["audio"] is None

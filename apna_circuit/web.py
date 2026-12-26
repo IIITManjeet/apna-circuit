@@ -20,7 +20,7 @@ from urllib.parse import urlparse
 
 from . import app
 from .day import Day, MemoryBroker, MemoryLog, Refused, from_json, to_json
-from .sarvam import SarvamError, hear_bytes
+from .sarvam import OWN_KEY, SarvamError, check_key, hear_bytes
 
 MAX_BODY, MAX_SOUND, MAX_STATE = 2_500_000, 1_200_000, 200_000
 PER_VISIT, PER_HOUR, PER_SERVER = 16, 48, 600         # Sarvam turns: one day, one address an hour, one server a day
@@ -115,11 +115,13 @@ class Visit(app.Practice):
 
     # ---- credits
     def live(self) -> bool:
+        if OWN_KEY.get():                                         # their own credits, so our caps do not apply
+            return True
         return app.live() and os.environ.get("LIVE", "on") != "off" and not self.off and self.turns < PER_VISIT
 
     def spend(self) -> None:
         """Called once before a request that uses Sarvam. Over the limit, the day goes on in typed mode."""
-        if self.live():
+        if self.live() and not OWN_KEY.get():
             if METER.allow(self.who):
                 self.turns += 1
             else:
@@ -141,7 +143,18 @@ class Visit(app.Practice):
                 self.candles[s][-1] = [self.prices[s]] * 4 if not self.fresh else self.candles[s][-1]
 
 
-def run(req: dict, who: str) -> dict:
+def run(req: dict, who: str, key: str = "") -> dict:
+    """`key` is the visitor's own Sarvam key, if they brought one. It is used for this request and then dropped."""
+    if key and not re.fullmatch(r"[A-Za-z0-9_\-]{8,200}", key):
+        raise ValueError("Yeh Sarvam key jaisi nahi lagti.")
+    mark = OWN_KEY.set(key)
+    try:
+        return _run(req, who)
+    finally:
+        OWN_KEY.reset(mark)
+
+
+def _run(req: dict, who: str) -> dict:
     path, q = str(req.get("do", "")), req.get("q") if isinstance(req.get("q"), dict) else {}
     q = {str(k): str(v) for k, v in q.items()}
     v = Visit(req.get("state"), who)
@@ -168,6 +181,10 @@ def run(req: dict, who: str) -> dict:
             if not said:
                 raise ValueError("Kuch sunai nahi diya. Likh kar bhejiye.")
             out = v.answer(said)
+    elif path == "/api/key":
+        if not OWN_KEY.get():
+            raise ValueError("Pehle apni key daaliye.")
+        check_key()
     elif path != "/api/state" and not v.do(path, q):
         raise ValueError("Yeh button yahan nahi hai.")
     return {"state": v.token(), "view": v.view(), "result": out, "new": v.fresh}
@@ -187,6 +204,7 @@ class handler(BaseHTTPRequestHandler):
         self.reply({"ok": True, "sarvam": app.live()})
 
     def do_POST(self) -> None:
+        own = (self.headers.get("X-Sarvam-Key") or "").strip()
         try:
             size = int(self.headers.get("Content-Length") or 0)
             if not 0 < size <= MAX_BODY:
@@ -199,9 +217,12 @@ class handler(BaseHTTPRequestHandler):
             if not isinstance(req, dict):
                 raise ValueError("Galat request.")
             who = (self.headers.get("X-Real-Ip") or self.headers.get("X-Forwarded-For") or "?").split(",")[0].strip()
-            self.reply(run(req, who))
+            self.reply(run(req, who, own))
         except (Refused, SarvamError) as e:
-            self.reply({"error": str(e) if isinstance(e, Refused) else "Awaaz samajh nahi aayi. Phir se boliye ya likhiye."}, 400)
+            text = str(e) if isinstance(e, Refused) else "Awaaz samajh nahi aayi. Phir se boliye ya likhiye."
+            if own and getattr(e, "status", 0) in (401, 402, 403, 429):
+                text = "Sarvam ne aapki key nahi maani. Key ya uske credits dekh lijiye."
+            self.reply({"error": text}, 400)
             if isinstance(e, SarvamError):
                 print("Sarvam:", str(e)[:200])
         except (ValueError, KeyError, TypeError, zlib.error) as e:

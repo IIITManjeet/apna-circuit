@@ -49,6 +49,19 @@ class Rules:
             parts.append(f"{self.stop_time:%H:%M} ke baad koi naya trade nahi")
         return "Aaj ka rule: " + ", ".join(parts) + "."
 
+    def spoken_en(self) -> list[str]:
+        """Whole sentences, one per limit, so a translation cannot lose the meaning."""
+        parts = []
+        if self.max_losses is not None:
+            parts.append(f"I will stop trading for today after {self.max_losses} losing trades.")
+        if self.max_daily_loss is not None:
+            parts.append(f"I will stop trading for today when my loss reaches {self.max_daily_loss:.0f} rupees.")
+        if self.max_trades is not None:
+            parts.append(f"I will take no more than {self.max_trades} trades today.")
+        if self.stop_time is not None:
+            parts.append(f"I will take no new trades after {self.stop_time:%H:%M} today.")
+        return parts
+
     def spoken_hi(self) -> str:
         """Same sentence in Devanagari, for the voice."""
         parts = []

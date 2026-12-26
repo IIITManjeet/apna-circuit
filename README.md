@@ -29,16 +29,21 @@ Built for the Sarvam Year-End Hackathon.
 | Saaras v4 (codemix) | Hears the promise and your answers, in your language or a mix |
 | Sarvam-105B (JSON schema) | Finds your limits and exact reason, and what your excuse means |
 | Sarvam Prism | Checks each live answer for signs of distress, separately from Sarvam-105B. Either one can raise the alarm |
-| Mayura | Puts our sentences into your language. If a number changes on the way, Hindi is used instead |
+| Mayura | Reads your limits back in your language. If a number changes on the way, Hindi is used instead |
 | Bulbul v4 | Speaks to you on the call |
 
 ## Languages
 
 Choose the language of the call: Hindi/Hinglish, English, Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi,
 Tamil or Telugu. Your own words are quoted exactly as you said them, never translated. The buttons are still in Hinglish.
-Translations are by machine and have not been reviewed by native speakers.
+The call's sentences are fixed for each language, so no model can change them. They still need review by native speakers.
 
-Sarvam understands you, but it never decides. Every sentence said back is written in `talk.py` and translated as it is, quotes are used only if you
+## Bring your own Sarvam key
+
+On the live site, open "Apni Sarvam key lagaiye" and paste your key. The app then runs on your credits, without our caps.
+The key stays in that browser tab, passes through our server to Sarvam with each request, and is not saved or logged.
+
+Sarvam understands you, but it never decides. Every sentence of the call is written ahead of time in `talk.py` and `languages.py`, quotes are used only if you
 really said them, and nothing said on the call can change the lock in `day.py`. Common Hindi and English signs of distress are checked before any AI,
 and any alarm shows the Tele-MANAS helpline, 14416.
 

@@ -85,6 +85,10 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;text-deco
       <p class="soft">Abhi Sarvam ke bina chal raha hai, isliye limit likhiye. Aapki awaaz phir bhi call par bajegi.</p></div></div>
     <details id="typeBox"><summary>Likh kar batana hai</summary>
       <form id="typePromise" class="stack"><label>Aaj ka vaada<input id="promiseText" maxlength="300"></label><button>Ticket banaiye</button></form></details>
+    <details id="keyBox" hidden><summary id="keyName">Apni Sarvam key lagaiye (optional)</summary>
+      <form id="keyForm" class="stack"><label>Sarvam API key<input id="key" type="password" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false"></label><button>Key check karke lagaiye</button></form>
+      <button id="keyOff" hidden>Meri key hataiye</button>
+      <p class="soft">Key se app aapke Sarvam credits par chalta hai, hamari limit ke bina. Key sirf isi tab mein rehti hai. Har request par hamare server se hokar Sarvam ko jaati hai, hum use save nahi karte. Key <a href="https://dashboard.sarvam.ai" target="_blank" rel="noopener">Sarvam dashboard</a> se milti hai.</p></details>
     <p class="soft">Practice market, pretend paisa. Sirf option khareedne walon ke liye.</p>
   </section>
 
@@ -145,11 +149,11 @@ const STATES={watching:['Live','on'],not_watching:['Data ruka hai','bad'],close_
 function fail(m){$('err').textContent=m;$('err').hidden=false;clearTimeout(fail.t);fail.t=setTimeout(()=>$('err').hidden=true,5000)}
 // Hosted version: this browser keeps the day (signed by the server) and moves the pretend prices.
 const WEB='web' in document.documentElement.dataset,box={get(k){try{return sessionStorage[k]}catch{}},set(k,v){try{v==null?sessionStorage.removeItem(k):sessionStorage[k]=v}catch{}}};
-let blob=box.get('day')||null,myVoice=box.get('voice')||null,web=null,webAt=0,queue=Promise.resolve();
+let myKey=box.get('key')||'',blob=box.get('day')||null,myVoice=box.get('voice')||null,web=null,webAt=0,queue=Promise.resolve();
 const b64=b=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(b)});
 function webCall(path,body){const job=queue.then(async()=>{const u=new URL(path,location),req={do:u.pathname,q:Object.fromEntries(u.searchParams),state:blob,prices:web&&Object.fromEntries(web.market.map(x=>[x.symbol,x.price]))};
     if(body instanceof Blob&&!web?.live)req.text='';else if(body instanceof Blob){req.kind=body.type;req.audio=(await b64(body)).split(',')[1]}else req.text=body||'';
-    const r=await fetch('/api/do',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(req)}),d=await r.json().catch(()=>({error:'Server ne jawab nahi diya.'}));if(!r.ok)throw new Error(d.error);
+    const r=await fetch('/api/do',{method:'POST',headers:{'Content-Type':'application/json',...(myKey&&{'X-Sarvam-Key':myKey})},body:JSON.stringify(req)}),d=await r.json().catch(()=>({error:'Server ne jawab nahi diya.'}));if(!r.ok)throw new Error(d.error);
     blob=d.state;box.set('day',blob);const old=web?.market;web=d.view;webAt=Date.now();
     if(d.new){if(u.pathname!=='/api/confirm')box.set('voice',myVoice=null)}else{const keep=JSON.parse(box.get('chart')||'null');web.market.forEach((x,i)=>{const c=old?.[i].candles||keep?.[i];if(c){x.candles=c;move(x,x.price)}})}
     if(u.pathname==='/api/confirm'){myVoice=sound?await b64(sound):null;box.set('voice',myVoice)}if(u.pathname==='/api/forget')box.set('voice',myVoice=null);
@@ -192,6 +196,9 @@ recorder($('recPromise'),'Phir se boliye',b=>{sound=b;$('gotVoice').hidden=false
 $('demoGo').onclick=act(async()=>{const n=$('losses').value||2,why=$('demoWhy').value.trim();
   promised(await post(`/api/promise?lang=${$('lang').value}&losses=${n}&why=${encodeURIComponent(why)}`,sound||`Agar ${n} loss hue, toh main band karunga`+(why?', kyunki '+why:'')))},'morning');
 $('typePromise').onsubmit=e=>{e.preventDefault();dropRec();sound=null;act(async()=>promised(await post('/api/promise?lang='+$('lang').value+'&losses='+$('losses').value,$('promiseText').value.trim())),'morning')()};
+function keyShown(){$('keyBox').hidden=!WEB;$('keyForm').hidden=!!myKey;$('keyOff').hidden=!myKey;$('keyName').textContent=myKey?'Aapki Sarvam key lagi hai':'Apni Sarvam key lagaiye (optional)'}
+$('keyForm').onsubmit=e=>{e.preventDefault();const k=$('key').value.trim();if(!k)return;act(async()=>{await queue;if(!/^[\w-]{8,200}$/.test(k))throw new Error('Yeh Sarvam key jaisi nahi lagti.');myKey=k;try{draw(await post('/api/key'));box.set('key',k);$('key').value=''}catch(x){myKey='';throw x}finally{keyShown()}},'keyForm')()};
+$('keyOff').onclick=act(async()=>{myKey='';box.set('key',null);keyShown();draw(await post('/api/state'))});keyShown();
 $('again').onclick=()=>{hush();sound=null;$('gotVoice').hidden=true;redo=true;show('morning')};
 $('yes').onclick=act(async()=>{hush();ctx??=new(window.AudioContext||webkitAudioContext)();ctx.resume();const next=await post('/api/confirm');$('ok').hidden=false;$('ok').classList.add('go');thump();if(!still)await wait(1000);draw(next)},'confirm');
 

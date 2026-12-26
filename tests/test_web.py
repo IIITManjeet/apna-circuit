@@ -134,3 +134,36 @@ def test_over_http():
     for bad in (b"{", b"[]", b'{"do":"/api/nope"}', b'{"do":"/api/promise","audio":"***"}', b'{"do":"/api/promise","q":{"losses":"abc"}}', b"\xff"):
         assert go(bad)[0] == 400, bad
     s.shutdown()
+
+
+def test_a_visitors_own_key_is_used_and_not_kept(monkeypatch):
+    monkeypatch.setenv("SARVAM_API_KEY", "ours"); monkeypatch.setenv("LIVE", "off"); used = []
+
+    class Reply:
+        ok, status_code, text = True, 200, ""
+
+        def __init__(self, body): self.json = lambda: body
+
+    def post(url, headers, timeout, **kw):
+        used.append(headers["api-subscription-key"])
+        return Reply(fake([])(url.replace(sarvam.BASE, ""), **kw))
+    monkeypatch.setattr(sarvam.requests, "post", post)
+    sarvam.translate.cache_clear()
+    out = web.run({"do": "/api/key"}, "1.1.1.1", "their_key_123")
+    assert out["view"]["live"] and used == ["their_key_123"]
+    out = web.run({"do": "/api/promise", "text": "do loss", "q": {"lang": "ta"}, "state": out["state"]}, "1.1.1.1", "their_key_123")
+    assert len(used) > 3 and set(used) == {"their_key_123"}                            # also in the worker threads
+    assert "their_key_123" not in json.dumps(out) and "their_key_123" not in json.dumps(web.unseal(out["state"]))
+    assert web.run({"do": "/api/state", "state": out["state"]}, "1.1.1.1")["view"]["live"] is False      # gone next time
+
+
+def test_a_refused_key_is_explained_and_never_printed(monkeypatch, capsys):
+    class No:
+        ok, status_code, text = False, 403, "bad key their_key_123"
+    monkeypatch.setattr(sarvam.requests, "post", lambda *a, **k: No())
+    with pytest.raises(sarvam.SarvamError) as e:
+        web.run({"do": "/api/key"}, "1.1.1.1", "their_key_123")
+    assert e.value.status == 403 and "their_key_123" not in str(e.value)
+    for bad in ("short", "has space in it", "line\nbreak-abc"):
+        with pytest.raises(ValueError):
+            web.run({"do": "/api/key"}, "1.1.1.1", bad)

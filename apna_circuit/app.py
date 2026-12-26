@@ -4,6 +4,7 @@ The Sarvam key never reaches the browser. Nothing the call hears can change the 
 """
 from __future__ import annotations
 
+import contextvars
 import json
 import os
 import random
@@ -19,7 +20,7 @@ from urllib.parse import parse_qs, urlparse
 from . import talk
 from .day import Day, Log, PracticeBroker, Refused, to_json
 from .engine import Rules
-from .sarvam import LANGS, SarvamError, danger, hear_bytes, sort_answer, speak_b64, translate, understand
+from .sarvam import LANGS, SarvamError, api_key, danger, hear_bytes, sort_answer, speak_b64, translate, understand
 
 HERE = Path(__file__).parent
 MAX_BODY = 5_000_000
@@ -30,27 +31,32 @@ KINDS = {"webm": "audio/webm", "m4a": "audio/mp4", "ogg": "audio/ogg", "wav": "a
 
 
 def live() -> bool:
-    return bool(os.environ.get("SARVAM_API_KEY"))
+    return bool(api_key())
+
+
+def with_key(pool, job, *args):
+    """Run in another thread, still using this visitor's own key."""
+    return pool.submit(contextvars.copy_context().run, job, *args)
 
 
 def in_language(parts: list, lang: str, online: bool) -> str:
     """Our sentences in the trader's language. Their own words are quoted exactly as they said them."""
     def one(part):
-        line, quote = part
-        out = talk.EN.get(line) if lang == "en" else None
-        if out is None:
+        line, quote, english = part
+        out = talk.SAY[lang].get(line) or (english if lang == "en" else None)
+        if out is None:                                         # only sentences with today's numbers in them
             if not online:
                 raise SarvamError("Offline")
-            out = translate(line, lang)
+            out = translate(english, lang)
         return f"{out.rstrip(' .,:।')}: “{quote}”." if quote else out
     with ThreadPoolExecutor(max_workers=5) as pool:
-        return " ".join(pool.map(one, parts))
+        return " ".join(j.result() for j in [with_key(pool, one, p) for p in parts])
 
 
 def look_closer(said: str, before: str) -> dict:
     """Sarvam-105B sorts the answer while Prism checks for distress. Either one can raise the alarm."""
     with ThreadPoolExecutor(max_workers=2) as pool:
-        meaning, risk = pool.submit(sort_answer, said, before), pool.submit(danger, said)
+        meaning, risk = with_key(pool, sort_answer, said, before), with_key(pool, danger, said)
         try:
             meant = meaning.result()
         except SarvamError as e:
@@ -113,8 +119,6 @@ class Practice:
     def tell(self, text: str, line: str, parts: list) -> dict:
         """What to show and what to say. If translating fails, Hindi is used, so the call never goes quiet."""
         lang = self.lang
-        if parts[0][0] == talk.CARE[1] and lang != "en":
-            lang = "hi"                                         # a helpline message is never machine translated
         if lang != "hi":
             try:
                 text = line = in_language(parts, lang, self.live())
@@ -156,7 +160,7 @@ class Practice:
         with self.guard:
             self.pending = (rules, said, why, sound)
         return {"said": said, "why": why, "rules": to_json(rules),
-                **self.tell(rules.spoken(), rules.spoken_hi(), [(rules.spoken_hi(), "")])}
+                **self.tell(rules.spoken(), rules.spoken_hi(), [("", "", s) for s in rules.spoken_en()])}
 
     def confirm(self) -> None:
         with self.guard:
@@ -221,7 +225,7 @@ class Practice:
                 self.day.log.add(self.today, self.now(), "picked")
             self.said, self.answers = [], 0
             return {"at": hit[2]["hit_at"][11:16], "why": hit[2]["why"], "said": p[2]["said"], "reason": p[2]["why"],
-                    "recording": bool(self.recording()), "ask": self.tell(*talk.ASK, [(talk.ASK[1], "")])}
+                    "recording": bool(self.recording()), "ask": self.tell(*talk.ASK, [(talk.ASK[1], "", "")])}
 
     def answer(self, said: str) -> dict:
         hit, p = self.day._last("limit_hit"), self.day._last("promise")

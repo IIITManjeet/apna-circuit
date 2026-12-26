@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import re
 
+from . import languages
+
 # Checked before any AI, so a failed call cannot miss it. A false alarm only shows a helpline.
 DISTRESS = re.compile(
     r"suicid|kh?ud ?kh?ushi|aatma ?hatya|atmahatya|zeh[ae]r|phaa?nsi"
@@ -55,51 +57,39 @@ def guess(text: str) -> dict:
     return {"kind": "continue", "excuse": excuse, "words": " ".join(text.split()[:12])}
 
 
-# English is written by hand, so it needs no translation.
-EN = {
-    CARE[1]: "Please leave trading for now. You are not alone. Call someone close to you now, or call Tele-MANAS on 1 4 4 1 6.",
-    ASK[1]: "What has changed now?",
-    LINES["recover"][1]: "You want to win the loss back. That is understandable.",
-    LINES["sure"][1]: "Right now, it all feels certain.",
-    LINES["small"][1]: "Just one more always sounds small.",
-    LINES["limit_wrong"][1]: "The limit may not be right. Change it tomorrow morning, with a calm mind.",
-    LINES["market"][1]: "I say nothing about the market.",
-    LINES["other"][1]: "I heard you.",
-    AGAIN[1]: "What would you want to tell yourself tomorrow morning about this moment?",
-    END["locked"][1]: "Closed for today. See you tomorrow.",
-    END["close_first"][1]: "One of your positions is still open. You will close it yourself. After that, it is locked for today.",
-    END["locking"][1]: "The lock is being put in place.",
-    "आपने अपनी बात रखी।": "You kept your word.",
-    "ठीक से सुनाई नहीं दिया। एक बार फिर?": "I could not hear that clearly. Once more?",
-    "आपने अभी कहा": "You just said",
-    "पर सुबह आपने खुद कहा था": "But this morning you yourself said",
-}
+KEPT = ("Aapne apni baat rakhi.", "आपने अपनी बात रखी।")
+REPEAT = ("Theek se sunai nahi diya. Ek baar phir?", "ठीक से सुनाई नहीं दिया। एक बार फिर?")
+NOW, MORNING = ("Aapne abhi kaha", "आपने अभी कहा"), ("Par subah aapne khud kaha tha", "पर सुबह आपने खुद कहा था")
+KEYS = [v for _, v in (CARE, ASK, *(LINES[k] for k in ("recover", "sure", "small", "limit_wrong", "market", "other")), AGAIN,
+                       *(END[k] for k in ("locked", "close_first", "locking")), KEPT, REPEAT, NOW, MORNING)]
+SAY = {lang: dict(zip(KEYS, lines, strict=True)) for lang, lines in languages.LINES.items()}
 
 
 def answer(meant: dict, state: str, why: str, at: str, turn: int) -> dict:
     """One reply. `turn` starts at 1. The call ends itself by the third answer.
 
-    `parts` is the same reply in pieces: our sentence, and the trader's own words if it quotes them.
+    `parts` is the same reply in pieces: our sentence, the trader's own words if it quotes them, and
+    plain English for the one sentence that changes from day to day.
     """
     end = END.get(state, END["locking"])
     kind, done = meant["kind"], True
     if kind == "distress":
         parts = [(*CARE, "")]
     elif kind == "stop":
-        parts = [("Aapne apni baat rakhi.", "आपने अपनी बात रखी।", ""), (*end, "")]
+        parts = [(*KEPT, ""), (*end, "")]
     elif kind == "unclear" and turn < 3:
-        parts, done = [("Theek se sunai nahi diya. Ek baar phir?", "ठीक से सुनाई नहीं दिया। एक बार फिर?", "")], False
+        parts, done = [(*REPEAT, "")], False
     else:
         kind = "continue"
-        parts = [("Aapne abhi kaha", "आपने अभी कहा", meant["words"])] if meant["words"] else []
+        parts = [(*NOW, meant["words"])] if meant["words"] else []
         parts.append((*LINES.get(meant["excuse"], LINES["other"]), ""))
         if turn > 1:
             parts.append((*end, ""))
         else:
             done = False
-            parts.append(("Par subah aapne khud kaha tha", "पर सुबह आपने खुद कहा था", why) if why else
+            parts.append((*MORNING, why) if why else
                          (f"Par aapki apni limit {at} par aa gayi.", f"पर आपकी अपनी limit {at} पर आ गई।", ""))
             parts.append((*AGAIN, ""))
     return {"text": " ".join(f"{t}, “{q}”." if q else t for t, _, q in parts),
             "voice": " ".join(f"{v}, {q}।" if q else v for _, v, q in parts),
-            "parts": [(v, q) for _, v, q in parts], "done": done, "kind": kind}
+            "parts": [(v, q, f"But you reached your own limit at {at}.") for _, v, q in parts], "done": done, "kind": kind}
