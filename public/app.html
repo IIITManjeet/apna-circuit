@@ -203,7 +203,7 @@ function fail(m){$('err').textContent=m;$('err').hidden=false;clearTimeout(fail.
 // A real trading day must survive a closed tab, so it is kept in the browser until the next day.
 const TODAY=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
 try{const d=TODAY();if(localStorage['real:day']&&(localStorage['real:date']??=d)!==d)for(const k of Object.keys(localStorage))if(k.startsWith('real:'))delete localStorage[k]}catch{}     // yesterday's day and recording are removed
-const WEB='web' in document.documentElement.dataset,REAL=WEB&&/[?&]real\b/.test(location.search),KEEP=REAL?['day','voice','own','chart']:[],box={at:k=>KEEP.includes(k)?[localStorage,'real:'+k]:[sessionStorage,k],get(k){try{const[s,n]=box.at(k);return s[n]}catch{}},set(k,v){try{const[s,n]=box.at(k);v==null?s.removeItem(n):s[n]=v;return true}catch{return false}}};
+const WEB='web' in document.documentElement.dataset,REAL=WEB&&/[?&]real\b/.test(location.search),KEEP=REAL?['day','voice','own','chart','on']:[],box={at:k=>KEEP.includes(k)?[localStorage,'real:'+k]:[sessionStorage,k],get(k){try{const[s,n]=box.at(k);return s[n]}catch{}},set(k,v){try{const[s,n]=box.at(k);v==null?s.removeItem(n):s[n]=v;return true}catch{return false}}};
 if(REAL)document.documentElement.dataset.real='';
 let myKey=box.get('sarvamKey')||'',blob=box.get('day')||null,myVoice=box.get('voice')||null,ownClip=box.get('own')||null,web=null,webAt=0,queue=Promise.resolve();
 const b64=b=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(b)});
