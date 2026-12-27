@@ -26,3 +26,4 @@ jobs:
           cp /tmp/fraud.txt /tmp/*.json . || true
           git add . && git commit -qm "Fraud check result" && git push -qf origin fraud-test-result
 # told 1
+# A stated loss counts
