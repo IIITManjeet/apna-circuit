@@ -20,7 +20,7 @@ function speakLang() {
   $('#tongue').textContent = english ? 'Hinglish' : 'English'; drawn.forEach(f => f());
 }
 $('#tongue').onclick = () => { english = !english; try { localStorage.lang = english ? 'en' : 'hi'; } catch { } speakLang(); };
-try { if (localStorage['real:day']) all('.pages a[href="/app"]').forEach(a => { a.href = '/app?real'; }); } catch { }        // back to the day they are in
+try { if (localStorage['real:on']) all('nav a[href="/app"]').forEach(a => { a.href = '/app?real'; }); } catch { }        // back to the day they are in
 all('a[href^="/app"]').forEach(a => a.addEventListener('click', () => { try { localStorage.lang ??= 'en'; } catch { } }));
 // A question with one right answer. A wrong pick explains itself and lets you try again.
 function question(box, q, done) {
