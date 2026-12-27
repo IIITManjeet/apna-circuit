@@ -83,6 +83,7 @@ def address(ip: str) -> str:
     """One home or phone can change the end of an IPv6 address at will, so the first half is what counts."""
     try:
         a = ipaddress.ip_address(ip)
+        a = getattr(a, "ipv4_mapped", None) or a
         return str(ipaddress.ip_network((a, 64), strict=False)) if a.version == 6 else str(a)
     except ValueError:
         return ip
@@ -251,7 +252,9 @@ def _run(req: dict, who: str) -> dict:
         if path == "/api/promise":
             if v.live() and not said:
                 raise ValueError("Apni limit boliye ya likhiye.")
-            losses = int(q.get("losses", "2") or 2)
+            if not re.fullmatch(r"[1-9]\d?", number := q.get("losses", "2").strip() or "2"):
+                raise ValueError("Loss ki ginti 1 ya usse zyada, poore number mein likhiye.")
+            losses = int(number)
             out = v.hear_promise(said, sound, losses, q.get("why", "").strip()[:150], q.get("lang", "hi"), q.get("voice", "shubh"))
         elif path == "/api/pick":
             out = v.pick()
@@ -267,8 +270,12 @@ def _run(req: dict, who: str) -> dict:
         if not OWN_KEY.get():
             raise ValueError("Pehle apni key daaliye.")
         check_key()
-    elif path != "/api/state" and not v.do(path, q):
-        raise ValueError("Yeh button yahan nahi hai.")
+    elif path != "/api/state":
+        try:
+            if not v.do(path, q):
+                raise ValueError("Yeh button yahan nahi hai.")
+        except Refused as e:                                    # the day may have moved on: a stop time passed, a lock came
+            return {"state": v.token(), "view": v.view(), "result": None, "new": v.fresh, "refused": str(e)}
     return {"state": v.token(), "view": v.view(), "result": out, "new": v.fresh}
 
 

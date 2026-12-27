@@ -1,6 +1,8 @@
 """Ways round the promise that a tester found, now closed."""
 from datetime import datetime, time
 
+from pathlib import Path
+
 import pytest
 
 from apna_circuit import web
@@ -64,3 +66,27 @@ def test_the_open_loss_is_seen_from_the_browsers_prices():
     v = web.Visit(first["state"], "1.1.1.1"); v.pending = (Rules(max_daily_loss=500), "vaada", "", None); v.confirm(); v.order("NIFTY CE", "buy")
     out = web.run({"do": "/api/state", "state": v.token(), "prices": {"NIFTY CE": 100}}, "1.1.1.1")
     assert out["view"]["ringing"] and out["view"]["state"] == "close_first"
+
+
+def test_an_open_gain_does_not_soften_the_limit():
+    v = visit(Rules(max_daily_loss=900))
+    v.order("NIFTY PE", "buy"); v.order("NIFTY CE", "buy")
+    v.prices["NIFTY PE"] = 150.0                                  # +2600 open
+    v.prices["NIFTY CE"] = 106.0
+    v.order("NIFTY CE", "sell")                                   # -910 booked
+    assert v.day.state(v.now()) == "close_first"
+    w = visit(Rules(max_daily_loss=1500)); w.order("NIFTY CE", "buy"); w.order("NIFTY PE", "buy"); w.prices["NIFTY PE"] = 150.0; w.prices["NIFTY CE"] = 106.0; w.order("NIFTY CE", "sell")
+    assert w.day.state(w.now()) == "watching"
+
+
+def test_reaching_the_limit_exactly_counts():
+    v = visit(Rules(max_daily_loss=650))
+    v.order("NIFTY CE", "buy"); v.prices["NIFTY CE"] = 110.0; v.day.tick(v.now())
+    assert v.day.state(v.now()) == "close_first"
+
+
+def test_the_page_keeps_its_pauses():
+    """Small guards against someone removing these by mistake. The browser runs cover how they behave."""
+    page = (Path(__file__).parents[1] / "apna_circuit" / "page.html").read_text("utf-8")
+    assert "if(knows&&!pause&&!adding)return buyNow();" in page and "...(pause?[gone(),fresh()]:[]),...(adding?[more2()]:[])" in page
+    assert "$('shutAll').hidden=!['close_first','locking'].includes(s.state)" in page and "$('quiet').onclick=()=>{clearInterval(ringer)" in page

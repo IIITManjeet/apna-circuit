@@ -22,6 +22,23 @@ create policy "read own" on public.checks for select to authenticated using ((se
 create policy "add own" on public.checks for insert to authenticated with check ((select auth.uid()) = owner);
 create policy "delete own" on public.checks for delete to authenticated using ((select auth.uid()) = owner);
 
+-- For a database made before checks were locked.
+alter table public.checks drop constraint if exists checks_level_check, drop constraint if exists checks_message_check, drop constraint if exists checks_sealed_check;
+alter table public.checks
+  add constraint checks_level_check check (level in ('stop', 'slow', 'none', 'unsure', 'sealed')),
+  add constraint checks_message_check check (char_length(message) between 1 and 2000 or (level = 'sealed' and char_length(message) <= 16000)),
+  add constraint checks_sealed_check check (level <> 'sealed' or (message ~ '^v1\.[A-Za-z0-9_-]+$' and signs = '[]'::jsonb));
+
+-- Lock an old readable check where it is, in one step. Only its owner can, and a locked one never changes.
+create or replace function public.seal_check(check_id uuid, locked text) returns boolean language plpgsql security definer set search_path = '' as $$
+begin
+  update public.checks set message = locked, level = 'sealed', signs = '[]'::jsonb
+    where id = check_id and owner = auth.uid() and level <> 'sealed';
+  return found;
+end $$;
+revoke all on function public.seal_check(uuid, text) from public, anon;
+grant execute on function public.seal_check(uuid, text) to authenticated;
+
 -- Keep the newest 200 for each person, so the free database cannot fill up.
 create or replace function public.trim_checks() returns trigger language plpgsql security definer set search_path = '' as $$
 begin
