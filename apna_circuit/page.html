@@ -137,6 +137,7 @@ header .me{display:block;width:40px;height:40px;border-radius:50%;overflow:hidde
       <div class="deal2"><button type="button" id="lossBtn">Loss hua</button><button type="button" id="gainBtn">Fayda hua</button></div></div></form></details>
     <div class="box"><h2><span>Aaj ke trade</span></h2><table aria-label="Aaj ke trade"><tbody id="tradeList"></tbody></table></div>
     <button id="undo" hidden>Aakhri entry hataiye</button>
+    <button id="tryBell">Ghanti sun kar dekhiye</button>
     <button id="forgetNow" hidden>Meri recording mita dijiye</button>
     <details id="autoBox"><summary>Broker app band karte hi yeh khud khule</summary><div class="stack"><p>iPhone par yeh ek baar set kijiye, kareeb do minute mein. Phir yaad rakhna nahi padega.</p><ol class="steps2"><li><b>Shortcuts</b> app kholiye, neeche <b>Automation</b> dabaiye, phir <b>+</b></li><li><b>App</b> chuniye. Apni broker app chuniye, jaise Kite ya Groww</li><li><b>Is Closed</b> par tick rakhiye, <b>Is Opened</b> se hataiye</li><li><b>Run Immediately</b> chuniye, phir <b>Next</b></li><li><b>New Blank Automation</b>, phir <b>Open URLs</b> jodiye aur yeh link daaliye:</li></ol><button type="button" id="copyLink">Link copy kijiye</button><p class="soft">Vaada bhi usi browser mein boliye jismein yeh link khulta hai. Aam taur par woh Safari hai. Android par humne abhi nahi jaancha.</p></div></details>
     <p class="soft">Yeh app aapke broker se juda nahi hai. Yeh aapko wahan trade karne se rok nahi sakta. Isliye limit lagte hi broker ka apna lock lagaiye.</p>
@@ -170,7 +171,7 @@ header .me{display:block;width:40px;height:40px;border-radius:50%;overflow:hidde
 
 <div id="call" role="dialog" aria-modal="true" aria-label="Apna Circuit ka call" hidden>
   <button id="shutAll" class="main" hidden>Meri khuli position band kijiye</button>
-  <section id="ringBox" style="text-align:center"><svg class="bell" viewBox="0 0 104 112" aria-hidden="true"><circle cx="52" cy="98" r="10" fill="#8a5a10"/><path d="M52 6c5 0 8 3 8 8 18 5 24 20 24 40 0 16 5 24 14 32H6c9-8 14-16 14-32 0-20 6-35 24-40 0-5 3-8 8-8Z" fill="#e0a526" stroke="#5c3a06" stroke-width="4" stroke-linejoin="round"/><path d="M33 34c-6 10-4 26-9 40" fill="none" stroke="#fff0b8" stroke-width="7" stroke-linecap="round"/><path d="M8 86h88" stroke="#5c3a06" stroke-width="7" stroke-linecap="round"/></svg><h1>Aapke subah ke vaade ka call hai.</h1><p class="dn" id="ringWhy"></p><button id="pick" class="main">Uthaiye</button><button id="quiet" hidden>Ghanti band kijiye</button><p class="soft">Na uthayein, tab bhi limit wahi rahegi.</p></section>
+  <section id="ringBox" style="text-align:center"><svg class="bell" viewBox="0 0 104 112" aria-hidden="true"><circle cx="52" cy="98" r="10" fill="#8a5a10"/><path d="M52 6c5 0 8 3 8 8 18 5 24 20 24 40 0 16 5 24 14 32H6c9-8 14-16 14-32 0-20 6-35 24-40 0-5 3-8 8-8Z" fill="#e0a526" stroke="#5c3a06" stroke-width="4" stroke-linejoin="round"/><path d="M33 34c-6 10-4 26-9 40" fill="none" stroke="#fff0b8" stroke-width="7" stroke-linecap="round"/><path d="M8 86h88" stroke="#5c3a06" stroke-width="7" stroke-linecap="round"/></svg><h1>Aapke subah ke vaade ka call hai.</h1><p class="dn" id="ringWhy"></p><button id="pick" class="main">Uthaiye</button><button id="unmute" hidden>Ghanti sunne ke liye dabaiye</button><button id="quiet" hidden>Ghanti band kijiye</button><p class="soft">Na uthayein, tab bhi limit wahi rahegi.</p></section>
   <section id="talkBox" hidden><div class="box"><h2 id="talkTitle" tabindex="-1"><span>Call chal raha hai</span></h2><div id="chat" aria-live="polite"></div></div>
     <div class="stack" id="reply" hidden><button id="recAnswer" class="main">Jawab boliye</button>
       <form id="typeAnswer" class="send"><label>Ya likh dijiye<input id="answerText" maxlength="200" autocomplete="off"></label><button>Bhejiye</button></form></div>
@@ -232,9 +233,14 @@ async function post(path,body){if(WEB)return webCall(path,body);const r=await fe
 let acting=0;const act=(job,area)=>async()=>{if(!area&&acting)return;acting++;const b=area?[...$(area).querySelectorAll('button:not(#hang)')]:[];b.forEach(x=>x.disabled=true);try{await job()}catch(e){fail(e.message||'Kuch gadbad hui.')}finally{acting--}b.forEach(x=>x.disabled=false)};
 
 // One player for everything, woken by the first tap, because phones block sound that starts long after a tap.
-const player=new Audio();let turn=0;addEventListener('click',()=>{if(playing)return;player.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';player.play().catch(()=>{})},{once:true,capture:true});
+const player=new Audio();let turn=0,woken=false;addEventListener('click',()=>{if(woken||playing||bell.on)return;woken=true;player.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';player.play().catch(()=>{woken=false})},{capture:true});
+// The bell is a file on that same player. iPhones mute Web Audio when the silent switch is on, and stop it when you visit another app.
+const bell={on:false,src:'/static/bell.mp3',ring(){hush();bell.on=true;loud();player.onended=player.onerror=()=>{bell.on=false};player.src=bell.src;player.play().then(()=>{$('unmute').hidden=true}).catch(()=>{if(!bell.on)return;bell.on=false;$('unmute').hidden=false;knock()})},stop(){if(bell.on){bell.on=false;player.pause()}$('unmute').hidden=true}};
+const loud=()=>{try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}};
+fetch(bell.src).then(r=>r.ok?r.blob():null).then(b=>{if(b)bell.src=URL.createObjectURL(b)}).catch(()=>{});       // kept ready, so it rings at once
+
 function play(src){return new Promise(done=>{hush();const end=playing=()=>{if(playing===end)playing=null;done()};player.onended=player.onerror=()=>playing===end&&end();player.src=src;player.play().catch(()=>end())})}
-function hush(){turn++;const end=playing;playing=null;player.pause();end?.();window.speechSynthesis?.cancel()}
+function hush(){bell.on=false;turn++;const end=playing;playing=null;player.pause();end?.();window.speechSynthesis?.cancel()}
 async function speak(d){
   if(d.audio?.length){hush();let mine=turn;for(const a of d.audio){if(mine!==turn)return;if(a==='mine'&&!myVoice)continue;const p=play(a==='mine'?myVoice:'data:audio/mpeg;base64,'+a);mine=turn;await p}return}
   if(st?.live||!window.speechSynthesis)return wait(500);
@@ -248,7 +254,7 @@ function recorder(btn,idle,done){let rec=null,busy=false,late=0;btn.onclick=asyn
     const s=await navigator.mediaDevices.getUserMedia({audio:true}),parts=[];const m=new MediaRecorder(s);
     const lim=setTimeout(()=>rec&&rec.stop(),25000);
     m.ondataavailable=e=>parts.push(e.data);
-    m.onstop=()=>{clearTimeout(lim);clearTimeout(late);tone(520,0,.2,.3);s.getTracks().forEach(t=>t.stop());rec=null;btn.textContent=idle;btn.classList.remove('rec');const b=new Blob(parts,{type:m.mimeType});if(!drop&&b.size)done(b)};
+    m.onstop=()=>{clearTimeout(lim);clearTimeout(late);tone(520,0,.2,.3);s.getTracks().forEach(t=>t.stop());loud();rec=null;btn.textContent=idle;btn.classList.remove('rec');const b=new Blob(parts,{type:m.mimeType});if(!drop&&b.size)done(b)};
     if(drop){clearTimeout(lim);s.getTracks().forEach(t=>t.stop());return}
     ctx??=new(window.AudioContext||webkitAudioContext)();await ctx.resume();tone(880,0,.16,.3);await wait(still?300:220);rec=m;m.start();btn.textContent='Sun rahe hain. Bol kar dabaiye';btn.classList.add('rec');tell('Sun rahe hain. 25 second tak bol sakte hain.');late=setTimeout(()=>tone(660,0,.12,.25),20000);
   }catch{fail('Mic nahi mila. Aap likh kar bhi aage badh sakte hain.')}finally{busy=false}}}
@@ -301,7 +307,7 @@ let since=TODAY();function draw(s){if(sealing)return;if(REAL&&s.promise)box.set(
   else show(REAL?'realView':'dayView');
   if(s.promise){(REAL?realDay:market)(s);evening(s)}
   $('careNow').hidden=!(caring||s.care)||s.state==='locked';
-  if(!s.ringing&&onCall===1){clearInterval(ringer);ringer=null;onCall=0;$('header').inert=false;$('call').hidden=true;$('dock').hidden=false}
+  if(!s.ringing&&onCall===1){bell.stop();ringer=null;onCall=0;$('header').inert=false;$('call').hidden=true;$('dock').hidden=false}
   if(s.ringing&&!onCall&&!ringer&&!(REAL&&document.hidden))ring();
   $('callAgain').hidden=s.ringing;$('shutAll').hidden=!['close_first','locking'].includes(s.state)||!s.market.some(m=>m.qty);
 }
@@ -396,18 +402,18 @@ $('forget').onclick=act(async()=>{if(WEB){box.set('voice',myVoice=null);box.set(
 
 // ---- the call
 function tone(f,at,len,vol,type='sine'){if(!ctx||ctx.state!=='running')return;const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+at;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0008,t+len);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+len)}
-function knock(){for(const at of[0,.42])for(const[m,v,l]of[[1,.3,1.3],[2.76,.16,.8],[5.4,.09,.4],[.5,.14,1.5]])tone(622*m,at,l,v);navigator.vibrate?.([150,100,150])}      // a brass bell
+function knock(){for(const at of[0,.42])for(const[m,v,l]of[[1,.3,1.3],[2.76,.16,.8],[5.4,.09,.4],[.5,.14,1.5]])tone(622*m,at,l,v);}      // the same bell without the file, if that could not play
 function thump(){tone(92,0,.22,.7,'triangle');tone(180,0,.07,.3,'square')}                                                                      // the rubber stamp
 function ring(){if($('check').open)$('check').close();onCall=1;const h=st.hisaab;$('ringWhy').textContent=`${h.limit_at||st.time} baje aapki limit lag gayi.`;
-  $('ringBox').hidden=false;$('talkBox').hidden=true;paintWorld();$('call').hidden=false;$('dock').hidden=true;scrollTo(0,0);$('pick').focus({preventScroll:true});knock();let left=5;ringer=setInterval(()=>left-->0?knock():(clearInterval(ringer),ringer=1),1500);$('quiet').hidden=false;$('header').inert=true}
+  $('ringBox').hidden=false;$('talkBox').hidden=true;paintWorld();$('call').hidden=false;$('dock').hidden=true;scrollTo(0,0);$('pick').focus({preventScroll:true});bell.ring();navigator.vibrate?.([150,100,150,600,150,100,150]);ringer=1;$('quiet').hidden=false;$('header').inert=true}
 const SCRIPT=[[/[\u0900-\u097f]/,'hi'],[/[\u0980-\u09ff]/,'bn'],[/[\u0a00-\u0a7f]/,'pa'],[/[\u0a80-\u0aff]/,'gu'],[/[\u0b00-\u0b7f]/,'or'],[/[\u0b80-\u0bff]/,'ta'],[/[\u0c00-\u0c7f]/,'te'],[/[\u0c80-\u0cff]/,'kn'],[/[\u0d00-\u0d7f]/,'ml']],tongue=x=>SCRIPT.find(([r])=>r.test(x))?.[1]||(st?.lang==='en'?'en':'hi-Latn');
 function bubble(who,text,small){const b=el('div','b '+who);b.lang=tongue(text);if(small)b.append(el('small','',small));b.append(text);$('chat').append(b);b.scrollIntoView({block:'end'})}
-const pick=act(async()=>{if(onCall>1)return;clearInterval(ringer);ringer=null;$('header').inert=true;const me=onCall=Date.now();let d;try{d=await post('/api/pick')}catch(e){onCall=0;$('header').inert=false;$('call').hidden=true;$('dock').hidden=false;draw(st);throw e}if(me!==onCall)return;
+const pick=act(async()=>{if(onCall>1)return;bell.stop();ringer=null;$('header').inert=true;const me=onCall=Date.now();let d;try{d=await post('/api/pick')}catch(e){onCall=0;$('header').inert=false;$('call').hidden=true;$('dock').hidden=false;draw(st);throw e}if(me!==onCall)return;
   $('call').hidden=false;$('dock').hidden=true;$('ringBox').hidden=true;$('talkBox').hidden=false;paintWorld();$('chat').replaceChildren();$('chat').setAttribute('aria-live',st.live?'off':'polite');$('reply').hidden=true;pick.at=Date.now();$('talkTitle').focus({preventScroll:true});await wait(still?0:700);
   bubble('am','“'+d.said+'”',d.recording?'Aap, aaj subah (aapki awaaz)':'Aap, aaj subah');
   if(d.recording)await play(WEB?myVoice:'/api/recording');else await wait(900);if(me!==onCall)return;
   bubble('us',d.ask.text);$('reply').hidden=false;$('answerText').focus();speak(d.ask)});
-$('pick').onclick=$('callAgain').onclick=$('callBack').onclick=pick;$('quiet').onclick=()=>{clearInterval(ringer);ringer=1;$('quiet').hidden=true;$('pick').focus()};
+$('pick').onclick=$('callAgain').onclick=$('callBack').onclick=pick;$('unmute').onclick=()=>bell.ring();$('tryBell').onclick=()=>{bell.ring();setTimeout(()=>{if(!onCall)bell.stop()},2600);$('realSay').textContent='Limit lagne par aisi ghanti bajegi. Nahi sunai di? Phone ki awaaz badhaiye.'};$('quiet').onclick=()=>{bell.stop();ringer=1;$('quiet').hidden=true;$('pick').focus()};
 const send=body=>act(async()=>{const me=onCall;hush();const d=await post('/api/answer',body);if(me!==onCall)return;
   bubble('me',d.said);$('answerText').value='';bubble('us',d.text);if(d.work)$('chat').append(work(d,1));if(d.done){$('reply').hidden=true;$('hang').textContent=d.kind==='distress'?'Theek hai':'Call khatam';$('hang').focus()}speak(d)},'reply')();
 recorder($('recAnswer'),'Jawab boliye',b=>st.live?send(b):(fail('Demo mode sun nahi sakta. Apna jawab likhiye.'),$('answerText').focus()));
