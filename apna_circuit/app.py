@@ -20,7 +20,7 @@ from urllib.parse import parse_qs, urlparse
 from . import check, news, notes, talk
 from .day import Day, Log, PracticeBroker, Refused, to_json
 from .engine import Rules
-from .sarvam import LANGS, VOICES, WOMEN, WORKED, SarvamError, api_key, danger, hear_bytes, sort_answer, in_english, speak_as, speak_b64, speak_fixed, understand
+from .sarvam import Despair, LANGS, VOICES, WOMEN, WORKED, SarvamError, api_key, danger, hear_bytes, sort_answer, in_english, speak_as, speak_b64, speak_fixed, understand
 
 HERE = Path(__file__).parent
 MAX_BODY = 5_000_000
@@ -165,8 +165,14 @@ class Practice:
     def hear_promise(self, said: str, sound: tuple[bytes, str] | None, losses: int, typed_why: str = "", lang: str = "hi", voice: str = "shubh") -> dict:
         self.voice = voice if voice in VOICES else "shubh"
         self.lang = lang if lang in LANGS else "hi"
+        care = {"care": True, "said": said, **self.tell(talk.CARE[0], [(talk.CARE[1], "")])} if talk.is_distress(f"{said} {typed_why}") else None
+        if care:                                                # never a promise, and never quoted back
+            return care
         if self.live():
-            rules, why = understand(said, self.lang)
+            try:
+                rules, why = understand(said, self.lang, with_key)
+            except Despair:
+                return {"care": True, "said": said, **self.tell(talk.CARE[0], [(talk.CARE[1], "")])}
         else:                                                   # demo mode cannot understand speech
             rules = Rules(max_losses=losses)
             why = typed_why or (said.partition("kyunki")[2] or said.partition("क्योंकि")[2]).strip(" .,।")
@@ -260,6 +266,8 @@ class Practice:
             meant = look_closer(said, before, self.lang)
         else:
             meant = talk.guess(said)
+            if self.lang not in ("hi", "en"):                   # our word lists cannot read it well, so it is not repeated back
+                meant = {**meant, "words": ""}
         with self.guard:
             self.said.append(said)
             self.answers += 1

@@ -80,6 +80,7 @@ class Meter:
 
 
 METER = Meter()
+DAILY = Meter(160, 10**9, 86400)                      # one address in a day, so that nobody can use up everyone's share
 
 
 def address(ip: str) -> str:
@@ -110,7 +111,7 @@ class Visit(app.Practice):
             self.real = real
             self.start()
             return
-        self.real = bool(d.get("real"))
+        self.real, self.undone = bool(d.get("real")), int(d.get("undone") or 0)
         self.today, self.turns = date.fromisoformat(d["today"]), d["turns"]
         self.broker = MemoryBroker(d["orders"], d["flags"])
         self.day = Day(self.today, MemoryLog(d["rows"]), self.broker)
@@ -139,23 +140,31 @@ class Visit(app.Practice):
         if self.real:
             self.day.close = time(23, 59)
 
-    def result(self, amount: str) -> None:
-        """One finished trade at their own broker, as they tell it: -500 or 1200. Kept as a buy and a sell, so the usual counting and lock apply."""
-        if not re.fullmatch(r"-?[1-9]\d{0,6}", amount):
+    def told(self, amounts: str) -> None:
+        """Several trades told in one breath, saved together: all of them or none, so a lost connection cannot count one twice."""
+        each = amounts.split(",")
+        if not 1 <= len(each) <= 20 or not all(re.fullmatch(r"0|-?[1-9]\d{0,6}", a) for a in each):
             raise ValueError("Rakam poore rupaye mein likhiye, 1 se 99,99,999 tak.")
         if not self.day.rules:
-            raise Refused("Pehle aaj ka vaada.")
-        if self.day.tick(self.now()) != "watching":
+            raise Refused("Naya din hai. Pehle aaj ka vaada boliye.")
+        now = self.now()
+        if self.day.tick(now) != "watching":
             raise Refused("Aaj ke liye band hai. Kal milte hain.")
-        name, now = f"Trade {len(self.broker.orders) // 2 + 1}", self.now()
-        self.broker.place(name, "buy", 1, 10**8, now)
-        self.broker.place(name, "sell", 1, 10**8 + int(amount), now)
+        for a in each:
+            name = f"Trade {len(self.broker.orders) // 2 + 1}"
+            self.broker.place(name, "buy", 1, 10**8, now)
+            self.broker.place(name, "sell", 1, 10**8 + int(a), now)
         self.day.tick(now)
 
+    undone, UNDO = 0, 2
+
     def undo(self) -> None:
-        """Take back the last entry, if it was typed wrongly. Not after the limit."""
+        """Take back the last entry, if it was typed wrongly. Twice a day at most, and not after the limit."""
         if self.day.tick(self.now()) != "watching" or not self.broker.orders:
             raise Refused("Ab yeh entry nahi hat sakti.")
+        if self.undone >= self.UNDO:
+            raise Refused("Aaj do entry hata chuke hain. Ab aur nahi hat sakti.")
+        self.undone += 1
         gone = {f"fill:{len(self.broker.orders) - i}" for i in (0, 1)}
         self.day.log.rows = [r for r in self.day.log.rows if r[3] not in gone]
         del self.broker.orders[-2:]
@@ -181,14 +190,14 @@ class Visit(app.Practice):
     def do(self, path: str, q: dict) -> bool:
         if not self.real:
             return super().do(path, q)
-        jobs = {"/api/confirm": self.confirm, "/api/trade": lambda: self.result(q.get("result", "")), "/api/undo": self.undo, "/api/stop": self.stop, "/api/forget": self.forget}
+        jobs = {"/api/confirm": self.confirm, "/api/trade": lambda: self.told(q.get("result", "")), "/api/undo": self.undo, "/api/stop": self.stop, "/api/forget": self.forget}
         if path in jobs:
             jobs[path]()
         return path in jobs
 
     def token(self) -> str:
         p = self.pending
-        return seal({"today": str(self.today), "real": self.real, "turns": self.turns, "lang": self.lang, "voice": self.voice, "orders": self.broker.orders,
+        return seal({"today": str(self.today), "real": self.real, "undone": self.undone, "turns": self.turns, "lang": self.lang, "voice": self.voice, "orders": self.broker.orders,
                      "flags": sorted(self.broker.flags), "rows": self.day.log.rows, "base": self.base.isoformat(),
                      "zero": self.zero, "prices": self.prices, "said": self.said[-4:], "answers": self.answers,
                      "pending": p and [to_json(p[0]), p[1], p[2]]})
@@ -220,7 +229,7 @@ class Visit(app.Practice):
     def spend(self) -> None:
         """Called once before a request that uses Sarvam. Over the limit, the day goes on in typed mode."""
         if self.live() and not OWN_KEY.get():
-            if METER.allow(self.who):
+            if DAILY.allow(self.who) and METER.allow(self.who):
                 self.turns += 1
                 self.spent = True                              # this request is paid for, even if it was the last free one
             else:
@@ -333,6 +342,10 @@ def _run(req: dict, who: str) -> dict:
     if path in ("/api/promise", "/api/answer", "/api/pick", "/api/note", *(("/api/say", "/api/pause") if v.real else ())):
         if path == "/api/promise" and q.get("plain"):            # set by hand, with no AI at all
             v.off = True
+        if path in ("/api/answer", "/api/pick") and not v.day._last("limit_hit"):      # nothing to answer: do not spend a turn on it
+            raise ValueError("Abhi koi call nahi hai.")
+        if path == "/api/pause" and q.get("sign") not in told.SIGNS:
+            raise ValueError("Abhi rukne ki baat nahi hai.")
         v.spend()
         if path == "/api/promise" and not q.get("plain") and req.get("live") and not v.live():      # never make up a promise for someone who spoke one
             raise ValueError(OVER)
@@ -351,10 +364,14 @@ def _run(req: dict, who: str) -> dict:
         elif path == "/api/say":
             if not said:
                 raise ValueError("Kuch sunai nahi diya. Phir boliye, ya rakam likhiye.")
-            if v.day.tick(v.now()) != "watching":
-                raise Refused("Aaj ke liye band hai. Kal milte hain." if v.day.rules else "Pehle aaj ka vaada.")
-            out = told.take(said, v.live(), app.with_key)
+            open_now = v.day.tick(v.now()) == "watching"
+            if not open_now and not talk.is_distress(said):
+                raise Refused("Aaj ke liye band hai. Kal milte hain." if v.day.rules else "Naya din hai. Pehle aaj ka vaada boliye.")
+            out = told.take(said, v.live() and open_now, app.with_key)
+            if not open_now:
+                out["trades"], out["missing"] = [], 0
             if out["care"]:
+                v.day.log.add(v.today, v.now(), "answer", meant="distress", excuse="other")      # so the helpline stays on screen
                 out.update(v.tell(talk.CARE[0], [(*talk.CARE[1:], "")]))
         elif path == "/api/pause":
             own_voice(v, req, who)
@@ -362,7 +379,7 @@ def _run(req: dict, who: str) -> dict:
         elif path == "/api/note":
             if not said:
                 raise ValueError("Kuch sunai nahi diya. Likh kar bhejiye.")
-            out = notes.take(said, v.live(), app.with_key)
+            out = {**notes.take(check.hidden(said), v.live(), app.with_key), "text": said}      # phone, account and UPI details stay here
         else:
             if not said:
                 raise ValueError("Kuch sunai nahi diya. Likh kar bhejiye.")

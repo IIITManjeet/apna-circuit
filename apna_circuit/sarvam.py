@@ -64,6 +64,8 @@ SPOKEN = {
     "max_daily_loss": "Does the speaker give an AMOUNT OF MONEY, in rupees, that they must not lose more than? A number of losses or trades is not that.",
     "max_trades": "Does the speaker limit HOW MANY TRADES they will take in total today (only three trades, max 4 trades)? A number of losses is not that.",
     "stop_time": "Does the speaker name a CLOCK TIME after which they will not trade (after 11, by 2:30, dopahar do baje)? Just saying today, or saying they will stop, is not that.",
+    "reason": "Does the speaker give a REASON for stopping, beyond the limit itself: whose money it is, what the money is for, a person, a past loss? Only naming the limit, or saying they will stop, is not a reason.",
+    "danger": "Does the speaker hint at suicide, self-harm, or feeling that life is over or not worth living? Being afraid of losing money is not that.",
 }
 
 
@@ -147,10 +149,10 @@ def hear(audio: Path) -> str:
     return hear_bytes(Path(audio).read_bytes(), Path(audio).name)
 
 
-def hear_bytes(data: bytes, name: str) -> str:
+def hear_bytes(data: bytes, name: str, wait: float = 25) -> str:
     """Saaras v4 in codemix mode. This endpoint takes up to 30 seconds of audio."""
     out = _post("/speech-to-text", files={"file": (name, data, SOUNDS.get(Path(name).suffix, "audio/webm"))},
-                data={"model": "saaras:v4", "mode": "codemix", "language_code": "unknown"})
+                data={"model": "saaras:v4", "mode": "codemix", "language_code": "unknown"}, timeout=(4, wait))
     text = _pick(out, "transcript").strip()
     if not text:
         raise SarvamError("Awaaz saaf nahi aayi. Please say it again.")
@@ -279,6 +281,10 @@ def in_english(text: str, lang: str) -> str:
         return ""
 
 
+class Despair(SarvamError):
+    """The promise itself sounds like the person may be in danger. It must not become a promise that is quoted back."""
+
+
 def spoken(text: str) -> dict[str, float]:
     """For each kind of limit, Prism's chance that they really said one."""
     out = judge(text, {k: {"type": "noul", "instructions": q} for k, q in SPOKEN.items()})
@@ -304,16 +310,18 @@ def understand(text: str, lang: str = "hi", run=None) -> tuple[Rules, str]:
         except SarvamError as e:                                        # the confirm screen still shows every limit
             print("Prism skipped:", e)
             heard = {}
+        if heard.get("danger", 0) >= 0.5:
+            raise Despair("care")
         try:
             d = json.loads(content)
             d = {**d, **{k: None for k in FIELDS if heard.get(k, 1) < 0.5}}
         except (TypeError, ValueError) as e:
             raise SarvamError("Could not understand the rule. Please say it again.") from e
-        return rules_from_json(json.dumps(d)), BECAUSE.sub("", exact(d.get("why"), text))
+        return rules_from_json(json.dumps(d)), BECAUSE.sub("", exact(d.get("why"), text)) if heard.get("reason", 1) >= 0.5 else ""
     try:
         return ask(text)
     except SarvamError as e:
-        if e.status:
+        if e.status or isinstance(e, Despair):
             raise
         english = in_english(text, lang if lang not in ("hi", "en") else "auto")
         if not english:
@@ -357,12 +365,12 @@ def speak_as(clip: bytes, said: str, text: str, lang: str) -> str:
     Measured on 27 December: a very short Hindi line came back with extra words in 7 of 8 tries, and longer replies were right in 16 of 16.
     """
     audio = _pick(_post("/voices/clone", data={"text": text, "language_code": LANGS[lang], "output_audio_codec": "mp3", "ref_text": said[:500]},
-                        files={"ref_audio": ("me.wav", clip, "audio/wav")}, timeout=(4, 10)), "audio")
+                        files={"ref_audio": ("me.wav", clip, "audio/wav")}, timeout=(4, 8)), "audio")
     plain = lambda t: re.sub(r"[^\w\u0900-\u0d7f]+|[\u0964_]", "", t.lower())
     done = WORKED.get() or []
     quiet = WORKED.set(None)                                 # this listening is our own check, not the visitor being heard
     try:
-        back = hear_bytes(base64.b64decode(audio), "check.mp3")
+        back = hear_bytes(base64.b64decode(audio), "check.mp3", 5)
     finally:
         WORKED.reset(quiet)
     if difflib.SequenceMatcher(None, plain(text), plain(back)).ratio() < 0.8:

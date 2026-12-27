@@ -41,7 +41,7 @@ def test_a_wrong_entry_can_be_removed_before_the_limit(day):
     day("/api/trade", result="-10"); assert day("/api/trade", result="-10")["view"]["state"] == "locked"
 
 
-@pytest.mark.parametrize("bad", ["", "0", "-0", "12.5", "abc", "99999999", "1e5", "--5", " 5"])
+@pytest.mark.parametrize("bad", ["", "-0", "1,,2", "1,", "12.5", "abc", "99999999", "1e5", "--5", " 5"])
 def test_strange_amounts_are_explained(day, bad):
     start(day)
     with pytest.raises(ValueError, match="poore rupaye"):
@@ -51,8 +51,8 @@ def test_strange_amounts_are_explained(day, bad):
 def test_a_rupee_limit_counts_profit_too(day, monkeypatch):
     from apna_circuit.engine import Rules
     v = web.Visit(None, "1.1.1.1", True); v.pending = (Rules(max_daily_loss=2000), "vaada", "", None); v.confirm()
-    v.result("-1500"); v.result("1000"); assert v.view()["state"] == "watching"
-    v.result("-1500"); assert v.view()["state"] == "locked"                    # exactly 2000 down
+    v.told("-1500"); v.told("1000"); assert v.view()["state"] == "watching"
+    v.told("-1500"); assert v.view()["state"] == "locked"                    # exactly 2000 down
 
 
 def test_it_works_at_night_and_shows_the_real_time(day, monkeypatch):

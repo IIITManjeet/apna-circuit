@@ -41,7 +41,7 @@ button:disabled{opacity:.36;cursor:default}
 button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #79a7ff;outline-offset:2px}
 input{font:inherit;width:100%;min-height:46px;border:1px solid var(--dim);border-radius:4px;padding:6px 10px;background:var(--bg);color:var(--hi)}input::placeholder{color:var(--dim);opacity:1}
 label{display:block;color:var(--dim);font-size:14px}#lang{display:block;width:100%;min-height:48px;margin-top:4px;font-size:17px}
-.kv{display:grid;grid-template-columns:minmax(86px,max-content) minmax(0,1fr);gap:0}.kv>*{padding:8px 12px;border-top:1px solid var(--line)}.kv>:nth-child(-n+2){border-top:0}.kv dt{color:var(--dim)}.kv dd{margin:0;text-align:right;color:var(--hi);font-weight:600;overflow-wrap:anywhere}
+.kv{display:grid;grid-template-columns:minmax(86px,max-content) minmax(0,1fr);gap:0}.kv>*{padding:8px 12px;border-top:1px solid var(--line)}.kv>:nth-child(-n+2){border-top:0}.kv dt{color:var(--dim)}.kv dd{margin:0;text-align:right;color:var(--hi);font-weight:600;overflow-wrap:break-word;min-width:0}
 .kv dd input{text-align:right;max-width:100%}.kv label{display:contents}
 dl{margin:0}
 .up{color:var(--up)}.dn{color:var(--dn)}
@@ -89,6 +89,7 @@ header .me{display:block;width:40px;height:40px;border-radius:50%;overflow:hidde
 <div class="wrap" id="wrap">
 <div class="art" id="art"><canvas id="world" aria-hidden="true"></canvas></div>
 <main id="dock">
+  <div class="halt2" id="careNow" hidden><h2>Aap akele nahi hain</h2><p id="careText">Kisi apne se abhi baat kijiye.</p><p>Tele-MANAS, din-raat: <a href="tel:14416"><b>14416</b></a></p></div>
   <section id="morning" hidden>
     <div class="about"><p class="ifP"><b>Pretend paise se trading ki practice.</b> Apni loss limit boliye. Limit lagte hi aapki apni awaaz ka call aayega, aur aaj ki trading band ho jaayegi.</p><p class="ifR"><b>Aapke asli trading din ke liye.</b> Apni loss limit boliye. Trade apne broker mein kijiye, aur har trade ke baad ek line boliye. Limit lagte hi aapki apni awaaz ka call aayega.</p>
       <p><a class="ifP" id="toReal" href="/app?real">Asli trading din par istemal kijiye</a><a class="ifR" href="/app">Pehle pretend paise se practice kijiye</a></p></div>
@@ -118,7 +119,7 @@ header .me{display:block;width:40px;height:40px;border-radius:50%;overflow:hidde
     <div class="cert" id="deed"><p class="soft">Vaada Patra</p><h1 id="said"></h1><dl class="kv" id="limits"></dl><p class="soft" id="whyLine"></p><span class="stamp" id="ok" hidden>MANZOOR</span></div>
     <p id="loose" hidden><b>Yeh limit bahut door hai.</b> Itne loss ke baad rukna shayad kaam na aaye. Chaahein toh chhoti limit boliye.</p>
     <p>Limit lagne ke baad <b>aaj ke liye band.</b> Unlock ka button nahi hai. Khuli position aap khud band karenge.</p>
-    <label class="own" id="ownRow" hidden><input type="checkbox" id="own"><span><b>Call par jawab bhi meri awaaz mein ho.</b> <span>Yeh meri apni awaaz hai, aur main Sarvam ko isse jawab banane ki anumati deta/deti hoon.</span> <small>Har jawab ke saath recording ke pehle 15 second Sarvam ko jaate hain. Hum koi awaaz save nahi karte.</small></span></label>
+    <label class="own" id="ownRow" hidden><input type="checkbox" id="own"><span><b>Call par jawab bhi meri awaaz mein ho.</b> <span>Main 18 saal ya usse bada hoon, yeh meri apni awaaz hai, aur main Sarvam ko isse jawab banane ki anumati deta/deti hoon.</span> <small>Har jawab ke saath recording ke pehle 15 second Sarvam ko jaate hain. Hum koi awaaz save nahi karte.</small></span></label>
     <button id="yes" class="main">Mohar lagaiye, yahi mera vaada hai</button>
     <button id="again">Dobara boliye</button>
     <div id="workBox"></div>
@@ -132,11 +133,11 @@ header .me{display:block;width:40px;height:40px;border-radius:50%;overflow:hidde
       <div class="pad stack" id="heard" hidden><p id="heardSaid"></p><div id="heardList"></div><p id="heardWarn" hidden><b>Isse aapki limit lag jaayegi.</b></p><div class="deal3"><button type="button" class="main" id="heardYes">Sahi hai, likh lijiye</button><button type="button" id="heardNo">Nahi, phir se</button></div></div>
       <p id="realSay" class="pad" role="status"></p></div>
     <div class="halt2" id="pauseBox" hidden><h2 id="pauseTitle">Ek minute rukiye</h2><p id="pauseText"></p><p id="pauseNote" hidden></p><button type="button" class="main" id="stopNow">Aaj yahin rukta hoon</button><button type="button" id="goOn">Nahi, soch kar aage</button><div id="pauseWork"></div><p class="soft">Yeh sirf aapke shabd dekhta hai, aapka mood nahi. Galat bhi ho sakta hai.</p></div>
-    <div class="halt2" id="careNow" hidden><h2>Aap akele nahi hain</h2><p id="careText"></p><p>Tele-MANAS, din-raat: <a href="tel:14416"><b>14416</b></a></p></div>
-    <details id="typeTrade"><summary>Likh kar batana hai</summary><form class="box" id="realForm"><div class="pad stack"><label>Kitne rupaye<input id="amount" inputmode="numeric" type="number" min="1" max="9999999" step="1" autocomplete="off"></label>
+    <details id="typeTrade"><summary>Likh kar batana hai</summary><form class="box" id="lineForm"><div class="pad stack"><label>Ek line mein likhiye<input id="line" maxlength="300" autocomplete="off" placeholder="500 gaya, ab recover karta hoon"></label><button class="main">Samjhiye</button></div></form><form class="box" id="realForm"><div class="pad stack"><label>Ya sirf rakam, rupaye mein<input id="amount" inputmode="numeric" type="number" min="1" max="9999999" step="1" autocomplete="off"></label>
       <div class="deal2"><button type="button" id="lossBtn">Loss hua</button><button type="button" id="gainBtn">Fayda hua</button></div></div></form></details>
     <div class="box"><h2><span>Aaj ke trade</span></h2><table aria-label="Aaj ke trade"><tbody id="tradeList"></tbody></table></div>
     <button id="undo" hidden>Aakhri entry hataiye</button>
+    <button id="forgetNow" hidden>Meri recording mita dijiye</button>
     <details id="autoBox"><summary>Broker app band karte hi yeh khud khule</summary><div class="stack"><p>iPhone par yeh ek baar set kijiye, kareeb do minute mein. Phir yaad rakhna nahi padega.</p><ol class="steps2"><li><b>Shortcuts</b> app kholiye, neeche <b>Automation</b> dabaiye, phir <b>+</b></li><li><b>App</b> chuniye. Apni broker app chuniye, jaise Kite ya Groww</li><li><b>Is Closed</b> par tick rakhiye, <b>Is Opened</b> se hataiye</li><li><b>Run Immediately</b> chuniye, phir <b>Next</b></li><li><b>New Blank Automation</b>, phir <b>Open URLs</b> jodiye aur yeh link daaliye:</li></ol><button type="button" id="copyLink">Link copy kijiye</button><p class="soft">Vaada bhi usi browser mein boliye jismein yeh link khulta hai. Aam taur par woh Safari hai. Android par humne abhi nahi jaancha.</p></div></details>
     <p class="soft">Yeh app aapke broker se juda nahi hai. Yeh aapko wahan trade karne se rok nahi sakta. Isliye limit lagte hi broker ka apna lock lagaiye.</p>
   </section>
@@ -200,7 +201,9 @@ const STATES={watching:['Practice','on'],not_watching:['Data ruka hai','bad'],cl
 function fail(m){$('err').textContent=m;$('err').hidden=false;clearTimeout(fail.t);fail.t=setTimeout(()=>$('err').hidden=true,10000)}
 // Hosted version: this browser keeps the day (signed by the server) and moves the pretend prices.
 // A real trading day must survive a closed tab, so it is kept in the browser until the next day.
-const WEB='web' in document.documentElement.dataset,REAL=WEB&&/[?&]real\b/.test(location.search),KEEP=REAL?['day','voice','own','chart']:[],box={at:k=>KEEP.includes(k)?[localStorage,'real:'+k]:[sessionStorage,k],get(k){try{const[s,n]=box.at(k);return s[n]}catch{}},set(k,v){try{const[s,n]=box.at(k);v==null?s.removeItem(n):s[n]=v}catch{}}};
+const TODAY=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
+try{const d=TODAY();if(localStorage['real:day']&&(localStorage['real:date']??=d)!==d)for(const k of Object.keys(localStorage))if(k.startsWith('real:'))delete localStorage[k]}catch{}     // yesterday's day and recording are removed
+const WEB='web' in document.documentElement.dataset,REAL=WEB&&/[?&]real\b/.test(location.search),KEEP=REAL?['day','voice','own','chart']:[],box={at:k=>KEEP.includes(k)?[localStorage,'real:'+k]:[sessionStorage,k],get(k){try{const[s,n]=box.at(k);return s[n]}catch{}},set(k,v){try{const[s,n]=box.at(k);v==null?s.removeItem(n):s[n]=v;return true}catch{return false}}};
 if(REAL)document.documentElement.dataset.real='';
 let myKey=box.get('sarvamKey')||'',blob=box.get('day')||null,myVoice=box.get('voice')||null,ownClip=box.get('own')||null,web=null,webAt=0,queue=Promise.resolve();
 const b64=b=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(b)});
@@ -208,15 +211,17 @@ const b64=b=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.re
 async function clip15(b){ctx??=new(window.AudioContext||webkitAudioContext)();const s=await ctx.decodeAudioData(await b.arrayBuffer()),n=Math.floor(Math.min(14.9,s.duration)*16000),o=new OfflineAudioContext(1,n,16000),p=o.createBufferSource();p.buffer=s;p.connect(o.destination);p.start();
   const f=(await o.startRendering()).getChannelData(0),v=new DataView(new ArrayBuffer(44+n*2)),w=(i,t)=>[...t].forEach((c,k)=>v.setUint8(i+k,c.charCodeAt(0)));w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
   for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,f[i]))*32767,true);return(await b64(new Blob([v]))).split(',')[1]}
-function webCall(path,body){const job=queue.then(async()=>{if(REAL){blob=box.get('day')||blob;myVoice=box.get('voice')||null;ownClip=box.get('own')||null}     // another tab may have moved the day on
+// On a real day only one tab at a time may read, send and save, so tabs opened by themselves never undo each other.
+let kept=true;const alone=f=>REAL&&navigator.locks?navigator.locks.request('real-day',f):f();
+function webCall(path,body){const job=queue.then(()=>alone(async()=>{if(REAL&&kept){blob=box.get('day')||blob;myVoice=box.get('voice')||null;ownClip=box.get('own')||null}     // another tab may have moved the day on
     const u=new URL(path,location),req={live:!!web?.live,real:REAL,do:u.pathname,q:Object.fromEntries(u.searchParams),state:blob,prices:web&&Object.fromEntries(web.market.map(x=>[x.symbol,x.price]))};
     if(body instanceof Blob&&!web?.live)req.text='';else if(body instanceof Blob){req.kind=body.type;req.audio=(await b64(body)).split(',')[1]}else req.text=body||'';if(ownClip&&['/api/answer','/api/pause'].includes(u.pathname))req.own={agree:true,audio:ownClip};
     const r=await fetch('/api/do',{method:'POST',...(AbortSignal.timeout?{signal:AbortSignal.timeout(45000)}:{}),headers:{'Content-Type':'application/json',...(myKey&&{'X-Sarvam-Key':myKey})},body:JSON.stringify(req)}).catch(()=>{throw new Error('Connect nahi ho paaya. Internet dekh kar phir koshish kijiye.')}),d=await r.json().catch(()=>({error:'Server ne jawab nahi diya.'}));if(!r.ok){if(u.pathname==='/api/promise')rough=true;if(d.error?.startsWith('Free round khatam')&&web){web.live=false;web.key='needed'}throw new Error(d.error)}
-    blob=d.state;box.set('day',blob);const old=web?.market;web=d.view;webAt=Date.now();
+    blob=d.state;if(!box.set('day',blob)&&REAL&&kept){kept=false;setTimeout(()=>fail('Yeh browser aaj ka din yaad nahi rakh pa raha. Is tab ko khula rakhiye.'),50)}if(REAL)try{localStorage['real:date']=TODAY()}catch{}const old=web?.market;web=d.view;webAt=Date.now();
     if(d.new){if(u.pathname!=='/api/confirm'){box.set('voice',myVoice=null);box.set('own',ownClip=null)}}else{const keep=JSON.parse(box.get('chart')||'null');web.market.forEach((x,i)=>{const c=old?.[i].candles||keep?.[i];if(c){x.candles=c;move(x,x.price)}})}
     box.set('chart',JSON.stringify(web.market.map(x=>x.candles)));
     if(u.pathname==='/api/confirm'){myVoice=sound?await b64(sound):null;box.set('voice',myVoice);ownClip=sound&&!$('ownRow').hidden&&$('own').checked?await clip15(sound).catch(()=>null):null;box.set('own',ownClip)}if(u.pathname==='/api/forget'){box.set('voice',myVoice=null);box.set('own',ownClip=null)}
-    if(web.promise)web.promise.recording=!!myVoice;if(d.refused)throw new Error(d.refused);return d.result?{...d.result,recording:!!myVoice,work:d.work}:web});queue=job.catch(()=>{});return job}
+    if(web.promise)web.promise.recording=!!myVoice;if(d.refused)throw new Error(d.refused);return d.result?{...d.result,recording:!!myVoice,work:d.work}:web}));queue=job.catch(()=>{});return job}
 function move(x,p){x.price=Math.max(5,Math.round(p*100)/100);const c=x.candles.at(-1);c[1]=Math.max(c[1],x.price);c[2]=Math.min(c[2],x.price);c[3]=x.price;if(x.qty)x.open=Math.round((x.price-x.avg)*x.qty)}
 let beats=0;function webBeat(){beats++;const start=web.t0??=((h,m)=>h*60+m)(...web.time.split(':').map(Number)),now=Math.min(929,start+Math.floor((Date.now()-webAt)/60000));web.time=`${String(now/60|0).padStart(2,'0')}:${String(now%60).padStart(2,'0')}`;if(REAL)web.time=new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit'});else
  
@@ -253,6 +258,7 @@ function recorder(btn,idle,done){let rec=null,busy=false,late=0;btn.onclick=asyn
 const DID={saaras:'Saaras ne suna',mayura:'Mayura ne bhasha samjhi',llm:['Sarvam-105B ne limit aur wajah dhoondhi','Sarvam-105B ne jawab samjha','Sarvam-105B ne trade dhoondha'],prism:['Prism ne mushkil ke nishaan dekhe','Prism ne mushkil ke nishaan dekhe','Prism ne aapke shabdon mein ishaare dekhe'],gemma:'EmbeddingGemma ne purani galti se milaya',bulbul:'Bulbul ne bola',clone:'Voice Cloning ne aapki awaaz mein bola'},ORDER=['saaras','mayura','llm','prism','gemma','clone','bulbul'];
 function work(d,i){const w=d.work,p=el('p','work');if(!w)return p;p.append(el('b','','Sarvam ka kaam'),...ORDER.filter(k=>w.models.includes(k)).map(k=>el('span','',Array.isArray(DID[k])?DID[k][i]:DID[k])),el('small','',`${w.seconds} second`));return p}
 async function promised(d){
+  if(d.care){dropRec();sound=null;return comfort(d)}        // not kept, not quoted back
   $('ok').hidden=true;$('said').textContent='“'+d.said+'”';$('said').lang=tongue(d.said);$('whyLine').textContent=d.why?'Wajah: “'+d.why+'”':'Wajah nahi mili. Bolenge toh call par yaad dila paunga.';
   const r=d.rules,list=[['Order','STOP'],['Kis par','Main khud']];if(r.max_losses!=null)list.push(['Loss ke baad band',r.max_losses,'dn']);if(r.max_daily_loss!=null)list.push(['Rupaye ka loss',rs(+r.max_daily_loss),'dn']);if(r.max_trades!=null)list.push(['Trade, bas itne',r.max_trades,'dn']);if(r.stop_time!=null)list.push(['Is time ke baad band',r.stop_time.slice(0,5),'dn']);
   rows($('limits'),[...list,['Validity','Aaj, cancel nahi hoga']]);
@@ -285,13 +291,17 @@ function tape(s){const key=s.orders.length+s.state;if(tape.k===key&&Date.now()-t
   $('tape').replaceChildren(...[0,1,2].map(()=>{const d=el('div');d.append(...bits.map(([t,c])=>el('span',c||'',t)));return d}))}
 addEventListener('world',paintWorld);
 {let n=[];try{n=JSON.parse(localStorage.notes||'[]')}catch{}if(n.length){const c={};n.forEach(x=>c[x.kind]=(c[x.kind]||0)+1);const top=n.filter(x=>x.kind!=='other').sort((a,b)=>c[b.kind]-c[a.kind]||b.at-a.at)[0]||n.at(-1);$('past').append(el('b','','Aapki purani note'),'“'+top.text.slice(0,140)+'”');$('past').hidden=false}}
-function draw(s){if(sealing)return;st=s;keyShown();paintWorld();tape(s);
+// Words of despair, in a promise or after a trade: help first, and it stays on the screen.
+let caring=false;function comfort(d){caring=true;$('careText').textContent=d.text;$('careNow').hidden=false;$('careNow').scrollIntoView({block:'center'});speak(d)}
+let since=TODAY();function draw(s){if(sealing)return;if(REAL&&st?.promise&&!s.promise&&since!==TODAY())setTimeout(()=>fail('Naya din hai. Kal ka hisaab hat gaya. Aaj ka vaada boliye.'),50);since=TODAY();st=s;keyShown();paintWorld();tape(s);
   const [t,c]=STATES[s.state]||[s.state,''];said(s);$('pill').textContent=t+(s.promise?' '+s.time:'');$('pill').className='pill '+c;
   $('demoBox').hidden=s.live&&!rough;$('typeBox').hidden=!s.live;
   if(!s.promise){if(screen!=='confirm')show('morning')}
   else if(s.state==='locked'){if(!onCall)show('lockedView')}
   else show(REAL?'realView':'dayView');
   if(s.promise){(REAL?realDay:market)(s);evening(s)}
+  $('careNow').hidden=!(caring||s.care)||s.state==='locked';
+  if(!s.ringing&&onCall===1){clearInterval(ringer);ringer=null;onCall=0;$('header').inert=false;$('call').hidden=true;$('dock').hidden=false}
   if(s.ringing&&!onCall&&!ringer&&!(REAL&&document.hidden))ring();
   $('callAgain').hidden=s.ringing;$('shutAll').hidden=!['close_first','locking'].includes(s.state)||!s.market.some(m=>m.qty);
 }
@@ -304,8 +314,8 @@ function counter(s){const r=s.promise.rules,h=s.hisaab;const byLoss=r.max_losses
   flap($('count'),cap?`${used}/${cap}`:String(used));$('countName').textContent=byLoss?'loss wale trade':'trade';flap($('result'),money(h.result));$('result').className='big flap '+mood(h.result);
   const o=[];if(r.max_daily_loss!=null)o.push(rs(-r.max_daily_loss)+' par band');if(r.max_trades!=null&&byLoss)o.push(`Trade ${h.trades}/${r.max_trades}`);if(r.stop_time!=null)o.push(r.stop_time.slice(0,5)+' par band');$('others').textContent=o.join(', ');}
 // A real day: they trade at their own broker, and say here how each trade ended.
-let sure=0;function realDay(s){counter(s);const t=s.trades||[];$('undo').hidden=!t.length||s.state!=='watching';
-  $('tradeList').replaceChildren(...(t.length?t.map(x=>{const r=el('tr');r.append(el('td','',x.time),el('td',mood(x.result),(x.result<0?'Loss ':'Fayda ')+rs(Math.abs(x.result))));return r}):[(()=>{const r=el('tr');r.append(el('td','','Abhi koi trade nahi likha'));return r})()]))}
+let sure=0;function realDay(s){counter(s);const t=s.trades||[];$('undo').hidden=!t.length||s.state!=='watching';$('forgetNow').hidden=!myVoice;
+  $('tradeList').replaceChildren(...(t.length?t.map(x=>{const r=el('tr');r.append(el('td','',x.time),el('td',mood(x.result),x.result?(x.result<0?'Loss ':'Fayda ')+rs(Math.abs(x.result)):'Barabar'));return r}):[(()=>{const r=el('tr');r.append(el('td','','Abhi koi trade nahi likha'));return r})()]))}
 const entered=sign=>act(async()=>{const n=Math.round(+$('amount').value);if(!(n>0&&n<1e7)){$('amount').focus();throw new Error('Rakam poore rupaye mein likhiye, 1 se 99,99,999 tak.')}
   const r=st.promise.rules,h=st.hisaab,ends=sign<0&&(r.max_losses!=null&&h.losses+1>=r.max_losses||r.max_daily_loss!=null&&h.result-n<=-r.max_daily_loss)||r.max_trades!=null&&h.trades+1>=r.max_trades;
   if(ends&&Date.now()-sure>8000){sure=Date.now();$('realSay').textContent=`${sign<0?'Loss':'Fayda'} ${rs(n)}? Isse aapki limit lag jaayegi. Sahi hai toh phir dabaiye.`;return}sure=0;
@@ -314,19 +324,21 @@ $('lossBtn').onclick=entered(-1);$('gainBtn').onclick=entered(1);$('realForm').o
 // One breath: what they said, checked by them before it counts. If the words sounded like chasing, their own voice suggests a pause.
 let toldNow=null;const fold=()=>{$('heard').hidden=true;$('tellPad').hidden=false;toldNow=null};
 const near=v=>{try{const b=x=>Int8Array.from(atob(x),c=>c.charCodeAt(0)),q=b(v),cos=a=>{let d=0,x=0,y=0;for(let i=0;i<q.length;i++){d+=q[i]*a[i];x+=q[i]*q[i];y+=a[i]*a[i]}return d/Math.sqrt(x*y)};return JSON.parse(localStorage.notes||'[]').filter(n=>n.vector).map(n=>({...n,near:cos(b(n.vector))})).filter(n=>n.near>=.94).sort((a,b)=>b.near-a.near)[0]}catch{}};
-async function suggest(d){const p=await post('/api/pause?sign='+d.sign),n=d.vector&&near(d.vector);$('pauseText').textContent=p.text;$('pauseNote').hidden=!n;if(n)$('pauseNote').textContent=`Aapki purani note: “${n.text.slice(0,140)}”`;$('pauseWork').replaceChildren(work({work:{models:[...new Set([...(d.work?.models||[]),...(p.work?.models||[])])].filter(m=>m!=='gemma'||/"vector"/.test(localStorage.notes||'')),seconds:Math.round(10*((d.work?.seconds||0)+(p.work?.seconds||0)))/10}},2));$('pauseBox').hidden=false;$('pauseTitle').tabIndex=-1;$('pauseTitle').focus({preventScroll:true});$('pauseBox').scrollIntoView({block:'start'});speak(p)}
-async function heardIt(d){$('pauseBox').hidden=true;$('realSay').textContent='';$('careNow').hidden=!d.care;if(d.care){$('careText').textContent=d.text;$('careNow').scrollIntoView({block:'center'});speak(d);return}
-  if(d.trades.length){toldNow=d;const r=st.promise.rules,h=st.hisaab,n=d.trades,sum=n.reduce((a,b)=>a+b,0),lost=n.filter(x=>x<0).length;$('heardSaid').textContent='“'+d.text+'”';$('heardList').replaceChildren(...n.map(x=>el('p','sum '+mood(x),(x<0?'Loss ':'Fayda ')+rs(Math.abs(x)))));$('heardWarn').hidden=!(r.max_losses!=null&&lost&&h.losses+lost>=r.max_losses||r.max_daily_loss!=null&&h.result+sum<=-r.max_daily_loss||r.max_trades!=null&&h.trades+n.length>=r.max_trades);$('heard').hidden=false;$('tellPad').hidden=true;$('typeTrade').open=false;$('heardYes').focus({preventScroll:true});if(d.missing)$('realSay').textContent='Ek rakam samajh nahi aayi. Use baad mein likh dijiye.';return}
-  if(d.missing){$('realSay').textContent='Rakam samajh nahi aayi. Neeche likh dijiye.';$('typeTrade').open=true;$('amount').focus();return}
+async function suggest(d){const p=await post('/api/pause?sign='+d.sign);if(myVoice&&!p.audio.includes('mine'))p.audio.unshift('mine');const n=d.vector&&near(d.vector);$('pauseText').textContent=p.text;$('pauseNote').hidden=!n;if(n)$('pauseNote').textContent=`Aapki purani note: “${n.text.slice(0,140)}”`;$('pauseWork').replaceChildren(work({work:{models:[...new Set([...(d.work?.models||[]),...(p.work?.models||[])])].filter(m=>m!=='gemma'||/"vector"/.test(localStorage.notes||'')),seconds:Math.round(10*((d.work?.seconds||0)+(p.work?.seconds||0)))/10}},2));$('pauseBox').hidden=false;$('pauseTitle').tabIndex=-1;$('pauseTitle').focus({preventScroll:true});$('pauseBox').scrollIntoView({block:'start'});speak(p)}
+async function heardIt(d){$('pauseBox').hidden=true;$('realSay').textContent='';if(d.care)comfort(d);
+  if(d.trades.length){toldNow=d;const r=st.promise.rules,h=st.hisaab,n=d.trades,ends=(()=>{let l=h.losses,m=h.result,c=h.trades;return n.some(x=>{c++;m+=x;if(x<0)l++;return r.max_losses!=null&&l>=r.max_losses||r.max_daily_loss!=null&&m<=-r.max_daily_loss||r.max_trades!=null&&c>=r.max_trades})})();$('heardSaid').textContent='“'+d.text+'”';$('heardList').replaceChildren(...n.map(x=>el('p','sum '+mood(x),x?(x<0?'Loss ':'Fayda ')+rs(Math.abs(x)):'Barabar')));$('heardWarn').hidden=!ends;$('heard').hidden=false;$('tellPad').hidden=true;$('typeTrade').open=false;$('heardYes').focus({preventScroll:true});if(d.missing)$('realSay').textContent='Ek rakam samajh nahi aayi. Use baad mein likh dijiye.';return}
+  if(d.care)return;if(d.missing){$('realSay').textContent='Rakam samajh nahi aayi. Neeche likh dijiye.';$('typeTrade').open=true;$('amount').focus();return}
   if(d.sign)return suggest(d);$('realSay').textContent='Koi band trade nahi mila. Trade band ho, tab bataiye.'}
-recorder($('sayTrade'),'Bol kar bataiye',b=>st.live?act(async()=>heardIt(await post('/api/say',b)),'tellBox')():(fail('Awaaz abhi band hai. Neeche likh kar bataiye.'),$('typeTrade').open=true));
+recorder($('sayTrade'),'Bol kar bataiye',b=>st.live?act(async()=>{$('realSay').textContent='Samajh rahe hain…';try{await heardIt(await post('/api/say',b))}catch(e){$('realSay').textContent='';throw e}},'tellBox')():(fail('Awaaz abhi band hai. Neeche likh kar bataiye.'),$('typeTrade').open=true));
 $('heardNo').onclick=()=>{fold();$('sayTrade').focus()};$('noTrade').onclick=()=>{$('pauseBox').hidden=true;$('realSay').textContent='Theek hai. Trade ho, tab bataiye.'};
-$('heardYes').onclick=act(async()=>{const d=toldNow;let now;for(const x of d.trades){now=await post('/api/trade?result='+x);if(now.state!=='watching')break}fold();draw(now);if(now.state!=='watching')return;$('realSay').textContent='Likh liya.';if(d.sign)await suggest(d)},'tellBox');
+$('heardYes').onclick=act(async()=>{const d=toldNow;$('realSay').textContent='Likh rahe hain…';let now;try{now=await post('/api/trade?result='+d.trades.join(','))}catch(e){$('realSay').textContent='';throw e}fold();draw(now);if(now.state!=='watching')return;$('realSay').textContent=d.missing?'Likh liya. Ek rakam samajh nahi aayi, use alag se bataiye.':'Likh liya.';if(d.sign)await suggest(d)},'tellBox');
 $('goOn').onclick=()=>{hush();$('pauseBox').hidden=true;$('realSay').textContent='Theek hai. Aapki limit wahi hai.'};
 $('stopNow').onclick=act(async()=>{hush();const now=await post('/api/stop');$('pauseBox').hidden=true;draw(now)},'pauseBox');
+$('lineForm').onsubmit=e=>{e.preventDefault();const x=$('line').value.trim();if(x)act(async()=>{$('realSay').textContent='Samajh rahe hain…';try{const d=await post('/api/say',x);$('line').value='';await heardIt(d)}catch(e){$('realSay').textContent='';throw e}},'lineForm')()};
+$('forgetNow').onclick=()=>{box.set('voice',myVoice=null);box.set('own',ownClip=null);$('forgetNow').hidden=true;$('realSay').textContent='Recording is browser se mita di. Aapka vaada likha hua rahega.'};
 $('copyLink').onclick=async()=>{const u=location.origin+'/app?real';try{await navigator.clipboard.writeText(u);$('copyLink').textContent='Copy ho gaya'}catch{$('copyLink').textContent=u}};
 $('undo').onclick=act(async()=>{const now=await post('/api/undo');$('realSay').textContent='Aakhri entry hata di.';draw(now)},'realView');
-if(REAL){addEventListener('storage',e=>{if(e.key==='real:day')webCall('/api/state').catch(()=>{})});document.addEventListener('visibilitychange',()=>{if(!document.hidden)webCall('/api/state').then(()=>draw(web)).catch(()=>{})});$('realView').prepend($('limitBox'));$('lockCert').after(document.querySelector('.lockit'));$('limitBox').querySelector('.here').replaceChildren(el('b','','Aaj ka asli din.'),' ',el('span','','Trade apne broker ki app mein kijiye. Har trade ke baad yahan aakar bataiye.'));STATES.watching=['Aaj','on'];document.title='Asli din | Apna Circuit'}
+if(REAL){addEventListener('storage',e=>{if(e.key==='real:day')webCall('/api/state').catch(()=>{})});document.addEventListener('visibilitychange',()=>{if(!document.hidden)webCall('/api/state').then(()=>draw(web)).catch(()=>{})});$('realView').prepend($('limitBox'));$('lockCert').after(document.querySelector('.lockit'));$('limitBox').querySelector('.here').replaceChildren(el('b','','Aaj ka asli din.'),' ',el('span','','Trade apne broker ki app mein kijiye. Har trade ke baad yahan aakar bataiye.'));document.querySelector('.pages [aria-current]').href='/app?real';STATES.watching=['Aaj','on'];document.title='Asli din | Apna Circuit'}
 function market(s){const r=s.promise.rules,h=s.hisaab,stop=['close_first','locking'].includes(s.state);
   $('closeFirst').hidden=!stop;counter(s);
   if($('tabs').children.length!==s.market.length)$('tabs').replaceChildren(...s.market.map((x,i)=>{const t=el('button');t.setAttribute('role','tab');t.append(x.symbol,el('b'),el('small','',/ CE$/.test(x.symbol)?'Badhe toh fayda':'Gire toh fayda'));t.onclick=()=>{pick2=i;market(st)};return t}));
@@ -380,7 +392,7 @@ function evening(s){const h=s.hisaab,care=s.care;$('care').hidden=!care;$('hisaa
   if(s.excuses.length)l.push(['Mann ki baat',[...new Set(s.excuses)].map(x=>words[x]).join(', ')]);
   if(h.missed_watching)l.push(['Dhyan dein','Kuch der main dekh nahi paya']);rows($('hisaab'),l)}
 $('fresh').onclick=act(async()=>{sound=null;$('gotVoice').hidden=true;$('promiseText').value=$('demoWhy').value='';draw(await post('/api/new'))});
-$('forget').onclick=act(async()=>draw(await post('/api/forget')));
+$('forget').onclick=act(async()=>{if(WEB){box.set('voice',myVoice=null);box.set('own',ownClip=null)}draw(await post('/api/forget'))});       // from this phone first, so it works offline too
 
 // ---- the call
 function tone(f,at,len,vol,type='sine'){if(!ctx||ctx.state!=='running')return;const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+at;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0008,t+len);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+len)}
@@ -390,7 +402,7 @@ function ring(){if($('check').open)$('check').close();onCall=1;const h=st.hisaab
   $('ringBox').hidden=false;$('talkBox').hidden=true;paintWorld();$('call').hidden=false;$('dock').hidden=true;scrollTo(0,0);$('pick').focus({preventScroll:true});knock();let left=5;ringer=setInterval(()=>left-->0?knock():(clearInterval(ringer),ringer=1),1500);$('quiet').hidden=false;$('header').inert=true}
 const SCRIPT=[[/[\u0900-\u097f]/,'hi'],[/[\u0980-\u09ff]/,'bn'],[/[\u0a00-\u0a7f]/,'pa'],[/[\u0a80-\u0aff]/,'gu'],[/[\u0b00-\u0b7f]/,'or'],[/[\u0b80-\u0bff]/,'ta'],[/[\u0c00-\u0c7f]/,'te'],[/[\u0c80-\u0cff]/,'kn'],[/[\u0d00-\u0d7f]/,'ml']],tongue=x=>SCRIPT.find(([r])=>r.test(x))?.[1]||(st?.lang==='en'?'en':'hi-Latn');
 function bubble(who,text,small){const b=el('div','b '+who);b.lang=tongue(text);if(small)b.append(el('small','',small));b.append(text);$('chat').append(b);b.scrollIntoView({block:'end'})}
-const pick=act(async()=>{clearInterval(ringer);ringer=null;$('header').inert=true;const me=onCall=Date.now();let d;try{d=await post('/api/pick')}catch(e){onCall=0;$('header').inert=false;$('call').hidden=true;$('dock').hidden=false;draw(st);throw e}if(me!==onCall)return;
+const pick=act(async()=>{if(onCall>1)return;clearInterval(ringer);ringer=null;$('header').inert=true;const me=onCall=Date.now();let d;try{d=await post('/api/pick')}catch(e){onCall=0;$('header').inert=false;$('call').hidden=true;$('dock').hidden=false;draw(st);throw e}if(me!==onCall)return;
   $('call').hidden=false;$('dock').hidden=true;$('ringBox').hidden=true;$('talkBox').hidden=false;paintWorld();$('chat').replaceChildren();$('chat').setAttribute('aria-live',st.live?'off':'polite');$('reply').hidden=true;pick.at=Date.now();$('talkTitle').focus({preventScroll:true});await wait(still?0:700);
   bubble('am','“'+d.said+'”',d.recording?'Aap, aaj subah (aapki awaaz)':'Aap, aaj subah');
   if(d.recording)await play(WEB?myVoice:'/api/recording');else await wait(900);if(me!==onCall)return;

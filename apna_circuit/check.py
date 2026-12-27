@@ -1,7 +1,7 @@
 """Check a message before paying: which known warning signs of investment fraud are in it, in its own words.
 
-Plain rules run first and always count, so nothing written in the message can talk us out of them.
-Sarvam Prism then judges each sign by meaning, in any Indian language, and points at the sentence that shows it.
+Plain rules run first. Sarvam Prism then judges each sign by meaning, in any Indian language, and points at the sentence that shows it.
+It can add signs, and it can drop one of ours only when it is confident that the sign is not there.
 We never say a message is safe. Nothing is stored.
 The signs follow SEBI's press release 76/2026 (23 November 2026) and its caution of 26 February 2024.
 """

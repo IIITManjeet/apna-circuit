@@ -202,7 +202,7 @@ class Day:
             if self._last("limit_hit"):
                 raise Refused("Limit lag chuki hai. Ab promise nahi badlega.")
             if rules.stop_time and not MARKET_OPEN < rules.stop_time < self.close:
-                raise Refused("Rukne ka time 9:15 aur 3:30 ke beech hona chahiye.")
+                raise Refused("Rukne ka time 9:15 aur 3:30 ke beech hona chahiye." if self.close == MARKET_CLOSE else "Rukne ka time subah 9:15 ke baad ka hona chahiye.")
             old = self.rules
             if old and now.time() >= MARKET_OPEN and loosened(old, rules):
                 raise Refused("Market khulne ke baad limit sirf kam ho sakti hai, zyada nahi.")
