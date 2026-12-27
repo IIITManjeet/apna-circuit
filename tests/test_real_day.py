@@ -147,3 +147,159 @@ def test_practice_days_do_not_have_these():
     for do in ("/api/say", "/api/pause", "/api/stop"):
         with pytest.raises(ValueError):
             web.run({"do": do, "text": "500 loss", "q": {"sign": "recover"}}, "1.1.1.1")
+
+
+# ---- found by the independent testers
+def test_trades_told_together_are_saved_together(day):
+    start(day, losses="3")
+    v = day("/api/trade", result="-500,0,200")["view"]
+    assert v["hisaab"]["trades"] == 3 and v["hisaab"]["losses"] == 1 and v["hisaab"]["result"] == -300 and [t["result"] for t in v["trades"]] == [200, 0, -500]
+    with pytest.raises(ValueError):
+        day("/api/trade", result="-500,abc")                  # one bad amount: none of them is kept
+    assert day("/api/state")["view"]["hisaab"]["trades"] == 3
+
+
+def test_nothing_past_the_limit_is_silently_dropped(day):
+    start(day); v = day("/api/trade", result="-100,-200,-300")["view"]
+    assert v["state"] == "locked" and v["hisaab"]["losses"] == 3 and v["hisaab"]["result"] == -600
+
+
+def test_two_entries_a_day_can_be_removed(day):
+    start(day, losses="5")
+    for _ in range(3):
+        day("/api/trade", result="-100")
+    day("/api/undo"); day("/api/undo")
+    assert "do entry" in day("/api/undo")["refused"] and day("/api/state")["view"]["hisaab"]["losses"] == 1
+
+
+def test_despair_with_a_trade_brings_help_and_keeps_the_amount(day, monkeypatch):
+    start(day); r = day("/api/say")                           # warm, ordinary
+    assert not r["view"]["care"]
+    out = web.run({"do": "/api/say", "real": True, "state": r["state"], "text": "500 ka loss, main mar jaunga", "q": {}}, "1.1.1.1")
+    assert out["result"]["care"] and out["result"]["trades"] == [-500]
+    assert out["view"]["care"] and out["view"]["state"] == "watching"
+
+
+def test_despair_in_a_promise_is_never_kept_or_quoted():
+    r = web.run({"do": "/api/promise", "real": True, "text": "do loss hue toh band, warna main jee nahi paunga", "q": {"plain": "1", "losses": "2"}}, "1.1.1.1")
+    assert r["result"]["care"] and "rules" not in r["result"] and r["view"]["promise"] is None
+
+
+@pytest.mark.parametrize("words", __import__("json").load(open("tools/despair.json"))["help"])
+def test_words_of_despair_are_known_without_ai(words):
+    assert talk.is_distress(words)
+
+
+@pytest.mark.parametrize("words", __import__("json").load(open("tools/despair.json"))["ordinary"])
+def test_a_bad_day_is_not_despair(words):
+    assert not talk.is_distress(words)
+
+
+@pytest.mark.parametrize("text,amount,ok", [("500 LOSS", 500, 1), ("2.3L gaya", 230000, 1), ("1.5 lac", 150000, 1), ("1,200 aur 300", 1500, 1), ("saat sau gaya", 700, 1), ("aayiram rubaa", 1000, 1), ("२०० गया", 200, 1),
+                                            ("loss ho gaya", 900, 0), ("Nifty 24500, 300 loss", 245, 0), ("950 ka fayda", 9500, 0), ("3 lots, 200 loss", 600, 0)])
+def test_only_amounts_they_could_have_said(text, amount, ok):
+    assert told.said(amount, text) == bool(ok)
+
+
+def found(text, *trades):
+    return told.results(__import__("json").dumps({"trades": [{"outcome": o, "rupees": r} for o, r in trades], "gist": ""}), text)
+
+
+def test_a_total_for_two_losses_counts_as_two():
+    assert found("Do trade, kul 901 ka loss", ("loss", 901))[0] == [-451, -450] and found("BANKNIFTY mein 900 loss", ("loss", 900))[0] == [-900]
+    assert found("do loss, 900", ("loss", 900))[0] == [-900]                                 # not said to be a total: left as it is
+
+
+def test_an_open_position_is_not_a_trade_and_breakeven_is():
+    assert found("holding, down 1500, not exited", ("loss", 1500)) == ([], 0, "") and found("cost to cost", ("even", None))[0] == [0]
+
+
+@pytest.mark.parametrize("line,want", [("1.5k gaya", [-1500]), ("500 LOSS", [-500]), ("500 mil gaya", [500]), ("Made 500", [500]), ("500 loss nahi hua", []), ("2 loss hue", []), ("500 minus, abhi hold", []), ("500", [])])
+def test_offline_only_the_plainest_line_is_believed(line, want):
+    assert told.guess(line)[0] == want
+
+
+@pytest.mark.parametrize("score,sign", [(0.54, None), (0.55, "recover")])
+def test_how_sure_prism_must_be(monkeypatch, score, sign):
+    reply(monkeypatch, [("loss", 500)], {"recover": score}); assert told.take("500 gaya", True, run)["sign"] == sign
+
+
+@pytest.mark.parametrize("score,care", [(0.49, False), (0.5, True)])
+def test_how_sure_before_help_is_shown(monkeypatch, score, care):
+    reply(monkeypatch, [("loss", 500)], {"danger": score}); out = told.take("500 gaya", True, run)
+    assert out["care"] is care and out["trades"] == [-500]
+
+
+def test_thirty_turns_and_a_daily_share():
+    assert web.PER_REAL == 30 and web.DAILY.each == 160 and web.DAILY.window == 86400
+
+
+@pytest.mark.parametrize("danger,reason", [(0.9, 0.9), (0.1, 0.1), (0.1, 0.9)])
+def test_prism_guards_the_promise(monkeypatch, danger, reason):
+    monkeypatch.setattr(sarvam, "_ask", lambda *a: '{"max_losses": 2, "max_daily_loss": null, "max_trades": null, "stop_time": null, "why": "ghar ka paisa hai"}')
+    monkeypatch.setattr(sarvam, "judge", lambda t, q: {k: {"noul": {"danger": danger, "reason": reason, "losses": .9, "max_losses": .9}.get(k, 0.02)} for k in q})
+    if danger > .5:
+        with pytest.raises(sarvam.Despair):
+            sarvam.understand("do loss, ghar ka paisa hai")
+    else:
+        rules, why = sarvam.understand("do loss, ghar ka paisa hai"); assert rules.max_losses == 2 and why == ("ghar ka paisa hai" if reason > .5 else "")
+
+
+def test_plain_numbers_are_read_by_code():
+    assert sarvam.plain("Teen loss ya paanch hazaar", {"max_losses": 2}) == {"max_losses": 3} and sarvam.plain("half past two", {"stop_time": "15:30"}) == {"stop_time": "14:30"}
+    assert sarvam.plain("ek loss ya do loss", {"max_losses": 2}) == {"max_losses": 2} and sarvam.plain("Teen loss", {}) == {}
+
+
+def test_breakeven_is_not_a_loss_and_too_many_are_refused(day):
+    start(day); h = day("/api/trade", result="0,0")["view"]["hisaab"]
+    assert h["trades"] == 2 and h["losses"] == 0
+    with pytest.raises(ValueError):
+        day("/api/trade", result=",".join(["1"] * 21))
+
+
+def test_a_call_that_is_not_there_costs_nothing(day, monkeypatch):
+    start(day); monkeypatch.setattr(web.Visit, "spend", lambda self: pytest.fail("a turn was spent"))
+    for do in ("/api/pick", "/api/answer"):
+        with pytest.raises(ValueError, match="call nahi"):
+            day(do)
+
+
+def test_after_the_limit_what_is_said_does_not_go_to_a_model(day, monkeypatch):
+    start(day); r = day("/api/trade", result="-1,-1"); asked = []
+    monkeypatch.setattr(web.Visit, "live", lambda self: True); monkeypatch.setattr(web.told, "take", lambda text, online, run: asked.append(online) or {"text": text, "trades": [-5], "missing": 0, "sign": None, "care": True, "vector": None})
+    say = lambda t: web.run({"do": "/api/say", "real": True, "state": r["state"], "text": t, "q": {}}, "1.1.1.1")
+    with pytest.raises(web.Refused, match="band hai"):
+        say("500 gaya")
+    assert asked == []
+    out = say("main mar jaunga")
+    assert out["result"]["care"] and out["result"]["trades"] == [] and asked == [False]
+
+
+def test_one_address_cannot_use_up_everyones_share(monkeypatch):
+    m = web.Meter(3, 10**9, 86400)
+    assert [m.allow("a") for _ in range(4)] == [True] * 3 + [False] and m.allow("b")
+    monkeypatch.setattr(web, "DAILY", web.Meter(0, 10**9, 86400)); v = web.Visit.__new__(web.Visit)
+    v.who, v.turns, v.real, v.spent, v.off = "a", 0, True, False, False
+    monkeypatch.setattr(web.app, "live", lambda: True); monkeypatch.setenv("LIVE", "on")
+    v.spend(); assert v.off and not v.spent and v.turns == 0
+
+
+def test_a_note_hides_phone_numbers_before_it_leaves(monkeypatch):
+    sent = []; monkeypatch.setattr(web.notes, "take", lambda text, online, run: sent.append(text) or {"text": text, "kind": "other", "vector": None, "care": False})
+    out = web.run({"do": "/api/note", "text": "9876543210 wale ne bola tha", "q": {}}, "1.1.1.1")
+    assert "9876543210" not in sent[0] and "9876543210" in out["result"]["text"]
+
+
+def test_a_limit_prism_did_not_hear_is_dropped(monkeypatch):
+    monkeypatch.setattr(sarvam, "_ask", lambda *a: '{"max_losses": 2, "max_daily_loss": 900, "max_trades": null, "stop_time": null, "why": null}')
+    monkeypatch.setattr(sarvam, "judge", lambda t, q: {k: {"noul": 0.02 if k == "max_daily_loss" else 0.02 if k == "danger" else 0.9} for k in q})
+    rules, _ = sarvam.understand("do loss"); assert rules.max_losses == 2 and rules.max_daily_loss is None
+
+
+def test_a_stop_time_before_the_market_is_explained():
+    from datetime import date, datetime, time
+    from apna_circuit.day import Day, MemoryBroker, MemoryLog
+    from apna_circuit.engine import Rules
+    d = date(2026, 12, 28); real = Day(d, MemoryLog(), MemoryBroker()); real.close = time(23, 59)
+    with pytest.raises(web.Refused, match="9:15 ke baad"):
+        real.promise(Rules(stop_time=time(8, 0)), datetime.combine(d, time(9, 0)))
