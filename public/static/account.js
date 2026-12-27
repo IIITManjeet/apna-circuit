@@ -2,20 +2,41 @@
 const account = { db: null, user: null, async token() { return (await this.db?.auth.getSession())?.data.session?.access_token || ''; } };
 const saving = { get on() { try { const me = account.user?.id; return !!me && (localStorage['keep:' + me] === '1' || localStorage.keepChecks === me); } catch { return false; } }, set on(v) { try { const me = account.user.id; if (localStorage.keepChecks === me) delete localStorage.keepChecks; v ? localStorage['keep:' + me] = '1' : delete localStorage['keep:' + me]; } catch { } } };
 // The picture and voice belong to the account. Nothing passes from one account to the next, and signing out removes them from this browser.
-const shareDays = async (far = account.user?.user_metadata || {}) => {
-  const days = Object.entries(keep.get('days', {})).filter(([k, v]) => v === 'real' && /^20\d\d-\d\d-\d\d$/.test(k)).map(([k]) => k.slice(2).replaceAll('-', '')).sort().slice(-120), skips = +keep.get('skips', 0) || 0;
-  if (account.user && (JSON.stringify(days) !== JSON.stringify(far.days || []) || skips !== (+far.skips || 0))) await account.db.auth.updateUser({ data: { days, skips } }).catch(() => {});
+// What the account holds now, asked from the server: this browser's own copy can be older than another phone's. Null if it cannot be reached, and then nothing is written.
+const latest = async () => { const who = account.user?.id; if (!who) return null; try { const { data, error } = await account.db.auth.getUser(); return error || data?.user?.id !== who || account.user?.id !== who ? null : data.user.user_metadata || {}; } catch { return null; } };
+const put = data => account.db.auth.updateUser({ data }).catch(() => {});
+const list = x => Array.isArray(x) ? x : [];
+// Finished lessons from both places. The latest "start again" wins over everything finished before it.
+function joinLessons(far, mine = true) {
+  const mark = mine ? +keep.get('lessonsReset', 0) || 0 : 0, there = +far.lessonsReset || 0, reset = Math.max(mark, there);
+  const all = [...(there === reset ? list(far.lessons) : []), ...(mine && mark === reset ? list(keep.get('lessons', [])) : [])];
+  return { lessons: [...new Set(all)].filter(x => /^[a-z]{2,12}$/.test(x)).slice(0, 40), lessonsReset: reset };
+}
+// Days they stopped and trades they left. Only real days, the latest 120, because this travels inside the sign-in.
+const packDays = d => Object.entries(d).filter(([k, v]) => v === 'real' && /^20\d\d-\d\d-\d\d$/.test(k)).map(([k]) => k.slice(2).replaceAll('-', '')).sort().slice(-120);
+function joinDays(far, mine = true) {
+  const days = { ...(mine ? keep.get('days', {}) : {}) }; for (const x of list(far.days)) if (/^\d{6}$/.test(x)) days[`20${x.slice(0, 2)}-${x.slice(2, 4)}-${x.slice(4)}`] = 'real';
+  return { days, skips: Math.max(mine ? +keep.get('skips', 0) || 0 : 0, +far.skips || 0) };
+}
+const differs = (a, b) => JSON.stringify(a) !== JSON.stringify(b);
+const shareDays = async far => {
+  far ??= await latest(); if (!far) return; const { days, skips } = joinDays(far), small = packDays(days); keep.set('days', days); keep.set('skips', skips);
+  if (differs(small, list(far.days)) || skips !== (+far.skips || 0)) await put({ days: small, skips });
+};
+const shareLessons = async far => {
+  far ??= await latest(); if (!far) return; const all = joinLessons(far); keep.set('lessons', all.lessons); keep.set('lessonsReset', all.lessonsReset);
+  if (differs([...all.lessons].sort(), [...list(far.lessons)].sort()) || all.lessonsReset !== (+far.lessonsReset || 0)) await put(all);
 };
 async function together() {
-  const who = account.user?.id, far = account.user?.user_metadata || {};
-  // Finished lessons: joined with the account's own, but never with those of the person who used this browser before.
-  const was = JSON.stringify(keep.get('lessons', []));
-  if (who) { const here = [null, who].includes(keep.get('lessonsWho', null)) ? keep.get('lessons', []) : [], both = [...new Set([...(Array.isArray(far.lessons) ? far.lessons : []), ...here])].filter(x => /^[a-z]{2,12}$/.test(x)).slice(0, 40); keep.set('lessons', both); keep.set('lessonsWho', who); if (both.length > (far.lessons?.length || 0)) account.db.auth.updateUser({ data: { lessons: both } }).catch(() => {}); }
-  // Days they stopped and trades they left: the same rule. Only real days, the latest 120, because this travels inside the sign-in.
-  if (who) { const own = [null, who].includes(keep.get('daysWho', null)), here = own ? keep.get('days', {}) : {}, days = { ...Object.fromEntries((Array.isArray(far.days) ? far.days : []).filter(x => /^\d{6}$/.test(x)).map(x => [`20${x.slice(0, 2)}-${x.slice(2, 4)}-${x.slice(4)}`, 'real'])), ...here }; for (const x of far.days || []) { const k = `20${String(x).slice(0, 2)}-${String(x).slice(2, 4)}-${String(x).slice(4)}`; if (days[k]) days[k] = 'real'; }
-    keep.set('days', days); keep.set('skips', Math.max(own ? +keep.get('skips', 0) || 0 : 0, +far.skips || 0)); keep.set('daysWho', who); await shareDays(far); }
+  const who = account.user?.id, was = JSON.stringify(keep.get('lessons', [])), now = who ? await latest() : null, far = now || account.user?.user_metadata || {}; if (who !== account.user?.id) return;
+  // Joined with the account's own, but never with those of the person who used this browser before.
+  if (who) {
+    const l = joinLessons(far, [null, who].includes(keep.get('lessonsWho', null))), d = joinDays(far, [null, who].includes(keep.get('daysWho', null)));
+    keep.set('lessons', l.lessons); keep.set('lessonsReset', l.lessonsReset); keep.set('lessonsWho', who); keep.set('days', d.days); keep.set('skips', d.skips); keep.set('daysWho', who);
+    if (now) { await shareLessons(now); await shareDays(now); }
+  }
   else if (keep.get('daysWho', null)) for (const k of ['days', 'skips', 'daysWho']) try { delete localStorage[k]; } catch { }
-  if (!who && keep.get('lessonsWho', null)) for (const k of ['lessons', 'lessonsWho', 'lessonAt']) try { delete localStorage[k]; } catch { }
+  if (!who && keep.get('lessonsWho', null)) for (const k of ['lessons', 'lessonsWho', 'lessonAt', 'lessonsReset']) try { delete localStorage[k]; } catch { }
   if (who) keep.set('profile', { avatar: far.avatar || 'bablu', voice: far.voice || 'shubh', who }); else try { delete localStorage.profile; } catch { }
   face(); window.onProfile?.(); if (JSON.stringify(keep.get('lessons', [])) !== was) window.onLessons?.();
 }
@@ -30,7 +51,7 @@ account.ready = (async () => {
     if (account.user && sessionStorage.after) { const to = sessionStorage.after; delete sessionStorage.after; if (to === '/profile') location.replace(to); }
   } catch { account.db = null; } paint();
 })();
-window.shareLessons = () => { if (account.user) account.db.auth.updateUser({ data: { lessons: keep.get('lessons', []) } }).catch(() => {}); };
+window.shareLessons = () => { if (account.user) shareLessons(); };
 const signIn = () => { try { sessionStorage.after = location.pathname; } catch { } return account.db.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + '/check' } }); };
 async function keepCheck(d) {
   if (!saving.on) return; const words = w => { const w1 = w.replace(/…$/, ''), at = d.text.indexOf(w1); return w1 && at >= 0 ? d.cover.slice(at, at + w1.length) : ''; };   // the covered text, never the numbers
@@ -83,7 +104,7 @@ let certain = 0;
 function paint() {
   const box = $('#account'); if (!box) return; box.hidden = !account.db; if ($('#mine')) $('#mine').hidden = !account.user; for (const q of ['#prefs', '#mineLink']) if ($(q)) $(q).hidden = !account.user; if ($('#where')) $('#where').hidden = !!account.user; if (!account.db) return; box.replaceChildren();
   if (!account.user) { const b = el('button', 'plain', t({ e: 'Sign in with Google', h: 'Google se sign in kijiye' })); b.type = 'button'; b.onclick = signIn; box.append(el('p', 'src', $('#prefs') ? t({ e: 'You also get 20 free message checks a day.', h: 'Saath mein roz 20 message check free milte hain.' }) : t({ e: 'Sarvam reads messages in any Indian language. You can type 10 a day. Sign in for 20, and to say them aloud.', h: 'Kisi bhi Bharatiya bhasha ka message Sarvam padhta hai. Roz 10 likh kar check kijiye. Roz 20 ke liye, aur bol kar batane ke liye, sign in kijiye.' })), b); return; }
-  const out = el('button', 'plain', t({ e: 'Sign out', h: 'Sign out' })); out.type = 'button'; out.onclick = async () => { out.disabled = true; await shareDays(); account.db.auth.signOut(); }; box.append(el('p', 'src', t({ e: 'Signed in as ', h: 'Aap sign in hain: ' }) + (account.user.email || '')), out);
+  const out = el('button', 'plain', t({ e: 'Sign out', h: 'Sign out' })); out.type = 'button'; out.onclick = async () => { out.disabled = true; await shareDays(); const { error } = await account.db.auth.signOut().catch(error => ({ error })); if (error && account.user) { out.disabled = false; out.textContent = t({ e: 'Not signed out. Check your connection and tap again', h: 'Sign out nahi hua. Internet dekh kar phir dabaiye' }); } }; box.append(el('p', 'src', t({ e: 'Signed in as ', h: 'Aap sign in hain: ' }) + (account.user.email || '')), out, ...(keep.get('notes', []).length ? [el('p', 'src', t({ e: 'Your mistake notes are only in this browser. They stay here after you sign out, until you delete them on the Mistakes page.', h: 'Aapki galtiyon ke note sirf isi browser mein hain. Sign out ke baad bhi yahin rahenge, jab tak aap Galtiyan page par unhe na mitayein.' }))] : []));
   if (!$('#keep')) return; $('#keep').checked = saving.on; $('#keep').disabled = true; $('#wipe').textContent = t({ e: 'Delete my account and everything in it', h: 'Mera account aur sab kuch mitaiye' }); certain = 0; history1();
 }
 if ($('#keep')) {

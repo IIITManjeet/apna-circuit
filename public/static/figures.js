@@ -51,7 +51,7 @@ const SEEN = {
   scams: { e: 'Twenty boxes stand for twenty accounts. One is filled in, and it won. The other nineteen are empty outlines until you ask.', h: 'Bees dabbe, bees account. Ek bhara hua hai, aur woh jeeta. Baaki unnees khaali hain, jab tak aap na poochhein.' },
 };
 const state = { s: 25180, put: false, days: 7, news: false, drop: 10, all: false };
-const plain = (s, v) => ({ e: `NIFTY at ${num(s)}. ${v < 0 ? 'Loss' : 'Gain'} ${inr(Math.abs(v))} on one lot.`, h: `NIFTY ${num(s)} par. Ek lot par ${v < 0 ? 'loss' : 'fayda'} ${inr(Math.abs(v))}.` });
+const plain = (s, v) => ({ e: `NIFTY at ${num(s)}. ${v ? `${v < 0 ? 'Loss' : 'Gain'} ${inr(Math.abs(v))} on one lot` : 'No gain, no loss: this is break-even'}.`, h: `NIFTY ${num(s)} par. ${v ? `Ek lot par ${v < 0 ? 'loss' : 'fayda'} ${inr(Math.abs(v))}` : 'Na fayda, na loss: yahi break-even hai'}.` });
 const FIGURES = {
   ways(g, mini) {
     const rows = [[{ e: 'Index fund', h: 'Index fund' }, .34, 0], [{ e: 'Shares', h: 'Shares' }, .6, 0], [{ e: 'Bought option', h: 'Khareeda option' }, .6, 0], [{ e: 'Futures', h: 'Futures' }, 1, 1], [{ e: 'Sold option', h: 'Becha option' }, 1, 1]], x = 170, w = FW - x - 26, h = 58;
