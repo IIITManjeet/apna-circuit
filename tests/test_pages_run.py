@@ -41,3 +41,9 @@ def test_the_pause_asks_about_the_trade_that_lost():
     assert last_loss(orders) == '{"symbol":"CE","qty":130,"avg":110,"price":100,"d":10}'
     assert last_loss("[{side:'buy',symbol:'CE',qty:65,price:100}]") == "null"
     assert last_loss("[{side:'sell',symbol:'CE',qty:'65',price:7.88},{side:'buy',symbol:'CE',qty:'65',price:7.88}]") == "null"      # breakeven, whatever floats do
+
+
+def test_the_home_page_says_what_this_is_before_anything_else():
+    home, css = (HERE / "home.html").read_text("utf-8"), (HERE / "static/site.css").read_text("utf-8")
+    assert home.index("practice app for people who trade options") < home.index('href="/app" data-h="Ek minute') < home.index('id="ticket"')
+    assert ".ways0 a{" not in css                    # this once hid the words on the main button: cream on cream

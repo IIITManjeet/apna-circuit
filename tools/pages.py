@@ -65,7 +65,10 @@ def ex(i):
     (e,h,pe,ph,links),(icon,se,sh)=exist[i],short[i]
     ls=", ".join(f'<a href="{u}"{"" if u[0] in "/t" else " target=_blank rel=noopener"}>{n}</a>' for n,u in links)
     return f'''<li class="card{" care" if icon=="help" else ""}"><div class="txt"><i class="ic" style="--i:url(/static/i-{icon}.svg)"></i><h3 data-h="{h}">{e}</h3><p data-h="{sh}">{se}</p><details><summary data-h="{"Call kijiye" if icon=="help" else "Kaise kaam karta hai"}">{"Call" if icon=="help" else "How it works"}</summary><p data-h="{ph}">{pe}</p><p>{ls}</p></details></div></li>'''
-tale=[("morning","In the morning, he is calm.","Subah, dimaag shaant hai.","“Two losses, and I stop.”","“Do loss, phir band.”"),("tempt","By eleven, greed arrives.","Gyarah baje, Lalach aata hai.","“Just one more.”","“Bas ek aur.”"),("call","Then the phone rings.","Tab phone bajta hai.","It is Bablu, from this morning.","Subah wala Bablu bol raha hai."),("night","Closed for today.","Aaj ke liye band.","Greed is locked up. The chai is hot.","Lalach pinjre mein, chai garam.")]
+tale=[("morning","Say your limit in the morning","Subah apni limit boliye","“If I take two losses, I will stop.” The app records you.","“Do loss hue, toh main band.” App aapki awaaz record karta hai."),
+("tempt","Trade, with pretend money","Trade kijiye, pretend paise se","The app counts your losses. You start to think: just one more.","App loss ginta hai. Mann kehta hai: bas ek aur."),
+("call","At your limit, your own voice calls","Limit par, aapki apni awaaz ka call","The page rings. It plays what you said, and asks what has changed.","Page bajta hai. Aapki kahi baat sunata hai, aur poochta hai ki kya badla."),
+("night","Trading closes for the day","Aaj ke liye trading band","You kept your word. It opens again tomorrow.","Aapne apni baat rakhi. Kal phir khulega.")]
 story="".join(f'<li class="card"><img src="/static/{i}.webp" width="900" height="900" loading="lazy" alt=""><div class="txt"><h3 data-h="{h}">{e}</h3><p data-h="{sh}">{se}</p></div></li>' for i,e,h,se,sh in tale)
 yours=[("listen","If you cannot see the screen","Agar aap screen nahi dekh sakte","Every lesson can be read aloud, and it tells you what the picture shows. Buttons, prices and results have names for your screen reader.","Har lesson sun sakte hain, aur tasveer mein kya hai, woh bhi bataya jaata hai. Button, daam aur result screen reader ke liye likhe gaye hain."),
 ("wave","If a chart means nothing to you","Agar chart samajh nahi aata","Press “Hear this chart”. The sound goes up as the price or gain goes up, and down as it falls.","“Chart suniye” dabaiye. Daam ya fayda badhe toh awaaz oonchi hoti hai, gire toh neechi."),
@@ -73,17 +76,24 @@ yours=[("listen","If you cannot see the screen","Agar aap screen nahi dekh sakte
 ("mic","If typing is hard, or speaking is","Agar likhna ya bolna mushkil hai","Say your promise and your notes, or type them. Both work.","Vaada aur notes bol kar bataiye, ya likh kar. Dono chalte hain.")]
 home=f'''<main>
 <section class="hero"><div class="in">
-<div><h1 data-h="Samajh aaye, tabhi trade.">Trade only if you understand the trade.</h1>
-<p class="lead" data-h="Yeh ticket tab tak BUY nahi karega jab tak aap teen baatein nahi samajhte. Koshish kijiye.">This ticket will not let you buy until you know three things. Try it.</p>
-<p class="resolve" data-h="Naye saal ka vaada: apni limit par rukna, aur paisa bachana.">A New Year promise you can keep: stop at your own limit, and save money.</p>
-<p class="ways0"><a class="go" href="/app" data-h="Limit todte hain? Ek minute mein apna call suniye">Break your own limits? Hear your call in one minute</a><a href="/check" data-h="Tip ya payment ka message aaya? Check kijiye">Got a tip or a payment message? Check it</a></p>
-<div class="scene"><canvas id="world" role="img" aria-label="Bablu, a trader. He calms down as you answer."></canvas></div></div>
-<div><div class="ticket" id="ticket"></div><p class="src" data-h="NIFTY bharat ki 50 badi companiyon ka index hai. Option ek haq hai, thode samay ke liye, tay daam par.">NIFTY is an index of 50 large Indian companies. An option is a right at a fixed price, for a limited time.</p></div>
+<div class="what"><h1 data-h="Agle galat trade se pehle, aapki apni awaaz ka call.">Your own voice calls you before the next bad trade.</h1>
+<p class="lead" data-h="Options trade karne walon ke liye practice app. Subah apni loss limit boliye. Limit lagte hi app aapki hi awaaz sunata hai, aur aaj ki trading band.">A practice app for people who trade options. Say your loss limit in the morning. When you reach it, the app plays your own voice back to you and closes trading for the day.</p>
+<p class="ways0"><a class="go" href="/app" data-h="Ek minute mein try kijiye">Try it in one minute</a></p>
+<p class="src" data-h="Pretend paisa. Sign-in ki zaroorat nahi. Koi tip nahi.">Pretend money. No sign-in needed. No tips.</p></div>
+<div class="ringing" id="ringing"></div>
 </div></section>
 
-<section class="band" id="story"><div class="in"><h2 data-h="Bablu ka ek din">One day with Bablu</h2><ol class="row4 tale" tabindex="0" aria-label="One day with Bablu, four pictures">{story}</ol><p style="margin-top:28px"><a class="go" href="/app" data-h="Yeh call khud suniye, ek minute mein">Hear this call yourself, in one minute</a></p><p style="margin-top:44px"><a class="go" href="/app" data-h="Apna din shuru kijiye">Start your practice day</a></p></div></section>
+<section class="band" id="story"><div class="in"><h2 data-h="Yeh kaise kaam karta hai">How it works</h2><ol class="how">{story}</ol>
+<div class="fit"><div><h3 data-h="Yeh aapke liye hai, agar">It is for you if</h3><ul><li data-h="Aap options khareedte hain, aur apni limit par ruk nahi paate">You buy options, and find it hard to stop at your own limit</li><li data-h="Aap naye hain, aur paisa lagane se pehle samajhna chahte hain">You are new, and want to understand before you put in money</li><li data-h="Kisi ne tip bheji hai, aur aapko shak hai">Someone sent you a tip, and you are not sure about it</li></ul></div>
+<div><h3 data-h="Yeh kya nahi hai">What it is not</h3><ul><li data-h="Yeh broker nahi hai. Aapka asli paisa kahin nahi lagta">It is not a broker. No real money is used</li><li data-h="Yeh kabhi nahi batata ki kya khareedein">It never tells you what to buy</li></ul></div></div>
+<p><a class="go" href="/app" data-h="Apna vaada boliye">Say your own limit</a></p></div></section>
 
-<section class="band sun" id="tip"><div class="in two"><div><h2 data-h="Tip mili? Pehle check kijiye">Got a tip? Check before you pay</h2>
+<section class="band sun" id="before"><div class="in two"><div><h2 data-h="Khareedne se pehle: samajh aaye, tabhi trade">Before you buy: trade only if you understand the trade</h2>
+<p class="lead" data-h="Yeh ticket tab tak BUY nahi karega jab tak aap teen baatein nahi samajhte. Koshish kijiye.">This ticket will not let you buy until you know three things. Try it.</p>
+<p class="src" style="margin-top:14px" data-h="NIFTY bharat ki 50 badi companiyon ka index hai. Option ek haq hai, thode samay ke liye, tay daam par.">NIFTY is an index of 50 large Indian companies. An option is a right at a fixed price, for a limited time.</p></div>
+<div class="ticket" id="ticket"></div></div></section>
+
+<section class="band" id="tip"><div class="in two"><div><h2 data-h="Paisa bhejne se pehle: message check kijiye">Before you pay: check the message</h2>
 <p class="lead" data-h="Message paste kijiye, ya screenshot daaliye. Hum woh shabd dikhate hain jo fraud ke nishaan hain, paisa jaane se pehle.">Paste the message, or add a screenshot. We show you the words that are known signs of fraud, before any money leaves.</p><a class="go" href="/check" data-h="Message check kijiye">Check a message</a></div>
 <div class="card chat" aria-hidden="true"><div class="txt"><small data-h="Misaal">Example</small><p>Sir, join our <mark>VIP Telegram group</mark>. <mark>Guaranteed</mark> 5% daily.</p><p><mark>Withdraw karne ke liye pehle 18% tax</mark> jama karein.</p></div></div></div></section>
 
@@ -110,7 +120,7 @@ home=f'''<main>
 <section class="band" id="news"><div class="in"><h2 data-h="SEBI aur RBI se taaza">Latest from SEBI and RBI</h2>
 <p class="lead" data-h="Headlines seedhe unki apni site se. Hum koi raay nahi jodte.">Headlines straight from their own sites. We add no opinion.</p><ul class="news" id="feed"><li data-h="Headlines aa rahi hain">Getting headlines</li></ul></div></section>
 </main>'''.replace("{n}","13")
-page("home","Apna Circuit: trade only if you understand the trade","Learn options one question at a time, promise your limit in your own voice, and remember your mistakes. In Indian languages, with Sarvam AI.","/",home,'<script src="/static/figures.js"></script><script src="/static/bablu.js"></script><script src="/static/home.js"></script>')
+page("home","Apna Circuit: your own voice calls you before the next bad trade","A practice app for people who trade options. Say your loss limit in the morning. When you reach it, your own voice calls you and trading closes for the day.","/",home,'<script src="/static/figures.js"></script><script src="/static/home.js"></script>')
 page("check","Check before you pay | Apna Circuit","Paste or say a trading tip or payment request in any Indian language. See which known fraud signs are in it, before you send money.","/check",'''<main>
 <section class="band"><div class="in"><h1 data-h="Paisa bhejne se pehle, check kijiye">Check before you pay</h1>
 <p class="lead" data-h="Kisi ne tip, group ka link ya payment ka message bheja? Yahan paste kijiye, ya apni bhasha mein bataiye.">Did someone send a tip, a group link or a payment request? Paste it here, or tell us in your language.</p>
@@ -139,6 +149,7 @@ AV=[("bablu","Bablu","Bablu"),("bun","Woman with a bun","Joode wali"),("turban",
 VO=[("shubh","Shubh","Man. Low and lively","Purush. Bhaari aur zinda awaaz"),("anand","Anand","Man. Clear and slow","Purush. Saaf aur dheemi"),("ishita","Ishita","Woman. Slow and expressive","Mahila. Dheemi, bhaav se bhari"),("roopa","Roopa","Woman. Soft and soothing","Mahila. Naram aur sukoon bhari")]
 page("profile","Your profile | Apna Circuit","Choose your picture and the voice that speaks to you.","/profile",f'''<main>
 <section class="band"><div class="in"><h1 data-h="Aapki profile">Your profile</h1>
+<p class="lead"><span data-h="Yeh sab aapki marzi hai.">This is optional.</span> <a href="/app" data-h="Seedhe practice par jaaiye">Go straight to practice</a></p>
 <div id="account" hidden></div>
 <p class="src" id="where" data-h="Aapki pasand is browser mein rehti hai. Sign in karenge toh har device par milegi.">Your choices stay in this browser. Sign in to have them on every device.</p>
 <form id="prefs"><fieldset class="faces"><legend data-h="Apni tasveer chuniye">Choose your picture</legend><div>{"".join(f'<label><input type="radio" name="avatar" value="{i}"><img src="/static/a-{i}.svg" width="160" height="160" alt=""><span data-h="{h}">{e}</span></label>' for i,e,h in AV)}</div></fieldset>
