@@ -240,8 +240,10 @@ def _run(req: dict, who: str) -> dict:
     said, sound = str(req.get("text") or "").strip()[:500], None
     out = None
     if path in ("/api/promise", "/api/answer", "/api/pick", "/api/note"):
+        if path == "/api/promise" and q.get("plain"):            # set by hand, with no AI at all
+            v.off = True
         v.spend()
-        if path == "/api/promise" and req.get("live") and not v.live():      # never make up a promise for someone who spoke one
+        if path == "/api/promise" and not q.get("plain") and req.get("live") and not v.live():      # never make up a promise for someone who spoke one
             raise ValueError(OVER)
         if path != "/api/pick" and req.get("audio"):
             data, name = sound_of(req)

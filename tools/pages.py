@@ -46,8 +46,8 @@ exist=[
  "SEBI ki investor site par free lessons hain, aur online Investor Certification Examination bhi.",
  [("SEBI investor site","https://investor.sebi.gov.in/")]),
 ("Trades where you know the largest loss","Aise trade jinka sabse bada loss pehle se pata ho",
- "Buying one option and selling another can cap the loss before you enter. It caps the gain too.",
- "Ek option khareed kar doosra bechne se loss pehle se seemit ho sakta hai. Fayda bhi seemit hota hai.",
+ "Buying one option and selling another, of the same kind, expiry and quantity, can cap the loss before you enter. It caps the gain too.",
+ "Ek option khareed kar usi kism, expiry aur quantity ka doosra bechne se loss pehle se seemit ho sakta hai. Fayda bhi seemit hota hai.",
  [("Lesson: strategies that cap the loss","/learn#spread")]),
 ("Help when a loss feels too heavy","Jab loss ka bojh zyada lage",
  "Tele-MANAS is the government’s free mental health helpline. Call 14416 at any hour.",
@@ -76,7 +76,7 @@ home=f'''<main>
 <div><h1 data-h="Samajh aaye, tabhi trade.">Trade only if you understand the trade.</h1>
 <p class="lead" data-h="Yeh ticket tab tak BUY nahi karega jab tak aap teen baatein nahi samajhte. Koshish kijiye.">This ticket will not let you buy until you know three things. Try it.</p>
 <p class="resolve" data-h="Naye saal ka vaada: apni limit par rukna, aur paisa bachana.">A New Year promise you can keep: stop at your own limit, and save money.</p>
-<p class="ways0"><a href="/app" data-h="Limit todte hain? Ek minute mein apna call suniye">Break your own limits? Hear your call in one minute</a><a href="/check" data-h="Tip ya payment ka message aaya? Check kijiye">Got a tip or a payment message? Check it</a></p>
+<p class="ways0"><a class="go" href="/app" data-h="Limit todte hain? Ek minute mein apna call suniye">Break your own limits? Hear your call in one minute</a><a href="/check" data-h="Tip ya payment ka message aaya? Check kijiye">Got a tip or a payment message? Check it</a></p>
 <div class="scene"><canvas id="world" role="img" aria-label="Bablu, a trader. He calms down as you answer."></canvas></div></div>
 <div><div class="ticket" id="ticket"></div><p class="src" data-h="NIFTY bharat ki 50 badi companiyon ka index hai. Option ek haq hai, thode samay ke liye, tay daam par.">NIFTY is an index of 50 large Indian companies. An option is a right at a fixed price, for a limited time.</p></div>
 </div></section>
@@ -84,7 +84,7 @@ home=f'''<main>
 <section class="band" id="story"><div class="in"><h2 data-h="Bablu ka ek din">One day with Bablu</h2><ol class="row4 tale" tabindex="0" aria-label="One day with Bablu, four pictures">{story}</ol><p style="margin-top:28px"><a class="go" href="/app" data-h="Yeh call khud suniye, ek minute mein">Hear this call yourself, in one minute</a></p><p style="margin-top:44px"><a class="go" href="/app" data-h="Apna din shuru kijiye">Start your practice day</a></p></div></section>
 
 <section class="band sun" id="tip"><div class="in two"><div><h2 data-h="Tip mili? Pehle check kijiye">Got a tip? Check before you pay</h2>
-<p class="lead" data-h="Message paste kijiye ya bol kar bataiye. Hum woh shabd dikhate hain jo fraud ke nishaan hain, paisa jaane se pehle.">Paste the message or say it aloud. We show you the words that are known signs of fraud, before any money leaves.</p><a class="go" href="/check" data-h="Message check kijiye">Check a message</a></div>
+<p class="lead" data-h="Message paste kijiye, ya screenshot daaliye. Hum woh shabd dikhate hain jo fraud ke nishaan hain, paisa jaane se pehle.">Paste the message, or add a screenshot. We show you the words that are known signs of fraud, before any money leaves.</p><a class="go" href="/check" data-h="Message check kijiye">Check a message</a></div>
 <div class="card chat" aria-hidden="true"><div class="txt"><small data-h="Misaal">Example</small><p>Sir, join our <mark>VIP Telegram group</mark>. <mark>Guaranteed</mark> 5% daily.</p><p><mark>Withdraw karne ke liye pehle 18% tax</mark> jama karein.</p></div></div></div></section>
 
 <section class="band green"><div class="in"><h2 data-h="FY26 mein har 100 mein se kareeb 88 traders ka loss hua">In FY26, about 88 of every 100 traders lost money</h2>
@@ -101,7 +101,7 @@ home=f'''<main>
 
 <section class="band green"><div class="in two"><div><h2 data-h="Aapki galtiyan, yaad rakhi hui">Your mistakes, remembered</h2>
 <p class="lead" data-h="Bol kar ya likh kar bataiye kya galat hua, apni bhasha mein. Notes ka matlab milaya jaata hai, sirf shabd nahi. Wahi galti alag shabdon mein ho, tab bhi dikhegi.">Say or type what went wrong, in your own language. Notes are matched by meaning, not only by words, so the same mistake shows up even when you describe it differently.</p>
-<p class="lead" data-h="Notes aapke browser mein rehti hain.">Your notes stay in your browser.</p><a class="go" style="background:var(--sun);color:var(--ink)" href="/notes" data-h="Pehli note likhiye">Write your first note</a></div>
+<p class="lead" data-h="Notes aapke browser mein rehti hain. Samajhne ke liye har note hamare server se Sarvam ko jaati hai.">Your notes stay in your browser. To be understood, each one passes through our server to Sarvam.</p><a class="go" style="background:var(--sun);color:var(--ink)" href="/notes" data-h="Pehli note likhiye">Write your first note</a></div>
 <div class="pair" aria-hidden="true"><div class="card"><small data-h="Misaal, aaj">Example, today</small><p>“2 loss ke baad gussa aa gaya, double lot le liya.”</p></div><div class="card"><small data-h="Misaal, 9 din pehle. Milti-julti galti">Example, 9 days ago. Similar mistake</small><p>“Wanted my money back, so I went bigger.”</p></div></div></div></section>
 
 <section class="band sun" id="yours"><div class="in"><h2 data-h="Apne tareeke se istemal kijiye">Use it your way</h2>
@@ -128,7 +128,7 @@ page("check","Check before you pay | Apna Circuit","Paste or say a trading tip o
 <p><span data-h="Yeh aapki galti nahi hai. Mann bhaari ho, toh Tele-MANAS se baat kijiye:">This is not your fault. If it feels heavy, talk to Tele-MANAS:</span> <a href="tel:14416"><b>14416</b></a></p></div></div>
 <div id="account" hidden></div>
 <div id="found"></div>
-<p class="src" style="margin-top:34px;max-width:70ch" data-h="Message hamare server se Sarvam ko jaata hai. Phone, account number aur UPI ka naam pehle chhupa diya jaata hai. Jab tak aap khud save karna na chunein, hum kuch save nahi karte. Awaaz jaisi hai waisi jaati hai. Awaaz aur screenshot hum save nahi karte.">The message goes through our server to Sarvam. Phone numbers, account numbers and UPI names are covered first. We save nothing unless you choose to keep your checks. If you speak, your recording is sent as it is, and we never save it. We do not save screenshots either.</p>
+<p class="src" style="margin-top:34px;max-width:70ch" data-h="Message hamare server se Sarvam ko jaata hai. Likhe message mein jo phone, account aur UPI pehchaan paate hain, unhe pehle chhupate hain. Kuch chhoot sakta hai. Jab tak aap khud save karna na chunein, hum kuch save nahi karte. Awaaz jaisi hai waisi jaati hai. Awaaz aur screenshot hum save nahi karte.">The message goes through our server to Sarvam. In typed messages we cover the phone, account and UPI details that we recognise. Some can slip through. We save nothing unless you choose to keep your checks. If you speak, your recording is sent as it is, and we never save it. We do not save screenshots either.</p>
 </div></section>
 <section class="band sun" id="mine" hidden><div class="in"><h2 data-h="Aapke purane check">Your past checks</h2>
 <label class="keep"><input type="checkbox" id="keep"><span data-h="Mere check mere account mein save kijiye">Save my checks in my account</span></label>
@@ -142,7 +142,7 @@ page("profile","Your profile | Apna Circuit","Choose your picture and the voice 
 <div id="account" hidden></div>
 <p class="src" id="where" data-h="Aapki pasand is browser mein rehti hai. Sign in karenge toh har device par milegi.">Your choices stay in this browser. Sign in to have them on every device.</p>
 <form id="prefs"><fieldset class="faces"><legend data-h="Apni tasveer chuniye">Choose your picture</legend><div>{"".join(f'<label><input type="radio" name="avatar" value="{i}"><img src="/static/a-{i}.svg" width="160" height="160" alt=""><span data-h="{h}">{e}</span></label>' for i,e,h in AV)}</div></fieldset>
-<fieldset class="tones"><legend data-h="Call par kiski awaaz ho?">Who should speak on the call?</legend><p class="src" data-h="Jab limit lagti hai, pehle aapki apni recording bajti hai. Uske baad yeh awaaz aapse baat karti hai.">When you hit your limit, your own recording plays first. Then this voice talks to you.</p><div>{"".join(f'<div class="tone"><label><input type="radio" name="voice" value="{i}"><span><b>{n}</b><small data-h="{h}">{e}</small></span></label><button type="button" class="plain" data-hear="{i}" data-h="Suniye">Listen</button></div>' for i,n,e,h in VO)}</div></fieldset></form>
+<fieldset class="tones"><legend data-h="Call par kiski awaaz ho?">Who should speak on the call?</legend><p class="src" data-h="Limit lagne par, vaada bol kar diya ho toh pehle aapki recording bajti hai. Uske baad yeh awaaz aapse baat karti hai.">When you hit your limit, your own recording plays first, if you spoke your promise. Then this voice talks to you.</p><div>{"".join(f'<div class="tone"><label><input type="radio" name="voice" value="{i}"><span><b>{n}</b><small data-h="{h}">{e}</small></span></label><button type="button" class="plain" data-hear="{i}" data-h="Suniye">Listen</button></div>' for i,n,e,h in VO)}</div></fieldset></form>
 <p id="saved" role="status"></p>
 <p><a href="/check#mine" data-h="Purane check dekhiye, ya account mitaiye">See your past checks, or delete your account</a></p></div></section></main>''','<script src="/static/account.js"></script><script src="/static/profile.js"></script>')
 page("learn","Learn options, one question at a time | Apna Circuit","13 short lessons on options, risk, charges and scams for Indian traders. No tips.","/learn",'<main class="in learn"><nav class="steps" id="steps" aria-label="Lessons"></nav><article class="lesson" id="lesson"></article></main>','<script src="/static/figures.js"></script><script src="/static/voices.js"></script><script src="/static/learn.js"></script>')

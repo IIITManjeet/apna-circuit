@@ -17,19 +17,19 @@ Everything that did not need to be on the front page. Start with the [README](..
 2. **Watch.** Losing trades, booked and open loss, number of trades and stop time are counted by plain code.
 3. **Call.** At the limit a bell rings, your recording plays, and you are asked: "Ab kya badal gaya?"
 4. **Close.** You close any open position yourself. The app never sells for you.
-5. **Band.** Locked till tomorrow, even if you ignore the call. There is no unlock.
+5. **Band.** Locked till tomorrow, even if you ignore the call. There is no unlock button. In this demo, a new tab starts a new day.
 
 ## Check before you pay
 
-Paste a message, say it, or add a screenshot of it at `/check`. Fixed rules look for eleven signs of investment fraud, taken from SEBI's warnings. Sarvam Prism then judges each sign by meaning and points at the sentence that shows it. Every explanation is written by us. The page never says that a message is safe.
+Paste a message, add a screenshot of it, or say it (after signing in) at `/check`. Fixed rules look for eleven signs of investment fraud, taken from SEBI's warnings and other common tricks. Sarvam Prism then judges each sign by meaning and points at the sentence that shows it. Every explanation is written by us. The page never says that a message is safe.
 
 **How well it works.** `python tools/bench_check.py` scores 150 messages we wrote, in 10 languages, from recorded replies. On the final 50, written after the thresholds were fixed: 30 of 30 scams caught, and 3 of 20 ordinary messages flagged, one of them a genuine margin notice. A separate tester who had not seen the checker then wrote 40 more in 8 languages: 19 of 20 scams caught, 3 of 20 ordinary messages flagged. It missed a "wrong number" hello that asks for nothing yet. Real messages may do worse. We have not tested on any yet.
 
 **What it costs.** One request asks all the questions: about 900 tokens and 0.3 seconds, plus one short request to find the sentences. Sarvam-105B with reasoning did about as well but took 7.5 seconds. A message judged once is answered from a hash map in memory, keyed by a fingerprint, so a popular forward is paid for once per server. The browser also remembers what it checked on that page.
 
-**Privacy.** A screenshot is sent to Sarvam as it is, and Sarvam keeps it for up to 45 days. The page says so beside the button. Phone numbers, account numbers and UPI names that we recognise are covered before the text leaves our server. An unusual way of writing one can still slip through. No check is stored unless a person signs in and turns saving on. Saved checks are locked on their device first (AES-256-GCM, `static/vault.js`) with a private code that we never receive, so the database holds only locked text. If they lose the code, nobody can open them. Sarvam and our server still see a message while it is being checked: that part cannot be locked, because it has to be read. Signing in stores the picture and voice they chose and how many checks they used today. Addresses are kept in the server's memory for the free limits. Feedback is stored when someone sends it. The database rules are in `db/schema.sql`.
+**Privacy.** A screenshot is sent to Sarvam as it is, and Sarvam keeps it for up to 45 days. The page says so beside the button. In typed messages, phone numbers, account numbers and UPI names that we recognise are covered before the text leaves our server. Screenshots and recordings are not covered. An unusual way of writing one can still slip through. No check is stored unless a person signs in and turns saving on. Saved checks are locked on their device first (AES-256-GCM, `static/vault.js`) with a private code that we never receive, so new checks are stored only as locked text. Checks saved before this existed are locked the next time that person opens the page. If they lose the code, nobody can open them. Sarvam and our server still see a message while it is being checked: that part cannot be locked, because it has to be read. Signing in stores the Google account details, such as the email, the picture and voice they chose, and how many checks they used today. Addresses are kept in the server's memory for the free limits. Feedback is stored when someone sends it. The database rules are in `db/schema.sql`.
 
-**Sign-in.** Anyone can check ten typed messages and three screenshots a day with Sarvam. After signing in with Google it is 20 checks a day, and voice too. With your own key there is no limit. "I have already sent money" and the 1930 steps never need an account. If Supabase or Sarvam does not answer, the page says that it could not check.
+**Sign-in.** Anyone can check ten typed messages and three screenshots a day with Sarvam. People on the same internet connection share this. After signing in with Google it is 20 checks a day, ten of them screenshots, and voice too. With your own key there is no limit. "I have already sent money" and the 1930 steps never need an account. If Supabase does not answer, people are treated as guests. If Sarvam does not answer, only the fixed rules run, and the page says so.
 
 ## Profile
 
@@ -37,7 +37,7 @@ A person can pick one of twelve pictures (Bablu is the default) and one of four 
 
 ## For people who cannot see, hear or type easily
 
-- Every lesson has a "Listen" button. It says what the picture shows too. All 13 lessons are recorded in English and Hinglish with Sarvam Bulbul (`tools/lesson_voices.py`), so listening costs no credits.
+- Every lesson has a "Listen" button, and it reads the "Also know" notes too. It says what the picture shows too. All 13 lessons are recorded in English and Hinglish with Sarvam Bulbul (`tools/lesson_voices.py`), so listening costs no credits.
 - "Hear this chart" plays the shape of a chart as sound: higher is a gain or a higher price.
 - Screen readers hear each order, its result and how many losses there are today. Focus moves to each new screen.
 - Everything said on the call is also written. The promise and notes can be spoken or typed.

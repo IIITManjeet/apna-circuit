@@ -114,7 +114,7 @@ header .me{display:block;width:40px;height:40px;border-radius:50%;overflow:hidde
   <section id="confirm" hidden>
     <div class="cert" id="deed"><p class="soft">Vaada Patra</p><h1 id="said"></h1><dl class="kv" id="limits"></dl><p class="soft" id="whyLine"></p><span class="stamp" id="ok" hidden>MANZOOR</span></div>
     <p id="loose" hidden><b>Yeh limit bahut door hai.</b> Itne loss ke baad rukna shayad kaam na aaye. Chaahein toh chhoti limit boliye.</p>
-    <p>Limit lagne ke baad <b>aaj ke liye band.</b> Koi unlock nahi. Khuli position aap khud band karenge.</p>
+    <p>Limit lagne ke baad <b>aaj ke liye band.</b> Unlock ka button nahi hai. Khuli position aap khud band karenge.</p>
     <button id="yes" class="main">Mohar lagaiye, yahi mera vaada hai</button>
     <button id="again">Dobara boliye</button>
     <div id="workBox"></div>
@@ -182,7 +182,7 @@ let myKey=box.get('sarvamKey')||'',blob=box.get('day')||null,myVoice=box.get('vo
 const b64=b=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(b)});
 function webCall(path,body){const job=queue.then(async()=>{const u=new URL(path,location),req={live:!!web?.live,do:u.pathname,q:Object.fromEntries(u.searchParams),state:blob,prices:web&&Object.fromEntries(web.market.map(x=>[x.symbol,x.price]))};
     if(body instanceof Blob&&!web?.live)req.text='';else if(body instanceof Blob){req.kind=body.type;req.audio=(await b64(body)).split(',')[1]}else req.text=body||'';
-    const r=await fetch('/api/do',{method:'POST',...(AbortSignal.timeout?{signal:AbortSignal.timeout(45000)}:{}),headers:{'Content-Type':'application/json',...(myKey&&{'X-Sarvam-Key':myKey})},body:JSON.stringify(req)}).catch(()=>{throw new Error('Connect nahi ho paaya. Internet dekh kar phir koshish kijiye.')}),d=await r.json().catch(()=>({error:'Server ne jawab nahi diya.'}));if(!r.ok){if(d.error?.startsWith('Free round khatam')&&web){web.live=false;web.key='needed'}throw new Error(d.error)}
+    const r=await fetch('/api/do',{method:'POST',...(AbortSignal.timeout?{signal:AbortSignal.timeout(45000)}:{}),headers:{'Content-Type':'application/json',...(myKey&&{'X-Sarvam-Key':myKey})},body:JSON.stringify(req)}).catch(()=>{throw new Error('Connect nahi ho paaya. Internet dekh kar phir koshish kijiye.')}),d=await r.json().catch(()=>({error:'Server ne jawab nahi diya.'}));if(!r.ok){if(u.pathname==='/api/promise')rough=true;if(d.error?.startsWith('Free round khatam')&&web){web.live=false;web.key='needed'}throw new Error(d.error)}
     blob=d.state;box.set('day',blob);const old=web?.market;web=d.view;webAt=Date.now();
     if(d.new){if(u.pathname!=='/api/confirm')box.set('voice',myVoice=null)}else{const keep=JSON.parse(box.get('chart')||'null');web.market.forEach((x,i)=>{const c=old?.[i].candles||keep?.[i];if(c){x.candles=c;move(x,x.price)}})}
     box.set('chart',JSON.stringify(web.market.map(x=>x.candles)));
@@ -226,15 +226,16 @@ async function promised(d){
   $('ok').hidden=true;$('said').textContent='“'+d.said+'”';$('said').lang=tongue(d.said);$('whyLine').textContent=d.why?'Wajah: “'+d.why+'”':'Wajah nahi mili. Bolenge toh call par yaad dila paunga.';
   const r=d.rules,list=[['Order','STOP'],['Kis par','Main khud']];if(r.max_losses!=null)list.push(['Loss ke baad band',r.max_losses,'dn']);if(r.max_daily_loss!=null)list.push(['Rupaye ka loss',rs(+r.max_daily_loss),'dn']);if(r.max_trades!=null)list.push(['Trade, bas itne',r.max_trades,'dn']);if(r.stop_time!=null)list.push(['Is time ke baad band',r.stop_time.slice(0,5),'dn']);
   rows($('limits'),[...list,['Validity','Aaj, cancel nahi hoga']]);
-  const keeps=WEB?'Recording isi browser mein rehti hai, hum save nahi karte.':'Recording is computer par rehti hai aur naye din par mit jaati hai.';$('privacy').textContent=(st.live?'Aapki awaaz samajhne ke liye Sarvam ko jaati hai. ':'')+keeps;
+  const keeps=WEB?'Recording hum nahi rakhte, yeh browser rakhta hai. Sarvam apne niyam ke hisaab se rakh sakta hai.':'Recording is computer par rehti hai aur naye din par mit jaati hai.';$('privacy').textContent=(st.live?'Aapki awaaz samajhne ke liye Sarvam ko jaati hai. ':'')+keeps;
   $('loose').hidden=!(r.max_losses>5||r.max_trades>15||+r.max_daily_loss>50000);$('workBox').replaceChildren(...(d.work?[work(d,0)]:[]));redo=false;show('confirm');engraveAll();speak(d)}
 recorder($('recPromise'),'Phir se boliye',async b=>{sound=b;$('gotVoice').hidden=false;while(!st)await wait(100);if(st.live)act(async()=>promised(await post('/api/promise?voice='+chosen+'&lang='+$('lang').value,b)),'morning')();else $('demoGo').focus()});
 // For a first look: a ready promise, and a quick way to the call.
-$('minute').hidden=$('example').hidden=!WEB;
+$('minute').hidden=$('example').hidden=false;
 const EXAMPLE={hi:'Agar do loss hue, toh trading band, kyunki yeh ghar ka paisa hai',en:'If I take two losses, I will stop, because this is my family’s money'};
 $('example').onclick=act(async()=>{dropRec();sound=null;while(!st)await wait(100);const say=EXAMPLE[$('lang').value]||EXAMPLE.hi;await promised(await post('/api/promise?voice='+chosen+'&lang='+$('lang').value+'&losses=2&why='+encodeURIComponent(say.split(/kyunki |because /)[1]),say))},'morning');
+let rough=false;                          // Sarvam did not answer: the limit can still be set by hand
 $('demoGo').onclick=act(async()=>{const n=$('losses').value||2,why=$('demoWhy').value.trim();
-  promised(await post(`/api/promise?voice=${chosen}&lang=${$('lang').value}&losses=${n}&why=${encodeURIComponent(why)}`,sound||`Agar ${n} loss hue, toh main band karunga`+(why?', kyunki '+why:'')))},'morning');
+  promised(await post(`/api/promise?plain=1&voice=${chosen}&lang=${$('lang').value}&losses=${n}&why=${encodeURIComponent(why)}`,sound||`Agar ${n} loss hue, toh main band karunga`+(why?', kyunki '+why:'')))},'morning');
 $('typePromise').onsubmit=e=>{e.preventDefault();dropRec();sound=null;act(async()=>promised(await post('/api/promise?voice='+chosen+'&lang='+$('lang').value+'&losses='+$('losses').value,$('promiseText').value.trim())),'morning')()};
 function keyShown(){const over=!myKey&&st?.key==='needed';$('keyBox').hidden=!WEB||!over&&!myKey;if(over&&!keyShown.over)$('keyBox').open=true;keyShown.over=over;$('keyForm').hidden=!!myKey;$('keyOff').hidden=!myKey;$('keyName').textContent=myKey?'Aapki Sarvam key lagi hai':over?'Awaaz ke liye apni Sarvam key lagaiye':'Ek round free hai. Uske baad apni Sarvam key lagaiye'}
 $('keyForm').onsubmit=e=>{e.preventDefault();const k=$('key').value.trim();if(!k)return;act(async()=>{await queue;if(!/^[\w-]{8,200}$/.test(k))throw new Error('Yeh Sarvam key jaisi nahi lagti.');myKey=k;try{draw(await post('/api/key'));box.set('sarvamKey',k);$('key').value='';$('err').hidden=true;$('keyBox').open=false}catch(x){myKey='';throw x}finally{keyShown()}},'keyForm')()};
@@ -256,7 +257,7 @@ addEventListener('world',paintWorld);
 {let n=[];try{n=JSON.parse(localStorage.notes||'[]')}catch{}if(n.length){const c={};n.forEach(x=>c[x.kind]=(c[x.kind]||0)+1);const top=n.filter(x=>x.kind!=='other').sort((a,b)=>c[b.kind]-c[a.kind]||b.at-a.at)[0]||n.at(-1);$('past').append(el('b','','Aapki purani note'),'“'+top.text.slice(0,140)+'”');$('past').hidden=false}}
 function draw(s){if(sealing)return;st=s;keyShown();paintWorld();tape(s);
   const [t,c]=STATES[s.state]||[s.state,''];said(s);$('pill').textContent=t+(s.promise?' '+s.time:'');$('pill').className='pill '+c;
-  $('demoBox').hidden=s.live;$('typeBox').hidden=!s.live;
+  $('demoBox').hidden=s.live&&!rough;$('typeBox').hidden=!s.live;
   if(!s.promise){if(screen!=='confirm')show('morning')}
   else if(s.state==='locked'){if(!onCall)show('lockedView')}
   else show('dayView');
@@ -276,7 +277,7 @@ function market(s){const r=s.promise.rules,h=s.hisaab,stop=['close_first','locki
   if($('tabs').children.length!==s.market.length)$('tabs').replaceChildren(...s.market.map((x,i)=>{const t=el('button');t.setAttribute('role','tab');t.append(x.symbol,el('b'));t.onclick=()=>{pick2=i;market(st)};return t}));
   if(stop&&!s.market[pick2].qty)pick2=Math.max(0,s.market.findIndex(m=>m.qty));
   s.market.forEach((x,i)=>{const t=$('tabs').children[i],b=t.querySelector('b'),d=x.price-x.candles[0][0];t.setAttribute('aria-selected',i===pick2);b.textContent=x.price.toFixed(2)+(d<0?' ▼':' ▲');b.className=mood(d)});
-  const x=s.market[pick2];$('buy').disabled=stop;$('skip').hidden=!WEB||stop||!(r.max_losses||r.max_daily_loss||r.max_trades);$('sell').disabled=!x.qty;$('drop').hidden=!x.qty;for(const i of ['buy','sell']){const n=$(i).querySelector('.sr'),v=' '+x.symbol;if(n.textContent!==v)n.textContent=v}$('next').hidden=stop||s.orders.length>1;$('next').textContent=s.orders.length?'Ab daam dekhiye. Bechne ke liye SELL dabaiye.':'Ab ek trade kijiye: BUY dabaiye. Ya seedha call tak chaliye.';$('buy').querySelector('small').textContent=`65 @ ${x.price.toFixed(2)}`;$('sell').querySelector('small').textContent=x.qty?`${x.qty} @ ${x.price.toFixed(2)}`:'Position nahi';
+  const x=s.market[pick2];$('buy').disabled=stop;$('skip').hidden=stop||!(r.max_losses||r.max_daily_loss||r.max_trades);$('sell').disabled=!x.qty;$('drop').hidden=!x.qty;for(const i of ['buy','sell']){const n=$(i).querySelector('.sr'),v=' '+x.symbol;if(n.textContent!==v)n.textContent=v}$('next').hidden=stop||s.orders.length>1;$('next').textContent=s.orders.length?'Ab daam dekhiye. Bechne ke liye SELL dabaiye.':'Ab ek trade kijiye: BUY dabaiye. Ya seedha call tak chaliye.';$('buy').querySelector('small').textContent=`65 @ ${x.price.toFixed(2)}`;$('sell').querySelector('small').textContent=x.qty?`${x.qty} @ ${x.price.toFixed(2)}`:'Position nahi';
   const line=(cells)=>{const t=el('tr');t.append(...cells.map(([v,c])=>el('td',c||'',v)));return t},held=s.market.filter(m=>m.qty);
   $('pos').replaceChildren(...(held.length?held.map(m=>line([[m.symbol],[m.qty],[m.avg.toFixed(2)],[money(m.open),mood(m.open)]])):[line([['Koi khuli position nahi'],[''],[''],['']])]));
   $('orderCount').textContent=s.orders.length||'';$('book').replaceChildren(...(s.orders.length?s.orders.slice(0,8).map(q=>line([[q.time],[q.side.toUpperCase(),q.side==='buy'?'up':'dn'],[q.symbol],[q.price.toFixed(2)]])):[line([['Abhi koi order nahi']])]));
@@ -339,7 +340,7 @@ const pick=act(async()=>{clearInterval(ringer);ringer=null;$('header').inert=tru
   bubble('us',d.ask.text);$('reply').hidden=false;$('answerText').focus();speak(d.ask)});
 $('pick').onclick=$('callAgain').onclick=$('callBack').onclick=pick;$('quiet').onclick=()=>{clearInterval(ringer);ringer=1;$('quiet').hidden=true;$('pick').focus()};
 const send=body=>act(async()=>{const me=onCall;hush();const d=await post('/api/answer',body);if(me!==onCall)return;
-  bubble('me',d.said);$('answerText').value='';bubble('us',d.text);if(d.work)$('chat').append(work(d,1));if(d.done){$('reply').hidden=true;$('hang').textContent=d.kind==='distress'?'Theek hai':'Call khatam';$('hang').focus()}await speak(d)},'reply')();
+  bubble('me',d.said);$('answerText').value='';bubble('us',d.text);if(d.work)$('chat').append(work(d,1));if(d.done){$('reply').hidden=true;$('hang').textContent=d.kind==='distress'?'Theek hai':'Call khatam';$('hang').focus()}speak(d)},'reply')();
 recorder($('recAnswer'),'Jawab boliye',b=>st.live?send(b):(fail('Demo mode sun nahi sakta. Apna jawab likhiye.'),$('answerText').focus()));
 $('typeAnswer').onsubmit=e=>{e.preventDefault();dropRec();const t=$('answerText').value.trim();if(t)send(t)};
 $('hang').onclick=()=>{if(Date.now()-(pick.at||0)<1000)return;dropRec();hush();onCall=0;$('call').hidden=true;$('dock').hidden=false;$('hang').textContent='Call band karein';$('header').inert=false;draw(st);const t=$(st.state==='locked'?'lockTitle':'callAgain');t.tabIndex=st.state==='locked'?-1:0;t.focus({preventScroll:true})};
