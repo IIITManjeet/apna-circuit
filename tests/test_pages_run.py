@@ -94,3 +94,20 @@ def test_a_new_day_and_an_ended_call_leave_nothing_behind():
     done = subprocess.run([NODE, "-e", fake + screen_state() + ";" + check], capture_output=True, text=True)
     assert done.stdout.strip() == ('["tellPad,dock","heard,pauseBox,careNow,call,talkBox,reply","tellPad,call,talkBox,reply","",null,'
                                    '"tellPad,dock",true,false,"typo caught"]'), done.stdout + done.stderr
+
+
+def test_the_screen_state_is_used_where_it_matters():
+    page = (HERE / "page.html").read_text("utf-8")
+    body = lambda start: page[page.index(start):].split("\n")[0]
+    assert "if(!s.promise&&st?.promise){nextLook=0;ui.newDay()}" in body("let since=TODAY();function draw")
+    assert "if(ui.busy||st.state!=='watching')return" in body("async function suggest").split("ui.set({pause:true})")[0]      # nothing speaks over a ringing bell
+    assert "ui.set({call:'ring',pause:false,heard:null})" in page[page.index("function ring()"):page.index("const SCRIPT")]
+    assert "},'ringBox');" in page[page.index("const pick=act("):page.index("$('pick').onclick")]                               # picking up never waits for something else
+
+
+@pytest.mark.skipif(not NODE, reason="needs node")
+def test_lists_are_built_again_only_when_they_change():
+    page = (HERE / "page.html").read_text("utf-8")
+    code = page[page.index("const same="):].split("\n")[0]
+    out = subprocess.run([NODE, "-e", code + "\nconst b={};console.log([same(b,[1]),same(b,[1]),same(b,[1,2]),same(b,[]),same(b,[])].map(Boolean).join())"], capture_output=True, text=True).stdout
+    assert out.strip() == "false,true,false,false,true"

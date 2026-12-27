@@ -63,7 +63,7 @@ table{width:100%;border-collapse:collapse}th{font-weight:var(--w);font-size:var(
 #care{border:2px solid var(--act);padding:14px;font-size:var(--s2);color:var(--hi)}a{color:var(--act)}
 summary{cursor:pointer;min-height:44px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:3px}
 #err{position:fixed;left:12px;right:12px;bottom:12px;max-width:480px;margin:0 auto;background:var(--hi);color:var(--bg);font-weight:var(--b);padding:12px 14px;border-radius:4px;z-index:5}
-@media(max-width:380px){.pill{font-size:var(--s1)}.brand{font-size:var(--s3)}}
+@media(max-width:380px){.pill{font-size:var(--s1)}.brand{font-size:var(--s3)}}@media(max-width:350px){#header{gap:8px}.brand{font-size:var(--s2)}.pill{min-width:0;overflow:hidden;text-overflow:ellipsis}}
 @media(min-width:1000px){.wrap{padding-top:22px}.art{height:300px}.wrap.wide{max-width:1360px;padding:16px;display:grid;grid-template-columns:350px minmax(0,1fr);gap:14px;align-items:start}.wrap.wide .art{height:330px;margin:0}.wrap.wide #dock{display:contents}#dayView{display:contents}#closeFirst{grid-column:1/-1;order:-1}#limitBox{grid-column:1}#chartBox{grid-column:2;grid-row:1/span 2}.halt:not([hidden])~#chartBox{grid-row:2/span 2}#posBox,#bookBox{grid-column:auto}#dayNote{grid-column:1/-1}#chart{height:440px}header{padding:8px 20px}}
 .box,.cert,.art,.past,.halt{border-radius:14px}.past{border:1px solid var(--line);border-left:6px solid var(--dn)}input,select,.b{border-radius:9px!important}
 .pages a::before{content:"";width:26px;height:26px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}.pages a{display:flex;align-items:center;gap:7px}.pages a[href="/learn"]{--i:url(/static/i-book.svg)}.pages a[href^="/app"]{--i:url(/static/i-chart.svg)}.pages a[href="/notes"]{--i:url(/static/i-note.svg)}.pages a[href="/check"]{--i:url(/static/i-check.svg)}
@@ -209,8 +209,8 @@ let st=null,screen='',sound=null,ctx=null,playing=null,callId=0;
 // What is open on the screen lives in this one object. Change it with ui.set(). Only paintUi() shows or hides these boxes.
 // Everything in DAY goes back to the start on a new day, and everything in CALL when a call ends, so nothing old is left behind.
 const DAY={say:'',heard:null,pause:false,care:false,lost:false,sure:null,gotVoice:false},CALL={call:'off',picking:false,reply:false};      // call: off, ring or talk
-const ui={...DAY,...CALL,set(change){for(const k in change)if(!(k in DAY||k in CALL))throw new Error('ui: '+k);Object.assign(ui,change);paintUi()},newDay(){ui.set(DAY)},endCall(){callId++;ui.set(CALL)},get busy(){return ui.call!=='off'||ui.picking}};
-const write=(id,text)=>{if(write[id]!==text)$(id).textContent=write[id]=text};      // only what changed, so a screen reader is not told twice
+const ui={...DAY,...CALL,set(change){for(const k in change)if(!(k in DAY||k in CALL))throw new Error('ui: '+k);if(change.say&&change.say===ui.say)write('realSay','');Object.assign(ui,change);paintUi()},newDay(){ui.set(DAY)},endCall(){callId++;ui.set(CALL)},get busy(){return ui.call!=='off'||ui.picking}};
+const write=(id,text)=>{if(write[id]!==text)$(id).textContent=write[id]=text};      // only what changed; the same message sent again is read out again
 function paintUi(){const c=ui.call,care=ui.care||!!st?.care;
   write('realSay',ui.say);write('askTitle',ui.lost?'Loss hua. Abhi kya soch rahe hain?':JOIN?'Trade ke baare mein kya soch rahe hain?':'Pichhla trade kaise gaya?');
   $('gotVoice').hidden=!ui.gotVoice;$('heard').hidden=!ui.heard;$('tellPad').hidden=!!ui.heard;$('pauseBox').hidden=!ui.pause;$('careNow').hidden=!care||st?.state==='locked';
@@ -278,7 +278,7 @@ function recorder(btn,idle,done){let rec=null,busy=false,late=0;btn.onclick=asyn
     m.ondataavailable=e=>parts.push(e.data);
     m.onstop=()=>{clearTimeout(lim);clearTimeout(late);tone(520,0,.2,.3);s.getTracks().forEach(t=>t.stop());loud();rec=null;btn.textContent=idle;btn.classList.remove('rec');const b=new Blob(parts,{type:m.mimeType});if(!drop&&b.size)done(b)};
     if(drop){clearTimeout(lim);s.getTracks().forEach(t=>t.stop());return}
-    ctx??=new(window.AudioContext||webkitAudioContext)();await ctx.resume();tone(880,0,.16,.3);await wait(still?300:220);rec=m;m.start();btn.textContent='Sun rahe hain. Bol kar dabaiye';btn.classList.add('rec');tell('Sun rahe hain. 25 second tak bol sakte hain.');late=setTimeout(()=>tone(660,0,.12,.25),20000);
+    ctx??=new(window.AudioContext||webkitAudioContext)();await ctx.resume();tone(880,0,.16,.3);await wait(still?300:220);if(drop){clearTimeout(lim);s.getTracks().forEach(t=>t.stop());return}rec=m;m.start();btn.textContent='Sun rahe hain. Bol kar dabaiye';btn.classList.add('rec');tell('Sun rahe hain. 25 second tak bol sakte hain.');late=setTimeout(()=>tone(660,0,.12,.25),20000);
   }catch(e){fail(e.name==='NotAllowedError'?'Is site ke liye mic band hai. Browser ki settings mein allow kijiye, ya likh kar bataiye.':'Mic nahi mila. Aap likh kar bhi aage badh sakte hain.')}finally{busy=false}}}
 
 // ---- morning
@@ -312,7 +312,7 @@ function show(id){if(id===screen)return;screen=id;for(const s of document.queryS
 const same=(box,v)=>{const k=JSON.stringify(v);if(box.built===k)return true;box.built=k};      // the page is drawn every second; lists are rebuilt only when they change
 function rows(box,list){if(!same(box,list))box.replaceChildren(...list.flatMap(([a,b,c])=>{const w=String(b).length>24?' wide':'';return[el('dt',w.trim(),a),el('dd',((c||'')+w).trim(),b)]}))}
 let hurt=0;function paintWorld(){if(!st)return;const s=st,r=s.promise?.rules,h=s.hisaab,n=+(r?.max_losses||r?.max_trades||0),stop=['close_first','locking'].includes(s.state);
-  const look=!s.promise?'morning':ui.busy||s.ringing?(ui.call==='talk'?'call':'ring'):s.state==='locked'?'locked':stop?'closing':'day',used=n?(r.max_losses?h.losses:h.trades)/n:0;
+  const look=!s.promise?'morning':ui.busy||s.ringing?(ui.call==='ring'||s.ringing&&ui.call!=='talk'?'ring':'call'):s.state==='locked'?'locked':stop?'closing':'day',used=n?(r.max_losses?h.losses:h.trades)/n:0;
   $('art').hidden=!s.promise&&screen==='confirm';$('art').classList.toggle('big',['ring','locked'].includes(look));$('wrap').classList.toggle('wide',!REAL&&!!s.promise&&!ui.busy&&!s.ringing&&s.state!=='locked');window.world?.set(look,Math.min(.9,Math.max(used,r?.max_daily_loss?Math.max(0,-h.result/ +r.max_daily_loss):0)));
   if(h.losses>hurt){$('art').classList.remove('jolt');void $('art').offsetWidth;$('art').classList.add('jolt')}hurt=h.losses}
 function tape(s){const key=s.orders.length+s.state;if(tape.k===key&&Date.now()-tape.t<33000)return;tape.k=key;tape.t=Date.now();
@@ -449,7 +449,7 @@ const pick=act(async()=>{if(ui.picking||ui.call==='talk')return;bell.stop();cons
   ui.set({call:'talk',picking:false,reply:false});paintWorld();$('chat').replaceChildren();$('chat').setAttribute('aria-live',st.live?'off':'polite');pick.at=Date.now();$('talkTitle').focus({preventScroll:true});await wait(still?0:700);
   bubble('am','“'+d.said+'”',d.recording?'Aap, aaj subah (aapki awaaz)':'Aap, aaj subah');
   if(d.recording)await play(WEB?myVoice:'/api/recording');else await wait(900);if(me!==callId)return;
-  bubble('us',d.ask.text);ui.set({reply:true});$('answerText').focus();speak(d.ask)});
+  bubble('us',d.ask.text);ui.set({reply:true});$('answerText').focus();speak(d.ask)},'ringBox');      // its own area, so picking up works even while something else loads
 $('pick').onclick=$('callAgain').onclick=$('callBack').onclick=pick;$('unmute').onclick=()=>{bell.ring(true);$('quiet').hidden=false};$('tryBell').onclick=()=>{if(document.querySelector('button.rec'))return;bell.ring();ui.set({say:'Limit lagne par aisi ghanti bajegi. Nahi sunai di? Phone ki awaaz badhaiye.'})};$('quiet').onclick=()=>{bell.stop();$('quiet').hidden=true;$('pick').focus()};
 const send=body=>act(async()=>{const me=callId;hush();const d=await post('/api/answer',body);if(me!==callId)return;
   bubble('me',d.said);$('answerText').value='';bubble('us',d.text);$('chat').querySelectorAll('.work').forEach(x=>x.remove());if(d.work)$('chat').append(work(d,1));if(d.done){ui.set({reply:false});$('hang').textContent=d.kind==='distress'?'Theek hai':'Call khatam';$('hang').focus()}speak(d)},'reply')();
