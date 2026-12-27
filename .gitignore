@@ -13,6 +13,10 @@ __pycache__/
 # The lessons and voice samples are AI voices made for the site, so they do belong here
 !apna_circuit/static/say-*.mp3
 !apna_circuit/static/voice-*.mp3
+!apna_circuit/static/bell.mp3
+!public/static/bell.mp3
+!apna_circuit/static/call-*.mp3
+!public/static/call-*.mp3
 !public/static/say-*.mp3
 !public/static/voice-*.mp3
 *.ogg
