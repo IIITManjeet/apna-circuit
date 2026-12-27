@@ -4,8 +4,12 @@ const saving = { get on() { try { const me = account.user?.id; return !!me && (l
 // The picture and voice belong to the account. Nothing passes from one account to the next, and signing out removes them from this browser.
 async function together() {
   const who = account.user?.id, far = account.user?.user_metadata || {};
+  // Finished lessons: joined with the account's own, but never with those of the person who used this browser before.
+  const was = JSON.stringify(keep.get('lessons', []));
+  if (who) { const here = [null, who].includes(keep.get('lessonsWho', null)) ? keep.get('lessons', []) : [], both = [...new Set([...(Array.isArray(far.lessons) ? far.lessons : []), ...here])].filter(x => /^[a-z]{2,12}$/.test(x)).slice(0, 40); keep.set('lessons', both); keep.set('lessonsWho', who); if (both.length > (far.lessons?.length || 0)) account.db.auth.updateUser({ data: { lessons: both } }).catch(() => {}); }
+  else if (keep.get('lessonsWho', null)) for (const k of ['lessons', 'lessonsWho', 'lessonAt']) try { delete localStorage[k]; } catch { }
   if (who) keep.set('profile', { avatar: far.avatar || 'bablu', voice: far.voice || 'shubh', who }); else try { delete localStorage.profile; } catch { }
-  face(); window.onProfile?.();
+  face(); window.onProfile?.(); if (JSON.stringify(keep.get('lessons', [])) !== was) window.onLessons?.();
 }
 account.ready = (async () => {
   try {
@@ -18,6 +22,7 @@ account.ready = (async () => {
     if (account.user && sessionStorage.after) { const to = sessionStorage.after; delete sessionStorage.after; if (to === '/profile') location.replace(to); }
   } catch { account.db = null; } paint();
 })();
+window.shareLessons = () => { if (account.user) account.db.auth.updateUser({ data: { lessons: keep.get('lessons', []) } }).catch(() => {}); };
 const signIn = () => { try { sessionStorage.after = location.pathname; } catch { } return account.db.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + '/check' } }); };
 async function keepCheck(d) {
   if (!saving.on) return; const words = w => { const w1 = w.replace(/…$/, ''), at = d.text.indexOf(w1); return w1 && at >= 0 ? d.cover.slice(at, at + w1.length) : ''; };   // the covered text, never the numbers
