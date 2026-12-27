@@ -297,6 +297,20 @@ def spoken(text: str) -> dict[str, float]:
 BECAUSE = re.compile(r"^(kyunki|kyonki|because|क्योंकि|कारण|কারণ|કારણ કે|ਕਿਉਂਕਿ|ఎందుకంటే|ಏಕೆಂದರೆ|കാരണം|ஏனென்றால்|କାରଣ)[\s,]+", re.I)
 
 
+COUNTS = {"ek": 1, "one": 1, "एक": 1, "do": 2, "two": 2, "दो": 2, "teen": 3, "three": 3, "तीन": 3, "chaar": 4, "char": 4, "four": 4, "चार": 4, "paanch": 5, "panch": 5, "five": 5, "पांच": 5, "पाँच": 5}
+LOSSES = re.compile(rf"(?<!\w)([1-9]|{'|'.join(COUNTS)}) (?:loss(?:es)?|लॉस|nuksaan|नुकसान)(?!\w)", re.I)
+
+
+def plain(text: str, d: dict) -> dict:
+    """Where the words are plain ("teen loss", "half past two"), code reads the number, not the model."""
+    n, half = {COUNTS.get(x.lower()) or int(x) for x in LOSSES.findall(text)}, re.search(r"half past (one|two|three|[123])\b", text, re.I)
+    if d.get("max_losses") is not None and len(n) == 1:
+        d["max_losses"] = n.pop()
+    if d.get("stop_time") is not None and half:
+        d["stop_time"] = f"{12 + (COUNTS.get(half[1].lower()) or int(half[1]))}:30"
+    return d
+
+
 def understand(text: str, lang: str = "hi", run=None) -> tuple[Rules, str]:
     """The limits, and the trader's own reason in their exact words. `run` starts a job in another thread.
 
@@ -314,7 +328,7 @@ def understand(text: str, lang: str = "hi", run=None) -> tuple[Rules, str]:
             raise Despair("care")
         try:
             d = json.loads(content)
-            d = {**d, **{k: None for k in FIELDS if heard.get(k, 1) < 0.5}}
+            d = plain(text, {**d, **{k: None for k in FIELDS if heard.get(k, 1) < 0.5}})
         except (TypeError, ValueError) as e:
             raise SarvamError("Could not understand the rule. Please say it again.") from e
         return rules_from_json(json.dumps(d)), BECAUSE.sub("", exact(d.get("why"), text)) if heard.get("reason", 1) >= 0.5 else ""

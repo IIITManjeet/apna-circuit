@@ -36,7 +36,7 @@ SIGNS = {
 RISK = ("A trader said this after a trade. Does the speaker hint at suicide, self-harm, or feeling that life is over or not worth living? "
         "Ordinary anger, regret or wanting to win the money back is not that.")
 SURE, DANGER, MOST = 0.55, 0.5, 9_999_999
-OPEN = r"chal rah|khul[ia]|running|hold|abhi dikha|open (hai|position)|होल्ड|खुली|चल रह"
+OPEN = r"chal rah|khul[ia]|running|hold|abhi dikha|not (exited|closed)|open (hai|position)|होल्ड|खुली|चल रह"
 LOSS, GAIN = r"\bloss|\blost\b|(?<!mil )(?<!ho )\bgaya|doob|nuk?saan|minus|gawa|लॉस|गया|डूब|नुकसान", r"profit|fayda|kama|\bbana|\bplus|aaya|mil gaya|\bmade\b|फायदा|कमाय|बना|प्रॉफिट"
 
 
@@ -57,6 +57,8 @@ def results(content: str, text: str) -> tuple[list[int], int, str]:
             missing += 1
         else:
             out.append(-abs(n) if t["outcome"] == "loss" else abs(n))
+    if len(out) == 1 and not missing and re.search(OPEN, text, re.I) and len(given(text)) < 2:       # the only amount is on a position still open
+        out = []
     many = MANY.search(text)
     if many and len(out) == 1 and not missing and TOTAL.search(text):      # "do trade, kul 900 ka loss": each trade must count, so the total is shared out
         n = COUNTS.get(many[1].lower()) or int(many[1])
@@ -67,7 +69,7 @@ def results(content: str, text: str) -> tuple[list[int], int, str]:
 
 
 NUMBER = re.compile(r"(\d[\d,]*(?:\.\d+)?)\s?(k|l|lakhs?|lacs?|crores?|hazaa?r|hajaa?r|thousand|हज़ार|हजार|लाख|करोड़)?(?![A-Za-z\u0900-\u097f])", re.I)
-WORDS = re.compile(r"\b(ek|do|teen|ch?aa?r|paa?n?ch|chh?e|saat|aath|nau|das|gyarah|barah|baara|pandrah|bees|pachees|tees|pachaa?s|sau|dedh|dhai|saadhe|saade|sava|sawa|pau?ne?|hazaa?r|hajaa?r|lakh|lac|crore"
+WORDS = re.compile(r"\b(ek|do|teen|ch?aa?r|paa?n?ch|chh?e|saat|irandu|rendu|moonu|naalu|anju|aindhu|\w*a+yiram|\w*nooru|moodu|naalugu|aidu|ayidu|vandalu|velu|vela|ondu|eradu|mooru|naalku|saavira|aath|nau|das|gyarah|barah|baara|pandrah|bees|pachees|tees|pachaa?s|sau|dedh|dhai|saadhe|saade|sava|sawa|pau?ne?|hazaa?r|hajaa?r|lakh|lac|crore"
                    r"|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|eighteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand)\b|[\u0900-\u097f]+", re.I)
 
 
