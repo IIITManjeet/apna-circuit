@@ -21,7 +21,7 @@ from datetime import date, datetime, time, timedelta
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import urlparse
 
-from . import app, check, dhan, notes, people, talk, told
+from . import app, brokers, check, notes, people, talk, told
 from .day import Day, MemoryBroker, MemoryLog, Refused, from_json, to_json
 from .sarvam import OWN_KEY, WORKED, SarvamError, check_key, hear_bytes, read_picture
 
@@ -82,7 +82,7 @@ class Meter:
 
 
 METER = Meter()
-ORDERS, SAMPLE_ENDS = Meter(20, 200), 40               # test orders on Dhan's test server, and how many trades the sample has
+ORDERS = Meter(20, 200)                                # test orders sent to the brokers' test servers
 DAILY = Meter(160, 10**9, 86400)                      # one address in a day, so that nobody can use up everyone's share
 
 
@@ -114,11 +114,11 @@ class Visit(app.Practice):
         self.fresh = d is None
         if d is None:
             self.real = real
-            self.link = {"kind": broker} if real and broker in dhan.KINDS else None
+            self.link = {"kind": broker} if real and broker in brokers.ALL else None
             self.start()
             return
         self.real, self.undone = bool(d.get("real")), int(d.get("undone") or 0)
-        self.link = d.get("link")
+        self.link = d["link"] if (d.get("link") or {}).get("kind") in brokers.ALL else None
         self.today, self.turns = date.fromisoformat(d["today"]), d["turns"]
         self.broker = MemoryBroker(d["orders"], d["flags"])
         self.day = Day(self.today, MemoryLog(d["rows"]), self.broker)
@@ -175,15 +175,21 @@ class Visit(app.Practice):
         k, now = self.link, self.now()
         if self.day.tick(now) != "watching":
             return
-        if k["kind"] == "sample":
-            k["step"] = min(k.get("step", -1) + 1, SAMPLE_ENDS)
+        broker = brokers.ALL[k["kind"]]
         try:
-            done, k["open"], k["skipped"] = dhan.closed(dhan.sample(k["step"]) if k["kind"] == "sample" else dhan.sandbox(k["mine"]) if k.get("mine") else [])
-        except dhan.BrokerError as e:
+            if k["kind"] == "sample":
+                k["step"] = min(k.get("step", -1) + 1, broker.ENDS)
+                fills = broker.day(k["step"])
+            elif not broker.ready():
+                raise brokers.BrokerError("token")
+            else:
+                fills = broker.book(k.get("mine", []))
+            done, k["open"], k["skipped"] = brokers.closed(fills)
+        except brokers.BrokerError as e:
             print("Broker:", e)
             k["trouble"] = "token" if str(e) == "token" else "quiet"
             return
-        k["trouble"], k["at"], k["ended"] = "", f"{now:%H:%M:%S}", k.get("step") == SAMPLE_ENDS
+        k["trouble"], k["at"], k["ended"] = "", f"{now:%H:%M:%S}", k["kind"] == "sample" and k["step"] == broker.ENDS
         seen = k.setdefault("seen", [])
         new = [t for t in done if t["id"] not in seen]
         seen += [t["id"] for t in new]                    # never forgotten: a short reply must not make an old trade new again
@@ -196,16 +202,16 @@ class Visit(app.Practice):
             self.sync()
 
     def test_order(self) -> None:
-        """Only on Dhan's test server: buy and sell one share, so there is a trade to find."""
-        if not self.link or self.link["kind"] != "sandbox" or self.day.tick(self.now()) != "watching":
+        """Only on a broker's test server: buy and sell one share, so there is a trade to find."""
+        if not self.link or self.link["kind"] == "sample" or self.day.tick(self.now()) != "watching":
             raise ValueError("Yeh button yahan nahi hai.")
         if len(mine := self.link.setdefault("mine", [])) >= 40 or not ORDERS.allow(self.who):
             raise ValueError("Aaj ke test trade khatam. Kal phir bhej sakte hain.")
         try:
-            mine += dhan.test_order()
-        except dhan.BrokerError as e:
+            mine += brokers.ALL[self.link["kind"]].test_order()
+        except brokers.BrokerError as e:
             print("Broker order:", e)
-            raise ValueError("Dhan Sandbox ne test order nahi liya. Thodi der mein phir koshish kijiye.") from None
+            raise ValueError("Broker ke Sandbox ne test order nahi liya. Thodi der mein phir koshish kijiye.") from None
         self.sync()
 
     undone, UNDO = 0, 2
@@ -275,12 +281,13 @@ class Visit(app.Practice):
 
     def view(self) -> dict:
         key = "own" if OWN_KEY.get() else "trial" if self.live() else "needed"
-        view = {**super().view(), "key": key, "real": self.real, "sandbox": bool(self.real and dhan.token())}
+        view = {**super().view(), "key": key, "real": self.real, "brokers": brokers.ready() if self.real else []}
         if self.real:
             view["trades"] = [{"time": s[4][11:16], "result": int(float(s[3])) - 10**8} for s in self.broker.orders[1::2]][::-1]
             view["orders"] = []
         if self.link:
-            view["broker"] = {k: self.link.get(k) for k in ("kind", "open", "skipped", "at", "trouble", "ended")}
+            b = brokers.ALL[self.link["kind"]]
+            view["broker"] = {**{k: self.link.get(k) for k in ("kind", "open", "skipped", "at", "trouble", "ended")}, "name": b.name, "reads": b.reads, "note": b.note, "ready": b.ready(), "sent": len(self.link.get("mine", [])) // 2}
             for t, s in zip(view["trades"], self.broker.orders[1::2][::-1]):
                 t["name"] = s[0]
         return view

@@ -24,7 +24,7 @@ It is a New Year resolution you can keep: **save more money, by stopping at your
 
 Say the promise yourself if you can. The example has no recording, so only your own promise comes back in your own voice. Each visitor gets a small number of free voice turns a day (8 when practising, 30 on a real day), and all visitors share a daily total. After that, you can type, or add your own Sarvam key.
 
-**462 automated tests** run on every change. When Sarvam cannot be reached, you can still set a limit by hand. The lock and the 1930 fraud helpline steps still work, and a check says that it was not done properly.
+**479 automated tests** run on every change. When Sarvam cannot be reached, you can still set a limit by hand. The lock and the 1930 fraud helpline steps still work, and a check says that it was not done properly.
 
 ## 2. How Sarvam does the work
 
@@ -111,7 +111,7 @@ These sets are small, and an AI helped to write them. Real scams may be harder.
 
 ## What it does not do yet
 
-- **No real broker account is connected yet.** On a real day you tell it your own results. The [connector](apna_circuit/dhan.py) that counts trades by itself works with a made-up sample broker, and is written for Dhan's test server, where every order is reported to fill at ₹100. We have not run it there yet. It has no address of Dhan's real server, so it cannot reach a real account.
+- **No real broker account is connected yet.** On a real day you tell it your own results. The [broker layer](apna_circuit/brokers) that counts trades by itself works with a made-up sample broker. Plug-ins for the test servers of Dhan, Zerodha and Upstox are written from their documents and tested with stand-ins, but have not met the real test servers yet. No real server's address is in the code, so it cannot reach a real account.
 - We have not shown that it changes habits. That needs real traders. [Tell us what did not work](https://apna-circuit-tau.vercel.app/community).
 - A limit on the number of losses counts only closed trades. It is for people who only buy options. Results are before charges.
 - A real day stays in your browser until the next day, on one device. Clearing the browser removes it. The amounts you enter pass through our server to be counted, and we do not store them.

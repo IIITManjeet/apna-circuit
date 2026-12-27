@@ -21,10 +21,22 @@ Everything that did not need to be on the front page. Start with the [README](..
 
 ## Trades from the broker
 
-Nobody wants to type a loss. So [`dhan.py`](../apna_circuit/dhan.py) reads finished trades from a broker, and the day counts them without help.
+Nobody wants to type a loss. So the [`brokers`](../apna_circuit/brokers) folder reads finished trades from a broker, and the day counts them without help.
 
-- **Sample broker** (`/app?real&sample`): we invented the broker and its trades. Anyone can try it. One trade arrives about every seven seconds, and it waits longer after a loss so that you can speak.
-- **Dhan Sandbox** (`/app?real&dhan`): Dhan's own test server. It is shown only if `DHAN_SANDBOX_TOKEN` is set on the server. The token never goes to the page, and it expires after the time chosen when it was made. We have not found out if test orders fill when the market is closed.
+Every broker sits behind one shape ([`base.py`](../apna_circuit/brokers/base.py)). A plug-in only turns the broker's own words into a `Fill`, and says how to send a small test order. The counting, the limits on asking, the error handling and the page are the same for all. The tests run the same day through every broker's format and expect the same answer.
+
+| Broker | Takes a test order | Gives trades back | Tried on their test server |
+|---|---|---|---|
+| Sample (we invented it, open to anyone) | not needed | yes | not needed |
+| Dhan | yes | yes | not yet, needs a token |
+| Zerodha (Kite Connect) | yes, LIMIT only | yes | no. Their staff said in November 2026 that it was not open to users yet |
+| Upstox | yes | **no** | not yet, needs a token. It can check the connection, but not count |
+
+We found no public test server for Groww, Angel One or FYERS. Kotak Neo gives one on request. They are not written.
+
+**To add a broker:** copy a plug-in of about 40 lines, set its test address, its setting, `fill()` and `order()`, and list it in `__init__.py`. If it needs a change anywhere else, that is a fault in the layer.
+
+A broker is offered on the page only if its token is set on the server: `DHAN_SANDBOX_TOKEN`, `ZERODHA_SANDBOX_TOKEN` or `UPSTOX_SANDBOX_TOKEN`. A token never goes to the page, and it expires. We have not found out if test orders fill when the market is closed.
 
 A trade runs from no position back to no position, however many orders it took. The result is before charges. A test account is shared by everyone, so each person sees only the orders they sent from the page. The page must be open in front: in another app it cannot look, and it cannot ring. A position that is only partly closed is not counted until it is fully closed. If you sell something bought on an earlier day, it looks like a new open position, and buying it back the same day would give a wrong result. Both must be solved before a real account is connected. Commodity and currency are not counted yet, and the page says so. If the broker does not answer, the page says that trades are not being counted.
 
