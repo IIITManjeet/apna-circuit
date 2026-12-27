@@ -6,7 +6,7 @@
 
 In the morning, you say your limit aloud. When you hit it, the open page rings, and it is you, from that morning. Trading then stays closed for the day.
 
-It is a New Year resolution you can keep: **save more money, by stopping at your own limit.**
+It is a New Year resolution you can keep: **save more money, by stopping at your own limit.** And if you never trade, [Check](https://apna-circuit-tau.vercel.app/check) looks for signs of fraud in a "sure profit" message before you pay anyone.
 
 **[Try it live](https://apna-circuit-tau.vercel.app)** (pretend money, no sign-in to start) | **[Watch the 2-minute demo](https://youtu.be/dDgh9YZICLs)** | **[Set it up](#run-it-yourself)** | **[Details](docs/DETAILS.md)** | Built solo for the Sarvam Year-End Hackathon
 
@@ -34,7 +34,23 @@ There are 8 free voice turns in each practice day and 30 in a real day, with a l
 
 **577 automated tests** run on every change. When Sarvam cannot be reached, you can still set a limit by hand. The lock and the 1930 fraud helpline steps still work, and a check says that it was not done properly.
 
-## 2. How Sarvam does the work
+## 2. What is different
+
+| | A reminder app | Your broker's lock | Apna Circuit |
+|---|---|---|---|
+| Who stops you | A notification | A rule | **You**, from this morning, in your own voice |
+| Your own reason | No | No | Quoted back, word for word |
+| A limit on the number of losses | No | Not that we found | Yes |
+| Closes positions by itself | No | Yes, at several brokers | No. Use both |
+
+- The voice that stops you is **yours**, with **your** reason. It is not a warning from an app.
+- The app quotes you and never argues, so there is nothing to win against.
+- In practice, if your limit is in rupees, an open loss counts too, so holding on does not hide it. On a real day we only know what you tell us.
+- Someone from home can add ten seconds of their own voice. It plays after yours, and it never leaves your browser.
+- In the morning you also choose what you will do when the limit comes: have tea, go for a walk, call home.
+- It can be used by listening, by typing, or by keyboard alone. Even the charts can be heard.
+
+## 3. How Sarvam does the work
 
 ```mermaid
 flowchart TD
@@ -47,13 +63,15 @@ flowchart TD
   D -->|limit hit| H["Closed for the day"]
 ```
 
+The call cannot work without the first four. The others each have one clear job.
+
 | Sarvam product | What it does here | Code |
 |---|---|---|
 | **Saaras v4** | Hears the promise and every answer, even when Hindi and English are mixed | [`sarvam.py`](apna_circuit/sarvam.py) |
 | **Sarvam-105B** | Finds the limit and the exact reason, and what an excuse really means | [`sarvam.py`](apna_circuit/sarvam.py) |
 | **Sarvam Prism** | Before a trade: finds five warning signs in your reason (a tip, winning back a loss, a big size, a rush, feeling certain). Also eleven signs of fraud in a message, and distress on the call | [`before.py`](apna_circuit/before.py) |
-| **Sarvam Vision** (Document AI) | Reads a screenshot of a message | [`sarvam.py`](apna_circuit/sarvam.py) |
 | **Bulbul v4 Flash** | Speaks on the call in four voices, and reads all 13 lessons | [`talk.py`](apna_circuit/talk.py) |
+| **Sarvam Vision** (Document AI) | Reads a screenshot of a message | [`sarvam.py`](apna_circuit/sarvam.py) |
 | **Instant Voice Cloning** | If you agree, the longer replies on the call are in your own voice. It is off until you tick the box | [`sarvam.py`](apna_circuit/sarvam.py) |
 | **Mayura** | A second try when a language is hard to understand: it turns the words into English. Never shown | [`sarvam.py`](apna_circuit/sarvam.py) |
 | **Dictate** | Turns a spoken note about a mistake into clean text to keep. The check for distress still reads the words as they were said | [`sarvam.py`](apna_circuit/sarvam.py) |
@@ -67,7 +85,7 @@ When a Sarvam model has worked, the app shows **Sarvam at work**: the models tha
 
 The call speaks **Hindi, Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil and Telugu**, and English.
 
-## 3. Who it helps
+## 4. Who it helps
 
 In FY26, **87.7% of individual traders** in equity futures and options lost money after costs ([SEBI, August 2026](https://www.sebi.gov.in/sebi_data/attachdocs/aug-2026/1787233506209.pdf)). Knowing your limit is easy. Stopping at it is the hard part.
 
@@ -92,15 +110,6 @@ Apna Circuit adds a pause at the three moments when the money goes:
 The pause is only a suggestion. Your own limit is what closes the day, and then the app links to the kill switch pages of Zerodha, Upstox, Groww and Dhan. On an iPhone, you can set the page to open when you leave your broker's app. We have not tried that on a real phone yet, and it may also open at other moments, such as when you pull down notifications.
 
 **Why not just use the broker's own lock?** Do use it. [Groww](https://groww.in/blog/safe-exit-on-groww), [Dhan](https://dhan.co/support/orders-and-positions/pandl-exit/how-does-set-p-and-l-exit-work/), Upstox, [FYERS](https://support.fyers.in/portal/en/kb/articles/how-do-i-place-smart-exit-in-fyers) and [Angel One](https://www.angelone.in/news/product-updates/set-your-exit-triggers-now-protect-your-positions) can close positions at a loss amount you set, and a lock that acts by itself is stronger than any reminder. Apna Circuit is for the part they leave out: *your* reason, in *your* voice, a limit on the *number* of losses, and the moment before you raise the limit or open the app again. Zerodha has a kill switch, but we did not find an automatic exit at a loss amount there.
-
-## 4. What is different
-
-- The voice that stops you is **yours**, with **your** reason. It is not a warning from an app.
-- The app quotes you and never argues, so there is nothing to win against.
-- In practice, if your limit is in rupees, an open loss counts too, so holding on does not hide it. On a real day we only know what you tell us.
-- Someone from home can add ten seconds of their own voice. It plays after yours, and it never leaves your browser.
-- In the morning you also choose what you will do when the limit comes: have tea, go for a walk, call home.
-- It can be used by listening, by typing, or by keyboard alone. Even the charts can be heard.
 
 ## 5. What we tested, and what we found
 
