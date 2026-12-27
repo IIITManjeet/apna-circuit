@@ -19,11 +19,13 @@ It is a New Year resolution you can keep: **save more money, by stopping at your
 | Open [Practise](https://apna-circuit-tau.vercel.app/app). Say *"If I take two losses, I will stop, because this is my family's money"*, or tap **Use an example promise** | Your limit and your reason, found in your own words |
 | Seal it, then tap **Demo: skip to the call** | Two losing trades, and then the screen rings |
 | Pick up, and try to talk your way out | It answers with your own words. The lock does not move |
+| Open the [dummy broker day](https://apna-circuit-tau.vercel.app/app?real&broker=dummy), say your promise, then buy and sell in the dummy broker | Your own pretend trades are counted without typing, and the call comes at your limit |
+| Open the [sample broker](https://apna-circuit-tau.vercel.app/app?real&sample) and only say your promise | Made-up trades arrive by themselves, are counted without typing, and the call comes at your limit |
 | Open [Check](https://apna-circuit-tau.vercel.app/check) and tap **Try an example**, or **Use a screenshot** | The signs of fraud, each with the exact words that show it |
 
 Say the promise yourself if you can. The example has no recording, so only your own promise comes back in your own voice. Each visitor gets a small number of free voice turns a day (8 when practising, 30 on a real day), and all visitors share a daily total. After that, you can type, or add your own Sarvam key.
 
-**422 automated tests** run on every change. When Sarvam cannot be reached, you can still set a limit by hand. The lock and the 1930 fraud helpline steps still work, and a check says that it was not done properly.
+**488 automated tests** run on every change. When Sarvam cannot be reached, you can still set a limit by hand. The lock and the 1930 fraud helpline steps still work, and a check says that it was not done properly.
 
 ## 2. How Sarvam does the work
 
@@ -79,6 +81,8 @@ Apna Circuit adds a pause at the three moments when the money goes:
 
 The pause is only a suggestion. Your own limit is what closes the day, and then the app links to the kill switch pages of Zerodha, Upstox, Groww and Dhan. On an iPhone, you can set the page to open when you leave your broker's app. We have not tried that on a real phone yet, and it may also open at other moments, such as when you pull down notifications. It cannot stop your real trading by itself, and it depends on you telling the truth.
 
+**Why not just use the broker's own lock?** Do use it. Groww, Dhan, Upstox, FYERS and Angel One can close positions at a loss amount you set, and a lock that acts by itself is stronger than any reminder. We link to these pages. Apna Circuit is for the part they leave out: *your* reason, in *your* voice, a limit on the *number* of losses, and the moment before you raise the limit or open the app again. Zerodha has a kill switch, but we did not find an automatic exit at a loss amount there. We have not shown that hearing yourself works better than a plain reminder.
+
 ## 4. What is different
 
 - The voice that stops you is **yours**, with **your** reason. It is not a warning from an app.
@@ -95,12 +99,12 @@ The pause is only a suggestion. Your own limit is what closes the day, and then 
 | 26 answers in 6 languages, sorted by Sarvam-105B | 26 of 26 right |
 | Seven longer replies in a cloned voice, in 4 languages, using AI voices as the people | All seven had the right words, and each was closest to the right person. Very short Hindi lines went wrong in 7 of 8 tries, so Bulbul says those |
 | [60 sentences](tools/told60.json) about a trade, in 10 languages, by an AI tester that had not seen our prompts | First run: 54 of 60 trades right, 3 wrong amounts shown (you confirm before it counts), 20 of 20 warning signs noticed, 0 of 40 calm ones flagged. After fixes on the same set: 55 to 56 trades right |
-| [40 sentences](tools/told40.json) we wrote ourselves and then tuned on | 37 to 38 trades right, 11 of 11 warning signs, 0 of 29 calm ones flagged ([all replies](tools/told_results.json)) |
+| [40 sentences](tools/told40.json) we wrote ourselves and then tuned on | 37 of 40 trades right in both saved runs, 11 of 11 warning signs, 0 of 29 calm ones flagged ([all replies](tools/told_results.json)) |
 | 30 promises, three times each, in 10 languages. We tuned on these | 89 of 90 limits right, none invented. You see the limits before you seal them |
 | [24 lines of despair and 16 ordinary bad-day lines](tools/despair.json). We tuned on these | Help shown for all 24, and for none of the 16. Outside Hindi and English, native speakers still have to check the words |
 | 16 of those 40 spoken aloud by AI voices | 15 fully right, about 1.3 seconds after the person stops |
 | Six sample chat screenshots | All read correctly. Five of five scams caught, the family chat was not flagged |
-| Eleven AI testers, in two rounds, told to break the app and our claims | They found real bugs, and some claims here that were too strong. We fixed the serious ones and corrected the claims ([#9](https://github.com/IIITManjeet/apna-circuit/pull/9), [#10](https://github.com/IIITManjeet/apna-circuit/pull/10), [#11](https://github.com/IIITManjeet/apna-circuit/pull/11), [#16](https://github.com/IIITManjeet/apna-circuit/pull/16)) |
+| Fifteen AI testers, in three rounds, told to break the app and our claims | They found real bugs, and some claims here that were too strong. We fixed the serious ones and corrected the claims ([#9](https://github.com/IIITManjeet/apna-circuit/pull/9), [#10](https://github.com/IIITManjeet/apna-circuit/pull/10), [#11](https://github.com/IIITManjeet/apna-circuit/pull/11), [#16](https://github.com/IIITManjeet/apna-circuit/pull/16)) |
 
 These sets are small, and an AI helped to write them. Real scams may be harder.
 
@@ -108,12 +112,12 @@ These sets are small, and an AI helped to write them. Real scams may be harder.
 
 ## What it does not do yet
 
-- **No real broker is connected.** The practice market uses pretend money, and on a real day you tell it your own results.
+- **No real broker account is connected yet.** On a real day you tell it your own results. The [broker layer](apna_circuit/brokers) that counts trades by itself works with a made-up sample broker. Plug-ins for the test servers of Dhan, Zerodha and Upstox are written from their documents and tested with stand-ins, but have not met the real test servers yet. No real server's address is in the code, so it cannot reach a real account.
 - We have not shown that it changes habits. That needs real traders. [Tell us what did not work](https://apna-circuit-tau.vercel.app/community).
 - A limit on the number of losses counts only closed trades. It is for people who only buy options. Results are before charges.
 - A real day stays in your browser until the next day, on one device. Clearing the browser removes it. The amounts you enter pass through our server to be counted, and we do not store them.
 - The practice day lives in one browser tab. A new tab, or "Demo only: start again", gives a new day. A real broker's lock would not work like that.
-- The call works only while the page is open. It cannot ring a closed phone.
+- The call comes only while this page is on screen. It cannot ring a closed phone, or while you are in your broker's app.
 - Someone who knows how can go back to an older copy of their own day. This is a promise to yourself, not a guard against you.
 - Not tested yet on Android, or by a real trader.
 - The sentences on the call still need a check by native speakers.

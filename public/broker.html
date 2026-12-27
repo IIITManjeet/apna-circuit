@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<title>Dummy broker: pretend money</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#f3f4f8;color:#1d2230;font:17px/1.45 system-ui,sans-serif}
+main,header>div{max-width:560px;margin:auto;padding:14px}
+header{background:#3b2f8f;color:#fff}header>div{display:flex;align-items:center;justify-content:space-between;gap:10px}h1{font-size:19px;margin:0}
+.tag{background:#fff;color:#3b2f8f;border-radius:6px;padding:3px 9px;font-weight:700;font-size:14px}
+main{display:grid;gap:12px}
+section{background:#fff;border:1px solid #d9dce8;border-radius:8px;padding:14px}h2{font-size:16px;margin:0 0 8px}p{margin:0 0 8px}p:last-child{margin:0}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+button{font:inherit;font-weight:650;min-height:48px;border-radius:8px;border:1px solid #8b90a8;background:#fff;color:#1d2230;padding:8px 12px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}button:focus-visible,a:focus-visible{outline:3px solid #f08c00;outline-offset:2px}
+.tabs button[aria-pressed=true]{border:2px solid #3b2f8f;background:#efedfb}.tabs small{display:block;font-weight:500}
+#price{font-size:38px;font-weight:750;font-variant-numeric:tabular-nums}#move{font-weight:650}
+.up{color:#0a7044}.dn{color:#b3261e}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}#buy{background:#1f5fd0;border-color:#1f5fd0;color:#fff}#sell{background:#c4401a;border-color:#c4401a;color:#fff}
+canvas{width:100%;height:110px;display:block;margin:6px 0 12px}
+table{width:100%;border-collapse:collapse;font-size:16px}td{padding:7px 0;border-top:1px solid #e6e8f0}td:last-child{text-align:right}
+.back{background:#0f4a39;border-color:#0f4a39;color:#fff;width:100%}#done{border:2px solid #0a7044}
+</style>
+</head>
+<body>
+<header><div><h1>Dummy broker</h1><span class="tag" data-h="Paisa asli nahi">Pretend money</span></div></header>
+<main>
+<section><p data-h="Yeh Apna Circuit ka banaya hua nakli broker hai. Daam banaye hue hain. Koi asli order kahin nahi jaata.">This is a fake broker made by Apna Circuit for testing. The prices are made up and no order goes anywhere.</p></section>
+<section aria-labelledby="hp"><h2 id="hp" data-h="Kya khareedna hai?">What to buy</h2>
+<div class="tabs" id="tabs"></div>
+<div><span id="price"></span> <span id="move"></span></div><canvas id="line" aria-hidden="true"></canvas>
+<div class="two"><button id="buy"></button><button id="sell"></button></div>
+<p style="margin-top:12px" id="held" role="status"></p>
+<div class="two" id="push"><button id="down" data-h="Demo: daam girao">Demo: drop the price</button><button id="rise" data-h="Demo: daam badhao">Demo: raise the price</button></div></section>
+<section id="done" hidden><p id="doneText" role="status"></p><button class="back" id="back" data-h="Apna Circuit par wapas jaaiye">Go back to Apna Circuit</button><p id="other" hidden data-h="Apna Circuit wale tab par jaaiye.">Now switch to the Apna Circuit tab.</p></section>
+<section aria-labelledby="ho"><h2 id="ho" data-h="Aaj ke order">Today’s orders</h2><table aria-labelledby="ho"><tbody id="orders"></tbody></table></section>
+</main>
+<script>
+const $=x=>document.getElementById(x),hi=(()=>{try{return (localStorage.lang||'en')!=='en'}catch{return false}})(),say=(e,h)=>hi?h:e,rs=n=>'₹'+Math.abs(Math.floor(n+1e-6)).toLocaleString('en-IN');
+if(hi){document.documentElement.lang='hi-Latn';document.title='Dummy broker: paisa asli nahi';for(const n of document.querySelectorAll('[data-h]'))n.textContent=n.dataset.h}
+const day=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'}),QTY=65,NAMES=['NIFTY CALL','NIFTY PUT'];
+let box=null;try{box=JSON.parse(localStorage.dummy)}catch{}if(box?.day!==day)box={day,orders:[]};
+const save=()=>{try{localStorage.dummy=JSON.stringify(box)}catch{$('held').textContent=say('This browser cannot keep the order.','Yeh browser order nahi rakh pa raha.')}};
+const lines=[[120],[110]];let at=0;for(const l of lines)for(let i=0;i<50;i++)l.push(next(l.at(-1)));
+function next(p){return Math.max(5,Math.round((p+(Math.random()-.5)*1.6)*20)/20)}
+const held=n=>{let q=0,c=0;for(const o of box.orders)if(o.symbol===NAMES[n]){if(o.side==='BUY'){q=o.qty;c=o.price}else q=0}return q?{q,c}:null};
+function order(side){const p=lines[at].at(-1),was=held(at);if(side==='BUY'?was:!was)return;const now=new Date().toLocaleString('sv-SE',{timeZone:'Asia/Kolkata'}).replace('T',' ').slice(0,19);
+  box.orders.push({id:String(Date.now()),symbol:NAMES[at],side,qty:QTY,price:p,at:now});box.orders=box.orders.slice(-400);save();
+  $('done').hidden=side==='BUY';if(side==='SELL'){const r=(p-was.c)*QTY;$('doneText').textContent=r?say(`Trade closed: ${r<0?'loss':'profit'} of ${rs(r)}.`,`Trade band: ${rs(r)} ka ${r<0?'loss':'fayda'}.`):say('Trade closed: even.','Trade band: barabar.');$('done').scrollIntoView({block:'center'})}draw()}
+function draw(){const l=lines[at],p=l.at(-1),d=p-l.at(-2),h=held(at);
+  $('tabs').replaceChildren(...NAMES.map((n,i)=>{const b=document.createElement('button'),s=document.createElement('small');b.textContent=n;s.textContent='₹'+lines[i].at(-1).toFixed(2);b.append(s);b.setAttribute('aria-pressed',i===at);b.onclick=()=>{at=i;draw();$('tabs').children[i].focus()};return b}));
+  $('price').textContent='₹'+p.toFixed(2);$('move').textContent=(d<0?'▼ ':'▲ ')+Math.abs(d).toFixed(2);$('move').className=d<0?'dn':'up';$('buy').textContent=say(`Buy ${QTY}`,`${QTY} khareediye`);$('sell').textContent=say(`Sell ${QTY}`,`${QTY} bechiye`);$('buy').disabled=!!h;$('sell').disabled=!h;$('push').hidden=!h;
+  const r=h&&(p-h.c)*h.q,t=h?say(`You hold ${h.q} at ₹${h.c.toFixed(2)}.`,`Aapke paas ${h.q}, ₹${h.c.toFixed(2)} par.`):say('Nothing held. Buy first, then sell.','Abhi kuch nahi hai. Pehle khareediye, phir bechiye.');if($('held').dataset.t!==t){$('held').dataset.t=t;$('held').textContent=t}
+  $('sell').title=h?say(r<0?'Loss now':'Profit now',r<0?'Abhi loss':'Abhi fayda')+' '+rs(r):'';if(h)$('sell').textContent+=` (${r<0?'−':'+'}${rs(r)})`;
+  $('orders').replaceChildren(...(box.orders.length?box.orders.slice(-8).reverse().map(o=>{const t=document.createElement('tr');for(const x of [o.at.slice(11,16)+'  '+o.symbol,say(o.side==='BUY'?'Bought':'Sold',o.side==='BUY'?'Khareeda':'Becha')+` ${o.qty} × ₹${o.price.toFixed(2)}`]){const c=document.createElement('td');c.textContent=x;t.append(c)}return t}):[(()=>{const t=document.createElement('tr'),c=document.createElement('td');c.textContent=say('No orders yet','Abhi koi order nahi');t.append(c);return t})()]));
+  const c=$('line'),w=c.clientWidth,k=devicePixelRatio||1;if(!w)return;c.width=w*k;c.height=110*k;const g=c.getContext('2d'),v=l.slice(-60),a=Math.min(...v),b=Math.max(...v)-a||1;g.scale(k,k);g.lineWidth=2.5;g.strokeStyle='#3b2f8f';g.beginPath();v.forEach((y,i)=>g.lineTo(i/(v.length-1)*(w-4)+2,104-(y-a)/b*98));g.stroke()}
+const jump=s=>{lines[at].push(Math.max(5,Math.round((lines[at].at(-1)+s*(9+Math.random()*4))*20)/20));draw()};
+$('buy').onclick=()=>order('BUY');$('sell').onclick=()=>order('SELL');$('down').onclick=()=>jump(-1);$('rise').onclick=()=>jump(1);
+$('back').onclick=()=>{if(!window.opener){location.href='/app?real&broker=dummy';return}window.close();setTimeout(()=>{$('other').hidden=false},400)};
+setInterval(()=>{if(document.hidden)return;for(const l of lines){l.push(next(l.at(-1)));if(l.length>200)l.shift()}const f=document.activeElement,i=[...$('tabs').children].indexOf(f);draw();if(i>=0)$('tabs').children[i].focus()},1500);
+draw();
+</script>
+</body>
+</html>

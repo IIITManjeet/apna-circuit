@@ -19,6 +19,32 @@ Everything that did not need to be on the front page. Start with the [README](..
 4. **Close.** You close any open position yourself. The app never sells for you.
 5. **Band.** Locked till tomorrow, even if you ignore the call. There is no unlock button. In this demo, a new tab starts a new day.
 
+## Trades from the broker
+
+Nobody wants to type a loss. So the [`brokers`](../apna_circuit/brokers) folder reads finished trades from a broker, and the day counts them without help.
+
+Every broker sits behind one shape ([`base.py`](../apna_circuit/brokers/base.py)). A plug-in only turns the broker's own words into a `Fill`, and says how to send a small test order. The counting, the limits on asking, the error handling and the page are the same for all. The tests run the same day through every broker's format and expect the same answer.
+
+| Broker | Takes a test order | Gives trades back | Tried on their test server |
+|---|---|---|---|
+| Sample (we invented it, open to anyone) | not needed | yes | not needed |
+| Dummy (`/broker`, our own screen where you trade yourself. Orders stay in your browser) | not needed | yes | not needed |
+| Dhan | yes | yes | no. Its token page now asks for a Dhan login, and we have no account |
+| Zerodha (Kite Connect) | yes, LIMIT only | yes | no. Their staff said in November 2026 that it was not open to users yet |
+| Upstox | yes | **no** | no, we have no account. It can check the connection, but not count |
+
+We found no public test server for Groww, Angel One or FYERS. Kotak Neo gives one on request. They are not written.
+
+**To add a broker:** copy a plug-in of about 40 lines, set its test address, its setting, `fill()` and `order()`, and list it in `__init__.py`. If it needs a change anywhere else, that is a fault in the layer.
+
+A broker is offered on the page only if its token is set on the server: `DHAN_SANDBOX_TOKEN`, `ZERODHA_SANDBOX_TOKEN` or `UPSTOX_SANDBOX_TOKEN`. A token never goes to the page, and it expires. We have not found out if test orders fill when the market is closed.
+
+A trade runs from no position back to no position, however many orders it took. The result is before charges. A test account is shared by everyone, so each person sees only the orders they sent from the page. The page must be open in front: in another app it cannot look, and it cannot ring. A position that is only partly closed is not counted until it is fully closed. If you sell something bought on an earlier day, it looks like a new open position, and buying it back the same day would give a wrong result. Both must be solved before a real account is connected. Commodity and currency are not counted yet, and the page says so. If the broker does not answer, the page says that trades are not being counted.
+
+After a loss the page asks what you are thinking. Your voice is for that, not for data entry. Test days are kept apart from your real day.
+
+**For a real account later:** each person would log in on the broker's own page, which needs partner credentials that the broker issues. We do not know yet who gets them. Orders placed through an API need a fixed address, but this only has to read.
+
 ## Check before you pay
 
 Paste a message, add a screenshot of it, or say it (after signing in) at `/check`. Fixed rules look for eleven signs of investment fraud, taken from SEBI's warnings and other common tricks. Sarvam Prism then judges each sign by meaning and points at the sentence that shows it. It can add a sign, and it can drop one of ours only when it is confident that the sign is not there. Every explanation is written by us. The page never says that a message is safe.
