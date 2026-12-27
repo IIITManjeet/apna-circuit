@@ -8,7 +8,7 @@ In the morning, you say your limit aloud. When you hit it, the open page rings, 
 
 It is a New Year resolution you can keep: **save more money, by stopping at your own limit.**
 
-**[Try it live](https://apna-circuit-tau.vercel.app)** (pretend money, no sign-in to start) | **[Details](docs/DETAILS.md)** | Built solo for the Sarvam Year-End Hackathon
+**[Try it live](https://apna-circuit-tau.vercel.app)** (pretend money, no sign-in to start) | **[Set it up](#run-it-yourself)** | **[Details](docs/DETAILS.md)** | Built solo for the Sarvam Year-End Hackathon
 
 ![The morning promise, the call, and a checked scam message](assets/screens.jpg)
 
@@ -79,7 +79,7 @@ Apna Circuit adds a pause at the three moments when the money goes:
 | [40 messages](tools/messages40.json) by an AI tester that had not seen the checker | 19 of 20 scams caught, 3 of 20 ordinary ones flagged |
 | 26 answers in 6 languages, sorted by Sarvam-105B | 26 of 26 right |
 | Six sample chat screenshots | All read correctly. Five of five scams caught, the family chat was not flagged |
-| Five AI testers told to break the app | They found real bugs, now fixed with tests ([#9](https://github.com/IIITManjeet/apna-circuit/pull/9), [#10](https://github.com/IIITManjeet/apna-circuit/pull/10), [#11](https://github.com/IIITManjeet/apna-circuit/pull/11)) |
+| Six AI testers told to break the app | They found real bugs. The serious ones are now fixed ([#9](https://github.com/IIITManjeet/apna-circuit/pull/9), [#10](https://github.com/IIITManjeet/apna-circuit/pull/10), [#11](https://github.com/IIITManjeet/apna-circuit/pull/11), [#16](https://github.com/IIITManjeet/apna-circuit/pull/16)) |
 
 These sets are small, and an AI helped to write them. Real scams may be harder.
 
@@ -97,9 +97,50 @@ No tips, no market views. Not investment advice.
 
 ## Run it yourself
 
-    git clone https://github.com/IIITManjeet/apna-circuit && cd apna-circuit
-    pip install -r requirements.txt
-    python -m apna_circuit serve        # open http://localhost:8000
+You need Python 3.11 or newer and Git. It takes about two minutes.
 
-Copy `.env.example` to `.env` and add your Sarvam key. Without a key it runs in demo mode with typed answers.
-Tests: `pip install -r requirements-dev.txt && python -m pytest`. Hosting, languages, costs and measurements are in [Details](docs/DETAILS.md).
+**1. Get the code**
+
+```bash
+git clone https://github.com/IIITManjeet/apna-circuit
+cd apna-circuit
+```
+
+**2. Install the one package it needs**
+
+```bash
+python -m venv .venv
+source .venv/bin/activate        # on Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+**3. Add your Sarvam key** (optional)
+
+```bash
+cp .env.example .env             # on Windows: copy .env.example .env
+```
+
+Open `.env` and put your key after `SARVAM_API_KEY=`. You can get one at [dashboard.sarvam.ai](https://dashboard.sarvam.ai). Never commit this file: Git already ignores it. Without a key, the app runs in demo mode with typed answers.
+
+**4. Start it**
+
+```bash
+python -m apna_circuit serve
+```
+
+Open **http://localhost:8000**, go to Practise, and tap **Use an example promise**. Use `localhost`, not an IP address, because browsers allow the microphone only there or on https.
+
+**5. Run the tests** (no key needed)
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest
+```
+
+| If you see | Do this |
+|---|---|
+| `python: command not found` | Use `python3` instead |
+| The port is in use | `python -m apna_circuit serve --port 8001` |
+| "Closed for the day" when you start | That is the lock, remembered from your last run today. Tap **Demo only: start again** |
+
+To host your own copy, or to add Google sign-in, see [Details](docs/DETAILS.md).
