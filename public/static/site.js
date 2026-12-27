@@ -31,5 +31,6 @@ function question(box, q, done) {
     b.onclick = () => { why.hidden = false; why.textContent = (ok ? t({ e: 'Right. ', h: 'Sahi. ' }) : t({ e: 'Not quite. ', h: 'Sahi nahi. ' })) + t(q.why); why.className = ok ? 'why ok' : 'why'; b.className = ok ? 'yes' : 'no'; if (ok) { pick.querySelectorAll('button').forEach(x => { if (x !== b) x.disabled = true; }); b.onclick = null; done?.(); } };
     pick.append(b);
   }
+  if (q.solved) { [...pick.children].forEach((b, i) => { b.disabled = !list[i][1]; b.className = list[i][1] ? 'yes' : ''; if (list[i][1]) b.onclick = null; }); why.hidden = false; why.className = 'why ok'; why.textContent = t({ e: 'You got this right before. ', h: 'Yeh aap pehle sahi kar chuke hain. ' }) + t(q.why); }
   box.append(pick, why);
 }
