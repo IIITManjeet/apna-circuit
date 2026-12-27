@@ -19,6 +19,19 @@ Everything that did not need to be on the front page. Start with the [README](..
 4. **Close.** You close any open position yourself. The app never sells for you.
 5. **Band.** Locked till tomorrow, even if you ignore the call. There is no unlock button. In this demo, a new tab starts a new day.
 
+## Trades from the broker
+
+Nobody wants to type a loss. So [`dhan.py`](../apna_circuit/dhan.py) reads finished trades from a broker, and the day counts them without help.
+
+- **Sample broker** (`/app?real&sample`): we invented the broker and its trades. Anyone can try it. One trade arrives about every seven seconds, and it waits longer after a loss so that you can speak.
+- **Dhan Sandbox** (`/app?real&dhan`): Dhan's own test server. It is shown only if `DHAN_SANDBOX_TOKEN` is set on the server. The token never goes to the page.
+
+A trade runs from no position back to no position, however many orders it took. The result is before charges. Only trades that finish after the promise count. If you sell something bought on an earlier day, we do not know its price, so it is not counted. Commodity and currency are not counted yet, and the page says so. If the broker does not answer, the page says that trades are not being counted.
+
+After a loss the page asks what you are thinking. Your voice is for that, not for data entry. Test days are kept apart from your real day.
+
+**For a real account later:** each person would log in on the broker's own page, which needs an approval from the broker. Orders placed through an API need a fixed address, but this only has to read.
+
 ## Check before you pay
 
 Paste a message, add a screenshot of it, or say it (after signing in) at `/check`. Fixed rules look for eleven signs of investment fraud, taken from SEBI's warnings and other common tricks. Sarvam Prism then judges each sign by meaning and points at the sentence that shows it. It can add a sign, and it can drop one of ours only when it is confident that the sign is not there. Every explanation is written by us. The page never says that a message is safe.

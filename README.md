@@ -19,11 +19,12 @@ It is a New Year resolution you can keep: **save more money, by stopping at your
 | Open [Practise](https://apna-circuit-tau.vercel.app/app). Say *"If I take two losses, I will stop, because this is my family's money"*, or tap **Use an example promise** | Your limit and your reason, found in your own words |
 | Seal it, then tap **Demo: skip to the call** | Two losing trades, and then the screen rings |
 | Pick up, and try to talk your way out | It answers with your own words. The lock does not move |
+| Open the [sample broker](https://apna-circuit-tau.vercel.app/app?real&sample) and only say your promise | Made-up trades arrive by themselves, are counted without typing, and the call comes at your limit |
 | Open [Check](https://apna-circuit-tau.vercel.app/check) and tap **Try an example**, or **Use a screenshot** | The signs of fraud, each with the exact words that show it |
 
 Say the promise yourself if you can. The example has no recording, so only your own promise comes back in your own voice. Each visitor gets a small number of free voice turns a day (8 when practising, 30 on a real day), and all visitors share a daily total. After that, you can type, or add your own Sarvam key.
 
-**422 automated tests** run on every change. When Sarvam cannot be reached, you can still set a limit by hand. The lock and the 1930 fraud helpline steps still work, and a check says that it was not done properly.
+**446 automated tests** run on every change. When Sarvam cannot be reached, you can still set a limit by hand. The lock and the 1930 fraud helpline steps still work, and a check says that it was not done properly.
 
 ## 2. How Sarvam does the work
 
@@ -108,7 +109,7 @@ These sets are small, and an AI helped to write them. Real scams may be harder.
 
 ## What it does not do yet
 
-- **No real broker is connected.** The practice market uses pretend money, and on a real day you tell it your own results.
+- **No real broker account is connected yet.** On a real day you tell it your own results. The [connector](apna_circuit/dhan.py) that counts trades by itself works with a made-up sample broker, and is written for Dhan's test server, where every order fills at ₹100. It has no address of Dhan's real server, so it cannot reach a real account.
 - We have not shown that it changes habits. That needs real traders. [Tell us what did not work](https://apna-circuit-tau.vercel.app/community).
 - A limit on the number of losses counts only closed trades. It is for people who only buy options. Results are before charges.
 - A real day stays in your browser until the next day, on one device. Clearing the browser removes it. The amounts you enter pass through our server to be counted, and we do not store them.
