@@ -126,3 +126,14 @@ def test_the_message_for_home_never_claims_a_number():
     page = (HERE / "page.html").read_text("utf-8")
     part = page[page.index("function afterwards(s)"):page.index("$('thenDone').onclick")]
     assert "max_losses}" not in part and "hidden=care||over" in part and "h.trades>r.max_trades" not in part and "s.hisaab.trades>r.max_trades" in part
+
+
+def test_an_old_mistake_of_the_same_kind_is_shown_before_a_new_trade_and_never_leaves_the_browser():
+    import re
+    from apna_circuit import notes
+    page = open("apna_circuit/page.html", encoding="utf-8").read()
+    same = page[page.index("const SAME="):page.index("const wrote=")]
+    assert set(re.findall(r"(\w+):\[", same)) <= set(before.SIGNS) and set(re.findall(r"'(\w+)'", same)) <= set(notes.KINDS)
+    at = page.index("const wrote=")
+    code = page[at:page.index("\n", at)]
+    assert "localStorage.notes" in code and "post(" not in code and "fetch(" not in code
