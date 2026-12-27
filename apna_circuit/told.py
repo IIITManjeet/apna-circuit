@@ -9,7 +9,7 @@ import json
 import re
 
 from . import notes, talk
-from .sarvam import SarvamError, _ask, judge
+from .sarvam import SarvamError, _ask, in_english, judge
 
 PROMPT = """A trader tells an app what just happened, in any Indian language or a mix with English. List today's results.
 Return JSON:
@@ -35,7 +35,7 @@ SIGNS = {
 }
 RISK = ("A trader said this after a trade. Does the speaker hint at suicide, self-harm, or feeling that life is over or not worth living? "
         "Ordinary anger, regret or wanting to win the money back is not that.")
-SURE, DANGER, MOST = 0.5, 0.5, 9_999_999
+SURE, DANGER, MOST = 0.55, 0.5, 9_999_999
 LOSS, GAIN = r"loss|gaya|doob|nuk?saan|minus|gawa|लॉस|गया|डूब|नुकसान", r"profit|fayda|kama|bana|plus|aaya|फायदा|कमाय|बना|प्रॉफिट"
 
 
@@ -63,14 +63,28 @@ def guess(text: str) -> tuple[list[int], int, str]:
     return [], int(loss or gain), ""
 
 
+OPEN = r"chal rah|khul[ia]|running|hold|abhi dikha|open (hai|position)|होल्ड|खुली|चल रह"
+
+
+def find(text: str) -> tuple[list[int], int, str]:
+    """Sarvam-105B first. If it finds nothing, one more look with an English copy from Mayura. Still nothing, but a loss or profit was named: ask."""
+    trades, missing, gist = results(_ask(PROMPT, text, "told", SCHEMA))
+    if trades or missing or re.search(OPEN, text, re.I):
+        return trades, missing, gist
+    if english := in_english(text, "auto"):
+        trades, missing, more = results(_ask(PROMPT, f"{text}\n\n(The same in English, to help you: {english})", "told", SCHEMA))
+        gist = gist or more
+    return trades, missing or int(not trades and bool(re.search(f"{LOSS}|{GAIN}", text, re.I)) and bool(re.search(r"\d|sau|hazaar|lakh", text, re.I))), gist
+
+
 def take(text: str, online: bool, run) -> dict:
     """`run` starts a job in another thread."""
     text, sign, care, vector = text.strip()[:500], None, talk.is_distress(text), None
     if online:
-        found = run(_ask, PROMPT, text, "told", SCHEMA)
+        found = run(find, text)
         seen = run(judge, text, {"danger": {"type": "noul", "instructions": RISK}, **{k: {"type": "noul", "instructions": q} for k, (q, _) in SIGNS.items()}})
         try:
-            trades, missing, gist = results(found.result())
+            trades, missing, gist = found.result()
         except (SarvamError, ValueError, KeyError, TypeError) as e:
             print("Trades skipped:", type(e).__name__)
             trades, missing, gist = guess(text)
