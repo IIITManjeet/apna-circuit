@@ -5,7 +5,7 @@
   "regions": ["bom1"],
   "outputDirectory": "public",
   "cleanUrls": true,
-  "functions": { "api/news.py": { "maxDuration": 20, "excludeFiles": "{public,tests,assets,tools}/**" }, "api/do.py": { "maxDuration": 60, "excludeFiles": "{public,tests,assets,tools}/**" } },
+  "functions": { "api/news.py": { "maxDuration": 20, "excludeFiles": "{public,tests,assets,tools}/**" }, "api/do.py": { "maxDuration": 60, "excludeFiles": "{public,tests,assets,tools}/**" }, "api/mcp.py": { "maxDuration": 60, "excludeFiles": "{public,tests,assets,tools}/**" } },
   "headers": [
     { "source": "/(.*)", "headers": [
       { "key": "X-Content-Type-Options", "value": "nosniff" },

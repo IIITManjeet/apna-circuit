@@ -25,7 +25,7 @@ It is a New Year resolution you can keep: **save more money, by stopping at your
 
 Say the promise yourself if you can. The example has no recording, so only your own promise comes back in your own voice. Each visitor gets a small number of free voice turns a day (8 when practising, 30 on a real day), and all visitors share a daily total. After that, you can type, or add your own Sarvam key.
 
-**519 automated tests** run on every change. When Sarvam cannot be reached, you can still set a limit by hand. The lock and the 1930 fraud helpline steps still work, and a check says that it was not done properly.
+**523 automated tests** run on every change. When Sarvam cannot be reached, you can still set a limit by hand. The lock and the 1930 fraud helpline steps still work, and a check says that it was not done properly.
 
 ## 2. How Sarvam does the work
 
@@ -49,6 +49,7 @@ flowchart TD
 | **Bulbul v4 Flash** | Speaks on the call in four voices, and reads all 13 lessons |
 | **Instant Voice Cloning** | If you agree, the longer replies on the call are in your own voice. It is off until you tick the box |
 | **Voice Agents** | A live talk of up to 90 seconds after the day has closed, while the urge to trade passes. Built and tested against a stand-in; it stays off until an agent is set up ([how](docs/VOICE_AGENT.md)) |
+| **Cowork** | A connector, so an agent that reads your mail can check a tip before you see it. Built and tested with the official MCP client; it stays off until a key is set ([how](docs/COWORK.md)) |
 | **Mayura** | A second try when a language is hard to understand: it turns the words into English. Never shown |
 | **Dictate** | Turns a spoken note about a mistake into clean text to keep. The check for distress still reads the words as they were said |
 | **EmbeddingGemma** on Token Factory | Finds when you are repeating an old mistake, if you have saved notes |
