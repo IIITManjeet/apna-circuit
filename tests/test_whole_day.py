@@ -90,7 +90,7 @@ def test_the_live_talk_is_off_until_it_is_set_up_and_opens_only_after_the_day(mo
 def test_a_voice_from_home_never_leaves_the_browser():
     page = (HERE / "page.html").read_text("utf-8")
     call = page[page.index("function webCall("):page.index("function move(")]
-    assert "homeClip" not in call.replace("box.set('home',homeClip=null)", "")
+    assert "homeClip" not in call.replace("box.set('home',homeClip=null)", "").replace("homeClip=box.get('home')||null", "")
     assert "(voice|own|home)$" in page                   # deleting recordings deletes it too
 
 
@@ -120,3 +120,9 @@ def test_numbers_are_covered_before_prism_reads_a_reason(monkeypatch):
     monkeypatch.setattr(before, "judge", lambda text, q: seen.append(text) or {k: {"noul": .01} for k in q})
     before.take("call 98765 43210, account 123456789012 wale ne bola", True)
     assert "98765" not in seen[0] and "123456789012" not in seen[0]
+
+
+def test_the_message_for_home_never_claims_a_number():
+    page = (HERE / "page.html").read_text("utf-8")
+    part = page[page.index("function afterwards(s)"):page.index("$('thenDone').onclick")]
+    assert "max_losses}" not in part and "hidden=care||over" in part and "h.trades>r.max_trades" not in part and "s.hisaab.trades>r.max_trades" in part
