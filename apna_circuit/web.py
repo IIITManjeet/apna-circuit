@@ -7,12 +7,14 @@ from __future__ import annotations
 import base64
 import hashlib
 import hmac
+import io
 import ipaddress
 import json
 import os
 import re
 import threading
 import time as clock
+import wave
 import zlib
 from collections import defaultdict, deque
 from datetime import date, datetime, time, timedelta
@@ -90,6 +92,7 @@ def address(ip: str) -> str:
 
 
 GUEST_SHOTS, SHOTS = Meter(3, 60, 86400), Meter(10, 60, 86400)      # each screenshot costs half a rupee
+OWN_VOICES = Meter(8, 150, 86400)                     # replies in their own voice, about a quarter of a rupee each
 GUESTS = Meter(10, 300, 86400)         # message checks without signing in. Judges and families often share one address
 
 
@@ -229,6 +232,20 @@ def check_message(req: dict, token: str, who: str = "") -> dict:
     return {"result": {**check.look(said, live), "need": need}}
 
 
+def own_clip(req: dict) -> bytes | None:
+    """A short clip of the visitor's own voice, only if they ticked the box. It is used for this request and then dropped."""
+    own = req.get("own")
+    if not isinstance(own, dict) or own.get("agree") is not True:
+        return None
+    try:
+        data = base64.b64decode(str(own.get("audio"))[:800_000], validate=True)
+        with wave.open(io.BytesIO(data)) as w:
+            good = (w.getnchannels(), w.getsampwidth(), w.getframerate()) == (1, 2, 16000) and 1.5 <= w.getnframes() / 16000 <= 15
+    except (ValueError, EOFError, wave.Error):
+        return None
+    return data if good else None
+
+
 OVER = "Free round khatam. Limit neeche likh kar chuniye."
 
 
@@ -265,6 +282,9 @@ def _run(req: dict, who: str) -> dict:
         else:
             if not said:
                 raise ValueError("Kuch sunai nahi diya. Likh kar bhejiye.")
+            clip, last = own_clip(req), v.day._last("promise")
+            if clip and last and v.live() and (OWN_KEY.get() or OWN_VOICES.allow(who)):
+                v.own = (clip, last[2]["said"])
             out = v.answer(said)
     elif path == "/api/key":
         if not OWN_KEY.get():

@@ -82,7 +82,7 @@ def _get(path: str) -> dict:
 
 # Which models really answered during one request, so the page can say so. Work done from memory is not listed.
 WORKED = contextvars.ContextVar("worked", default=None)
-MODELS = {"/speech-to-text": "saaras", "/v1/chat/completions": "llm", "/v2/systemone": "prism", "/translate": "mayura", "/text-to-speech": "bulbul", "/v2/embeddings": "gemma", "/doc-ai/v1/job/parse": "vision"}
+MODELS = {"/speech-to-text": "saaras", "/v1/chat/completions": "llm", "/v2/systemone": "prism", "/translate": "mayura", "/text-to-speech": "bulbul", "/v2/embeddings": "gemma", "/doc-ai/v1/job/parse": "vision", "/voices/clone": "clone"}
 
 
 def worked(path: str) -> None:
@@ -97,7 +97,7 @@ def _reach(how: str, path: str, **kwargs) -> dict:
         raise SarvamError("Set SARVAM_API_KEY first.")
     for again in (True, False):                              # one more try, for a dropped connection or a busy server
         try:
-            r = getattr(HTTP, how)(BASE + path, headers={"api-subscription-key": key}, timeout=(4, 25), **kwargs)
+            r = getattr(HTTP, how)(BASE + path, headers={"api-subscription-key": key}, **{"timeout": (4, 25), **kwargs})
         except (requests.ConnectionError, requests.exceptions.ChunkedEncodingError) as e:
             if again and "files" not in kwargs:              # never send a recording or a picture twice
                 continue
@@ -312,6 +312,27 @@ def speak_b64(text: str, lang: str = "hi", speaker: str = VOICE) -> str:
     """MP3, because it is about a third of the size of WAV on a phone connection."""
     return _pick(_post("/text-to-speech", json={"text": text, "language_code": LANGS[lang], "model": "bulbul:v4-flash", "speaker": speaker,
                                                 "output_audio_codec": "mp3"}), "audios", 0)
+
+
+def speak_as(clip: bytes, said: str, text: str, lang: str) -> str:
+    """The same, in the voice of a short WAV clip. The clip goes with this one request; no voice is saved. Raises if the words came out wrong.
+
+    Measured on 27 December: a very short Hindi line came back with extra words in 7 of 8 tries, and longer replies were right in 16 of 16.
+    """
+    audio = _pick(_post("/voices/clone", data={"text": text, "language_code": LANGS[lang], "output_audio_codec": "mp3", "ref_text": said[:500]},
+                        files={"ref_audio": ("me.wav", clip, "audio/wav")}, timeout=(4, 10)), "audio")
+    plain = lambda t: re.sub(r"[^\w\u0900-\u0d7f]+|[\u0964_]", "", t.lower())
+    done = WORKED.get() or []
+    quiet = WORKED.set(None)                                 # this listening is our own check, not the visitor being heard
+    try:
+        back = hear_bytes(base64.b64decode(audio), "check.mp3")
+    finally:
+        WORKED.reset(quiet)
+    if difflib.SequenceMatcher(None, plain(text), plain(back)).ratio() < 0.8:
+        if "clone" in done:
+            done.remove("clone")                             # its work was not used
+        raise SarvamError("The cloned voice said something else.")
+    return audio
 
 
 @lru_cache(maxsize=256)

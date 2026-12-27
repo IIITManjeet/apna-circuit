@@ -33,6 +33,14 @@ Paste a message, add a screenshot of it, or say it (after signing in) at `/check
 
 ## Profile
 
+**Replies in your own voice.** After you record a promise, a box asks if the replies may be in your voice too. It is off by default, and the server also refuses without that yes. Then:
+
+- Only our own fixed sentences are spoken in your voice. Words you typed or said on the call are never put into it. Where a reply quotes the morning, the page plays your real recording.
+- Each reply is heard back by Saaras before it plays. If the words are wrong, or it takes more than 10 seconds, the Bulbul reply plays instead. It was made at the same time, so nothing is lost.
+- Lines under 40 letters stay with Bulbul. So does any reply about distress.
+- The clip is sent with one request and dropped. We do not create a saved voice. It lives in the browser tab, and "Delete my recording" removes it.
+- It adds about two seconds to a reply.
+
 A person can pick one of twelve pictures (Bablu is the default) and one of four Bulbul voices, two men and two women, for the call. Choices stay in the browser, and follow the account after sign-in. Where Hindi, Gujarati or Punjabi grammar depends on the speaker, our own sentences change with the voice. The trader's words never do. The pictures are original (`tools/avatars.py`).
 
 ## For people who cannot see, hear or type easily

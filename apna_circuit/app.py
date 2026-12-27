@@ -20,7 +20,7 @@ from urllib.parse import parse_qs, urlparse
 from . import check, news, notes, talk
 from .day import Day, Log, PracticeBroker, Refused, to_json
 from .engine import Rules
-from .sarvam import LANGS, VOICES, WOMEN, SarvamError, api_key, danger, hear_bytes, sort_answer, in_english, speak_b64, speak_fixed, understand
+from .sarvam import LANGS, VOICES, WOMEN, WORKED, SarvamError, api_key, danger, hear_bytes, sort_answer, in_english, speak_as, speak_b64, speak_fixed, understand
 
 HERE = Path(__file__).parent
 MAX_BODY = 5_000_000
@@ -74,7 +74,7 @@ def voices(lines: list[tuple[str, bool]], lang: str, voice: str = "shubh") -> li
 class Practice:
     """A pretend market with its own clock, so the whole day can be shown in a few minutes."""
 
-    lang, voice = "hi", "shubh"
+    lang, voice, own = "hi", "shubh", None                      # own: (a short clip of their voice, what they say in it), if they asked for it
 
     def __init__(self, home: Path):
         self.home, self.guard = home, threading.RLock()
@@ -115,13 +115,30 @@ class Practice:
     def live(self) -> bool:
         return live()
 
-    def tell(self, text: str, parts: list) -> dict:
-        """What to show and what to say, in the language they chose."""
+    def tell(self, text: str, parts: list, own: bool = False) -> dict:
+        """What to show and what to say, in the language they chose. `own`: this reply may be in their own voice."""
         lines = [(talk.as_woman(t), same) if self.voice in WOMEN else (t, same) for t, same in talk.sentences(parts, self.lang)]
         text = talk.as_woman(text) if self.voice in WOMEN else text
         line = " ".join(t for t, _ in lines)
-        return {"text": text if self.lang == "hi" else line, "voice": line, "lang": self.lang,
-                "audio": voices(lines, self.lang, self.voice) if self.live() else []}
+        mine = own and self.own and self.live() and with_key(self._own_voice, lines, parts)
+        audio = voices(lines, self.lang, self.voice) if self.live() else []      # made at the same time, in case theirs fails
+        if mine and (theirs := mine.result()):
+            audio = theirs
+            if "bulbul" in (done := WORKED.get() or []):
+                done.remove("bulbul")                       # it was not heard
+        return {"text": text if self.lang == "hi" else line, "voice": line, "lang": self.lang, "audio": audio}
+
+    def _own_voice(self, lines: list, parts: list) -> list[str] | None:
+        """Only our fixed sentences, as one piece. Words they typed or said on the call are never put into their voice.
+        Where the reply quotes the morning, the page plays the real recording ("mine")."""
+        text = " ".join(t for t, same in lines if same)
+        if len(text) < 40:                                      # very short lines come out wrong
+            return None
+        try:
+            return ["mine"] * any(line == talk.MORNING[1] and extra for line, extra in parts) + [speak_as(*self.own, text, self.lang)]
+        except (SarvamError, ValueError) as e:
+            print("Own voice skipped:", e)
+            return None
 
     def now(self) -> datetime:
         # The practice clock never runs past the market, however long the page stays open.
@@ -249,7 +266,7 @@ class Practice:
             self.day.log.add(self.today, self.now(), "answer", meant=meant["kind"], excuse=meant["excuse"])  # not the words
             out = talk.answer(meant, self.day.state(self.now()), p[2]["why"], hit[2]["hit_at"][11:16], self.answers)
         parts = out.pop("parts")
-        return {**out, **self.tell(out["text"], parts), "said": said}
+        return {**out, **self.tell(out["text"], parts, own=out["kind"] != "distress"), "said": said}
 
     def view(self) -> dict:
         with self.guard:
