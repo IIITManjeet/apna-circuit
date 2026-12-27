@@ -9,12 +9,14 @@ The address below is Dhan's test server. There is no address of the real one in 
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import os
+import re
 import threading
 import time as clock
 from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import ROUND_FLOOR, Decimal
 
 import requests
 
@@ -45,43 +47,71 @@ def client_id(tok: str) -> str:
 
 def _call(how: str, path: str, **kw):
     tok = token()
-    if not tok:
-        raise BrokerError("no token")
+    if not re.fullmatch(r"[\w.\-]{8,4000}", tok, re.A):
+        raise BrokerError("token")
     try:
-        r = requests.request(how, TEST_SERVER + path, headers={"access-token": tok, "client-id": client_id(tok), "Accept": "application/json"}, timeout=(4, 10), allow_redirects=False, **kw)
-    except requests.RequestException as e:
+        r = requests.request(how, TEST_SERVER + path, headers={"access-token": tok, "client-id": client_id(tok), "Accept": "application/json"}, timeout=(4, 8), allow_redirects=False, **kw)
+    except (requests.RequestException, ValueError) as e:
         raise BrokerError(type(e).__name__) from None         # never the request itself: it holds the token
     if not 200 <= r.status_code < 300:
         raise BrokerError("token" if r.status_code in (401, 403) else f"status {r.status_code}")
+    if len(getattr(r, "content", b"")) > 3_000_000:
+        raise BrokerError("too long")
     try:
-        return r.json()
-    except ValueError:
+        d = r.json()
+    except (ValueError, RecursionError):
         raise BrokerError("not JSON") from None
+    if isinstance(d, dict) and str(d.get("status", "")).lower() in ("failure", "failed", "error"):
+        raise BrokerError("failure")
+    return d
 
 
 _kept, _guard = {}, threading.Lock()
 
 
-def sandbox() -> list:
-    """Today's trade book. Asked at most once in four seconds, however many pages are open."""
-    with _guard:
+def sandbox(orders: list) -> list:
+    """The fills of these orders only. Everyone shares one test account, so each visitor sees only what they sent.
+
+    The trade book is asked at most once in four seconds, and after trouble once in eight, however many pages are open.
+    """
+    if not _guard.acquire(timeout=3):
+        raise BrokerError("busy")
+    try:
         at, rows = _kept.get("rows", (0, None))
-        if rows is None or clock.time() - at > 4:
-            rows = _call("get", "/trades")
-            rows = rows.get("data") if isinstance(rows, dict) and "data" in rows else rows
-            if not isinstance(rows, list):
-                raise BrokerError("not a list")
+        if rows is None or clock.time() - at > (8 if isinstance(rows, BrokerError) else 4):
+            try:
+                rows = _call("get", "/trades")
+                rows = rows.get("data") if isinstance(rows, dict) and "data" in rows else rows
+                if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
+                    raise BrokerError("not a list")
+            except BrokerError as e:
+                rows = e
             _kept["rows"] = (clock.time(), rows)
-        return rows
+    finally:
+        _guard.release()
+    if isinstance(rows, BrokerError):
+        raise BrokerError(str(rows))
+    return [r for r in rows if str(r.get("orderId")) in orders]
 
 
-def test_order() -> None:
-    """One buy and one sell of a single share on Dhan's test server, so there is something to find."""
+def test_order() -> list:
+    """One buy and one sell of a single share on Dhan's test server, so there is something to find. Gives back the two order ids."""
+    ids = []
     for side in ("BUY", "SELL"):
-        _call("post", "/orders", json={"dhanClientId": client_id(token()), "transactionType": side, "exchangeSegment": "NSE_EQ", "productType": "INTRADAY", "orderType": "MARKET",
-                                       "validity": "DAY", "securityId": "11536", "quantity": 1, "price": 0, "disclosedQuantity": 0, "afterMarketOrder": False})
-    with _guard:
-        _kept.clear()
+        for again in (True, False):
+            try:
+                d = _call("post", "/orders", json={"dhanClientId": client_id(token()), "transactionType": side, "exchangeSegment": "NSE_EQ", "productType": "INTRADAY", "orderType": "MARKET",
+                                                   "validity": "DAY", "securityId": "11536", "quantity": 1, "price": 0, "disclosedQuantity": 0, "afterMarketOrder": False})
+                break
+            except BrokerError as e:
+                if not again or str(e) == "token":
+                    raise
+        uid = d.get("orderId") if isinstance(d, dict) else None
+        if not re.fullmatch(r"[\w\-]{1,40}", str(uid or ""), re.A):
+            raise BrokerError("no order id")
+        ids.append(str(uid))
+    _kept.pop("rows", None)
+    return ids
 
 
 POINTS = (10, -15, -20, 8, -12, 6, -18, 14)                    # each made-up trade, in points on one lot of 65
@@ -101,45 +131,50 @@ def sample(steps: int) -> list:
 def _when(row: dict) -> str:
     for k in ("exchangeTime", "createTime", "updateTime"):
         text = str(row.get(k) or "")
-        for form in ("%Y-%m-%d %H:%M:%S", "%d-%m-%Y %H:%M:%S", "%Y-%m-%dT%H:%M:%S"):
+        for form in ("%Y-%m-%d %H:%M:%S", "%d-%m-%Y %H:%M:%S", "%d/%m/%Y %H:%M:%S", "%Y-%m-%dT%H:%M:%S"):
             try:
-                return datetime.strptime(text[:19], form).isoformat()
+                at = datetime.strptime(text[:19], form)
             except ValueError:
                 continue
+            if at.year > 2000:                                 # brokers write year 1 when they do not know
+                return at.isoformat()
     return ""
 
 
 def closed(rows: list) -> tuple[list[dict], int, int]:
     """Finished trades, oldest first, how many positions are still open, and how many rows we cannot count.
 
-    A trade runs from no position back to no position, however many orders it took. Its result is before charges.
+    A trade runs from no position back to no position, however many orders it took. Its result is before charges, in whole rupees.
+    A part of a loss is rounded up to the next rupee, so that a loss never becomes nothing.
     """
     seen, fills, skipped = set(), [], 0
     for r in rows:
         try:
-            uid = f"{r.get('orderId')}/{r.get('exchangeTradeId')}"
+            order, fill = str(r["orderId"]), r.get("exchangeTradeId")
             side, qty, price = str(r["transactionType"]).upper(), Decimal(str(r["tradedQuantity"])), Decimal(str(r["tradedPrice"]))
-            where, key = str(r["exchangeSegment"]), (str(r["securityId"]), str(r.get("productType")))
-        except (KeyError, TypeError, AttributeError, InvalidOperation):
+            where, key = str(r["exchangeSegment"]), (str(r["exchangeSegment"]), str(r["securityId"]), str(r.get("productType")))
+            if not qty.is_finite() or not price.is_finite() or side not in ("BUY", "SELL") or not 0 <= qty < 10**9 or not 0 <= price < 10**9:
+                raise ValueError
+        except (KeyError, TypeError, AttributeError, ValueError, ArithmeticError):
             raise BrokerError("a trade we cannot read") from None
-        if uid in seen:
+        at = _when(r)
+        uid = f"{order}/{fill}" if fill else f"{order}/{at}/{qty}/{price}"
+        if fill and uid in seen:                               # without a fill number two equal parts are two fills, not a repeat
             continue
         seen.add(uid)
-        if not qty.is_finite() or not price.is_finite() or side not in ("BUY", "SELL") or qty < 0 or price < 0:
-            raise BrokerError("a trade we cannot read")
         if where not in COUNTED:
             skipped += 1
         elif qty:
-            fills.append((_when(r), uid, key, side, qty, price, str(r.get("customSymbol") or r.get("tradingSymbol") or "Trade")[:40]))
-    fills.sort(key=lambda f: f[0])
+            fills.append(((at, int(order) if order.isdecimal() else 0), uid, key, side, qty, price, str(r.get("customSymbol") or r.get("tradingSymbol") or "Trade")[:40]))
+    fills.sort(key=lambda f: f[0])                              # same second: the smaller order number first
     held, cash, done = {}, {}, []
-    for at, uid, key, side, qty, price, name in fills:
+    for _, uid, key, side, qty, price, name in fills:
         sign, before = (1 if side == "BUY" else -1), held.get(key, Decimal(0))
         closing = min(qty, abs(before)) if before * sign < 0 else Decimal(0)
         cash[key] = cash.get(key, Decimal(0)) - sign * price * (closing or qty)
         held[key] = before + sign * (closing or qty)
         if closing and not held[key]:
-            done.append({"id": uid, "name": name, "result": max(-MOST, min(MOST, int(cash.pop(key).to_integral_value())))})
+            done.append({"id": hashlib.sha256(uid.encode()).hexdigest()[:12], "name": name, "result": max(-MOST, min(MOST, int(cash.pop(key).to_integral_value(ROUND_FLOOR))))})
         if closing and (over := qty - closing):                # sold more than was held: the rest opens a new trade the other way
             held[key], cash[key] = held.get(key, Decimal(0)) + sign * over, cash.get(key, Decimal(0)) - sign * price * over
     return done, sum(1 for q in held.values() if q), skipped

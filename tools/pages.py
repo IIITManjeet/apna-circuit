@@ -77,7 +77,7 @@ yours=[("listen","If you cannot see the screen","Agar aap screen nahi dekh sakte
 home=f'''<main>
 <section class="hero"><div class="in">
 <div class="what"><h1 data-h="Agle galat trade se pehle, aapki apni awaaz ka call.">Your own voice calls you before the next bad trade.</h1>
-<p class="lead" data-h="Options trade karne walon ke liye practice app. Subah apni loss limit boliye. Limit lagte hi app aapki hi awaaz sunata hai, aur aaj ki trading band.">A practice app for people who trade options. Say your loss limit in the morning. When you reach it, the app plays your own voice back to you and closes trading for the day.</p>
+<p class="lead" data-h="Options trade karne walon ke liye practice app. Subah apni loss limit boliye. Limit lagte hi app aapki hi awaaz sunata hai, aur aaj ki trading band.">A practice app for people who trade options. Say your loss limit in the morning. When you reach it, the app plays your own voice back to you and closes your day in the app.</p>
 <p class="ways0"><a class="go" href="/app" data-h="Ek minute mein try kijiye">Try it in one minute</a><a href="/app?real" data-h="Asli trading din par istemal kijiye">Use it on your real trading day</a></p>
 <p class="src" data-h="Pretend paisa. Sign-in nahi. Koi tip nahi.">The trial uses pretend money. No sign-in. No tips.</p></div>
 <div class="ringing" id="ringing"></div>

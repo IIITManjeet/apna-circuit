@@ -38,6 +38,25 @@ def test_the_order_of_the_reply_does_not_matter_and_repeats_count_once():
     assert results(d, c, b, a, b, a) == results(a, b, c, d) == [-975, 650]
 
 
+def test_the_same_second_goes_by_order_number_and_missing_times_are_not_year_one():
+    same = [{**fill(n, s, 65, p), "orderId": str(n)} for n, s, p in ((9, "BUY", 100), (10, "SELL", 110), (11, "BUY", 150))]
+    assert results(*same) == results(*same[::-1]) == [650]
+    assert dhan._when({"exchangeTime": "0001-01-01 00:00:00", "createTime": "2026-12-28 10:00:01"}) == "2026-12-28T10:00:01"
+
+
+def test_fills_without_a_number_are_all_counted():
+    a, b, c = fill(1, "BUY", 65, 100), fill(2, "SELL", 30, 80), fill(2, "SELL", 35, 80)
+    for r in (b, c):
+        r["exchangeTradeId"] = None
+    assert results(a, b, c) == [-1300]
+    b["tradedQuantity"] = c["tradedQuantity"] = 32.5
+    assert results(a, b, c) == [-1300]
+
+
+def test_a_loss_of_paise_is_still_a_loss():
+    assert results(fill(1, "BUY", 1, 100), fill(2, "SELL", 1, 99.5)) == [-1]
+
+
 def test_different_contracts_and_an_open_one_do_not_mix():
     done, still, _ = dhan.closed([fill(1, "BUY", 65, 100, "ce"), fill(2, "BUY", 65, 100, "pe"), fill(3, "SELL", 65, 90, "pe")])
     assert [t["result"] for t in done] == [-650] and still == 1
@@ -47,7 +66,7 @@ def test_commodity_is_left_out_and_said_so():
     assert dhan.closed([fill(1, "BUY", 1, 100, seg="MCX_COMM"), fill(2, "SELL", 1, 90, seg="MCX_COMM")]) == ([], 0, 2)
 
 
-@pytest.mark.parametrize("bad", [{"tradedPrice": "NaN"}, {"tradedPrice": None}, {"tradedQuantity": -5}, {"transactionType": "HOLD"}, {"tradedQuantity": "x"}])
+@pytest.mark.parametrize("bad", [{"tradedPrice": "NaN"}, {"tradedPrice": None}, {"tradedQuantity": -5}, {"transactionType": "HOLD"}, {"tradedQuantity": "x"}, {"tradedQuantity": "1e999999"}, {"tradedPrice": "1e99999999"}])
 def test_a_trade_that_makes_no_sense_is_trouble_not_calm(bad):
     with pytest.raises(dhan.BrokerError):
         dhan.closed([fill(1, "BUY", 65, 100) | bad])
@@ -67,25 +86,41 @@ def jwt(d):
 
 @pytest.fixture
 def server(monkeypatch):
-    box = NS(rows=[], status=200, calls=[])
+    box = NS(rows=[], status=200, calls=[], n=0, price=100, refuse=0)
     def request(how, url, **k):
-        box.calls.append((how, url, k)); return NS(status_code=box.status, json=lambda: box.rows)
+        box.calls.append((how, url, k))
+        if how == "post":
+            if box.refuse and k["json"]["transactionType"] == "SELL":
+                box.refuse -= 1; return NS(status_code=429, json=dict)
+            box.n += 1; box.rows.append(fill(box.n, k["json"]["transactionType"], 1, box.price if k["json"]["transactionType"] == "SELL" else 100, seg="NSE_EQ", at=f"2026-12-28 11:{box.n // 60:02d}:{box.n % 60:02d}"))
+            return NS(status_code=box.status, json=lambda: {"orderId": f"o{box.n}"})
+        return NS(status_code=box.status, json=lambda: box.rows)
     monkeypatch.setenv("DHAN_SANDBOX_TOKEN", jwt({"dhanClientId": "42"})); monkeypatch.delenv("DHAN_SANDBOX_CLIENT_ID", raising=False)
     monkeypatch.setattr(dhan.requests, "request", request); monkeypatch.setattr(dhan, "_kept", {}); return box
 
 
 def test_the_trade_book_is_asked_once_for_many_pages(server):
     server.rows = [fill(1, "BUY", 1, 100)]
-    assert dhan.sandbox() == dhan.sandbox() == server.rows and len(server.calls) == 1
+    assert dhan.sandbox(["o1"]) == dhan.sandbox(["o1"]) == server.rows and dhan.sandbox(["o9"]) == [] and len(server.calls) == 1
     how, url, k = server.calls[0]
     assert (how, url, k["headers"]["client-id"], k["allow_redirects"]) == ("get", "https://sandbox.dhan.co/v2/trades", "42", False)
 
 
-@pytest.mark.parametrize("status,rows,why", [(401, [], "token"), (500, [], "status 500"), (200, {"x": 1}, "not a list")])
-def test_every_kind_of_trouble_is_named(server, status, rows, why):
+@pytest.mark.parametrize("status,rows,why", [(401, [], "token"), (403, [], "token"), (500, [], "status 500"), (200, {"x": 1}, "not a list"), (200, {"status": "failure", "data": []}, "failure"), (200, ["x"], "not a list")])
+def test_every_kind_of_trouble_is_named_and_not_asked_again_at_once(server, status, rows, why):
     server.status, server.rows = status, rows
-    with pytest.raises(dhan.BrokerError, match=why):
-        dhan.sandbox()
+    for _ in range(3):
+        with pytest.raises(dhan.BrokerError, match=why):
+            dhan.sandbox(["o1"])
+    assert len(server.calls) == 1
+
+
+@pytest.mark.parametrize("tok", ["", "bad token\nX: y", "quote\u201dquote", "short"])
+def test_a_token_that_cannot_be_one_is_never_sent(server, monkeypatch, tok):
+    monkeypatch.setenv("DHAN_SANDBOX_TOKEN", tok)
+    with pytest.raises(dhan.BrokerError, match="token"):
+        dhan.sandbox(["o1"])
+    assert server.calls == []
 
 
 # ---- the whole day
@@ -129,30 +164,67 @@ def test_a_real_day_has_no_broker_and_cannot_get_one_later(day):
     assert "broker" not in web.run({"do": "/api/state", "real": True, "broker": "kite", "q": {}}, "1")["view"]
 
 
-def test_sandbox_counts_only_what_comes_after_the_promise(day, server):
-    server.rows = [fill(1, "BUY", 1, 100), fill(2, "SELL", 1, 40)]
+def test_only_my_own_test_orders_are_counted(day, server):
+    """Everyone shares one test account. A stranger's orders must not touch my day."""
+    server.rows = [fill(901, "BUY", 1, 100), fill(902, "SELL", 1, 40)]
     assert begin(day, "sandbox")["hisaab"]["trades"] == 0
-    server.rows += [fill(3, "BUY", 1, 100, at="2026-12-28 11:00:00"), fill(4, "SELL", 1, 100, at="2026-12-28 11:01:00")]; dhan._kept.clear()
-    v = day("/api/sync")["view"]; assert v["hisaab"]["trades"] == 1 and v["hisaab"]["losses"] == 0 and v["trades"][0]["result"] == 0
-    assert day("/api/sync")["view"]["hisaab"]["trades"] == 1                       # the same trade is not counted twice
+    server.rows += [fill(903, "BUY", 1, 100), fill(904, "SELL", 1, 40)]; dhan._kept.clear()
+    assert day("/api/sync")["view"]["hisaab"]["trades"] == 0
+    v = day("/api/order")["view"]; assert v["hisaab"]["trades"] == 1 and v["hisaab"]["losses"] == 0 and v["trades"][0]["result"] == 0
+    dhan._kept.clear(); assert day("/api/sync")["view"]["hisaab"]["trades"] == 1
+
+
+def test_an_empty_reply_does_not_make_old_trades_new_again(day, server):
+    begin(day, "sandbox", losses="3"); server.price = 60; day("/api/order"); kept = server.rows
+    for rows in ([], kept, [], kept):
+        server.rows = list(rows); dhan._kept.clear(); v = day("/api/sync")["view"]
+    assert v["hisaab"]["trades"] == 1 and v["hisaab"]["result"] == -40 and v["state"] == "watching"
+
+
+def test_several_new_trades_at_once_are_all_counted(day, server):
+    begin(day, "sandbox", losses="5"); server.price = 60; real = dhan.closed
+    server.status = 200; dhan_closed = lambda rows: ([{"id": f"x{i}", "name": "N", "result": -10 * i} for i in (1, 2, 3)], 0, 0)
+    web.dhan.closed = dhan_closed
+    try:
+        v = day("/api/sync")["view"]
+    finally:
+        web.dhan.closed = real
+    assert v["hisaab"]["losses"] == 3 and v["hisaab"]["result"] == -60
 
 
 def test_trouble_is_shown_and_nothing_is_lost(day, server):
-    begin(day, "sandbox"); server.status = 500; dhan._kept.clear()
-    assert day("/api/sync")["view"]["broker"]["trouble"] == "quiet"
-    server.status, server.rows = 200, [fill(1, "BUY", 1, 100), fill(2, "SELL", 1, 60)]
-    v = day("/api/sync")["view"]; assert v["broker"]["trouble"] == "" and v["hisaab"]["result"] == -40
+    begin(day, "sandbox"); server.price = 60; day("/api/order"); server.status = 500; dhan._kept.clear()
+    v = day("/api/sync")["view"]; assert v["broker"]["trouble"] == "quiet" and v["hisaab"]["result"] == -40
+    server.status = 200; dhan._kept.clear(); assert day("/api/sync")["view"]["broker"]["trouble"] == ""
     server.status = 401; dhan._kept.clear(); assert day("/api/sync")["view"]["broker"]["trouble"] == "token"
 
 
-def test_if_the_first_look_fails_old_trades_are_still_not_counted(day, server):
-    server.status = 500; begin(day, "sandbox"); server.status, server.rows = 200, [fill(1, "BUY", 1, 100), fill(2, "SELL", 1, 60)]
-    assert day("/api/sync")["view"]["hisaab"]["trades"] == 0
+def test_a_refused_sell_is_tried_again(day, server):
+    begin(day, "sandbox"); server.refuse = 1; assert day("/api/order")["view"]["hisaab"]["trades"] == 1
+    server.refuse = 9
+    with pytest.raises(ValueError, match="test order nahi liya"):
+        day("/api/order")
+    server.refuse = 0; assert day("/api/order")["view"]["hisaab"]["trades"] == 2      # a half order left behind is never mixed with mine
 
 
-def test_the_test_order_goes_only_to_the_test_server(day, server):
-    begin(day, "sandbox"); server.calls.clear(); day("/api/order")
-    assert [(h, u.split("/v2")[1], k.get("json", {}).get("transactionType")) for h, u, k in server.calls] == [("post", "/orders", "BUY"), ("post", "/orders", "SELL"), ("get", "/trades", None)]
+def test_no_test_orders_before_the_promise_or_after_the_lock(day, server):
+    day("/api/state", broker="sandbox")
+    with pytest.raises(ValueError):
+        day("/api/order", broker="sandbox")
+    begin(day, "sandbox", losses="1"); server.price = 60; assert day("/api/order")["view"]["state"] == "locked"
+    server.calls.clear()
+    with pytest.raises(ValueError):
+        day("/api/order")
+    assert server.calls == [] and all(u.startswith("https://sandbox.dhan.co/v2/") for _, u, _ in server.calls)
+
+
+def test_the_sample_has_no_orders_and_ends(day):
+    begin(day, losses="90")
+    with pytest.raises(ValueError):
+        day("/api/order")
+    for _ in range(web.SAMPLE_ENDS + 3):
+        v = day("/api/sync")["view"]
+    assert v["hisaab"]["trades"] == web.SAMPLE_ENDS and v["broker"]["ended"] is True
 
 
 def test_the_token_never_reaches_the_page(day, server):

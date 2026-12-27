@@ -43,6 +43,8 @@ def _secret() -> bytes:
 
 def seal(data: dict) -> str:
     body = base64.urlsafe_b64encode(zlib.compress(json.dumps(data, ensure_ascii=False).encode())).decode()
+    if len(body) + 65 > MAX_STATE:                            # we would refuse it next time, and the day would open again
+        raise ValueError("Aaj bahut zyada trade ho gaye. Itne hum nahi rakh sakte.")
     return body + "." + hmac.new(_secret(), body.encode(), hashlib.sha256).hexdigest()
 
 
@@ -80,7 +82,7 @@ class Meter:
 
 
 METER = Meter()
-ORDERS = Meter(20, 200)                                # test orders on Dhan's test server
+ORDERS, SAMPLE_ENDS = Meter(20, 200), 40               # test orders on Dhan's test server, and how many trades the sample has
 DAILY = Meter(160, 10**9, 86400)                      # one address in a day, so that nobody can use up everyone's share
 
 
@@ -167,24 +169,24 @@ class Visit(app.Practice):
         self.day.tick(now)
 
     def sync(self) -> None:
-        """Look at the broker once. Trades that were there before the promise are not counted. Trouble is shown, never hidden."""
+        """Look at the broker once. Trouble is shown, never hidden."""
         if not self.link:
             raise ValueError("Yeh button yahan nahi hai.")
         k, now = self.link, self.now()
         if self.day.tick(now) != "watching":
             return
-        first = k.get("seen") is None
         if k["kind"] == "sample":
-            k["step"] = 0 if first else min(k.get("step", 0) + 1, 60)
+            k["step"] = min(k.get("step", -1) + 1, SAMPLE_ENDS)
         try:
-            done, k["open"], k["skipped"] = dhan.closed(dhan.sample(k["step"]) if k["kind"] == "sample" else dhan.sandbox())
+            done, k["open"], k["skipped"] = dhan.closed(dhan.sample(k["step"]) if k["kind"] == "sample" else dhan.sandbox(k["mine"]) if k.get("mine") else [])
         except dhan.BrokerError as e:
             print("Broker:", e)
-            k["trouble"] = "token" if str(e) in ("token", "no token") else "quiet"
+            k["trouble"] = "token" if str(e) == "token" else "quiet"
             return
-        k["trouble"], k["at"] = "", f"{now:%H:%M:%S}"
-        new = [] if first else [t for t in done if t["id"] not in k["seen"]]
-        k["seen"] = [t["id"] for t in done][-400:]
+        k["trouble"], k["at"], k["ended"] = "", f"{now:%H:%M:%S}", k.get("step") == SAMPLE_ENDS
+        seen = k.setdefault("seen", [])
+        new = [t for t in done if t["id"] not in seen]
+        seen += [t["id"] for t in new]                    # never forgotten: a short reply must not make an old trade new again
         if new:
             self._add([(t["name"], t["result"]) for t in new], now)
 
@@ -195,10 +197,12 @@ class Visit(app.Practice):
 
     def test_order(self) -> None:
         """Only on Dhan's test server: buy and sell one share, so there is a trade to find."""
-        if not self.link or self.link["kind"] != "sandbox" or not ORDERS.allow(self.who):
+        if not self.link or self.link["kind"] != "sandbox" or self.day.tick(self.now()) != "watching":
             raise ValueError("Yeh button yahan nahi hai.")
+        if len(mine := self.link.setdefault("mine", [])) >= 40 or not ORDERS.allow(self.who):
+            raise ValueError("Aaj ke test trade khatam. Kal phir bhej sakte hain.")
         try:
-            dhan.test_order()
+            mine += dhan.test_order()
         except dhan.BrokerError as e:
             print("Broker order:", e)
             raise ValueError("Dhan Sandbox ne test order nahi liya. Thodi der mein phir koshish kijiye.") from None
@@ -276,7 +280,7 @@ class Visit(app.Practice):
             view["trades"] = [{"time": s[4][11:16], "result": int(float(s[3])) - 10**8} for s in self.broker.orders[1::2]][::-1]
             view["orders"] = []
         if self.link:
-            view["broker"] = {k: self.link.get(k) for k in ("kind", "open", "skipped", "at", "trouble")}
+            view["broker"] = {k: self.link.get(k) for k in ("kind", "open", "skipped", "at", "trouble", "ended")}
             for t, s in zip(view["trades"], self.broker.orders[1::2][::-1]):
                 t["name"] = s[0]
         return view
