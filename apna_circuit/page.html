@@ -335,7 +335,7 @@ function afterwards(s){const care=s.care||ui.care,t=THEN[box.get('then')],days=D
   const n=s.promise.rules,why=n.max_losses?`${n.max_losses} loss ke baad`:n.max_trades?`${n.max_trades} trade ke baad`:'apni limit par',en=!!window.english,x=en?`I kept my promise today. I stopped ${n.max_losses?`after ${n.max_losses} losses`:n.max_trades?`after ${n.max_trades} trades`:'at my limit'}.`:`Aaj maine apna vaada nibhaya. ${why[0].toUpperCase()+why.slice(1)} ruk gaya.`;$('tellHome').href='https://wa.me/?text='+encodeURIComponent((JOIN||!REAL?(en?'(Practice) ':'(Practice) '):'')+x)}
 $('thenDone').onclick=()=>{box.set('did',TODAY());$('thenCard').hidden=true};
 // Sarvam Voice Agents: a live talk, only after the day is closed. The address works once and comes from our server.
-const LANG={hi:'Hindi',en:'English',bn:'Bengali',gu:'Gujarati',kn:'Kannada',ml:'Malayalam',mr:'Marathi',or:'Odia',pa:'Punjabi',ta:'Tamil',te:'Telugu'};
+const LANG={hi:'Hindi',en:'English',bn:'Bengali',gu:'Gujarati',kn:'Kannada',ml:'Malayalam',mr:'Marathi',od:'Odia',pa:'Punjabi',ta:'Tamil',te:'Telugu'};
 const liveOver=say=>{const x=live;live=null;clearTimeout(x?.end);x?.stop?.();$('liveGo').textContent='Baat shuru kijiye';$('liveSay').textContent=say};
 $('liveGo').onclick=async()=>{if(live)return liveOver('Baat khatam. Kal milte hain.');hush();const me=live={};$('liveGo').textContent='Baat khatam kijiye';$('liveSay').textContent='Jod rahe hain…';
   try{const [{talkLive},address]=await Promise.all([import('/static/agent.js'),post('/api/agent')]);if(live!==me)return;let heard='';
@@ -471,7 +471,7 @@ $('skip').onclick=act(async()=>{tell('Loss wale trade ho rahe hain, jab tak limi
   if(st.state==='watching')$('fresh2').hidden=false;if(st.state==='watching')throw new Error('Yeh limit is chhote demo ke liye bahut door hai. Naya din shuru karke chhoti limit lijiye.')},'dayView');
 $('shutAll').onclick=act(async()=>{for(const m of st.market.filter(m=>m.qty))draw(await post('/api/order?side=sell&symbol='+encodeURIComponent(m.symbol)));tell('Position band ho gayi. Aaj ke liye lock.')},'shutAll');
 $('sell').onclick=()=>deal('/api/order?side=sell&symbol=')().then(()=>wait(60)).then(()=>{if(document.activeElement===document.body&&!ui.busy)($('buy').disabled?$('drop'):$('buy')).focus({preventScroll:true})});$('drop').onclick=deal('/api/drop?symbol=');
-try{$('lang').value=localStorage.lang||'en'}catch{}if(!$('lang').value)$('lang').value='hi';let shownIn=$('lang').value;if(shownIn==='en'){const s=el('script');s.src='/static/english.js';document.head.append(s)}
+try{if(localStorage.lang==='or')localStorage.lang='od';$('lang').value=localStorage.lang||'en'}catch{}if(!$('lang').value)$('lang').value='hi';let shownIn=$('lang').value;if(shownIn==='en'){const s=el('script');s.src='/static/english.js';document.head.append(s)}
 $('lang').onchange=e=>{const v=e.target.value;try{localStorage.lang=v}catch{}if((v==='en')!==(shownIn==='en')&&!sound)location.reload();shownIn=v};
 $('theme').value=document.documentElement.dataset.theme;$('theme').onchange=e=>{document.documentElement.dataset.theme=e.target.value;try{localStorage.theme=e.target.value}catch{}if(st?.promise)market(st)};
 if(window.ResizeObserver){const w=new ResizeObserver(engraveAll);document.querySelectorAll('.cert').forEach(x=>w.observe(x))}      // the English words can make a card taller after it is drawn

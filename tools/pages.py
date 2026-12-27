@@ -70,9 +70,9 @@ yours=[("listen","If you cannot see the screen","Agar aap screen nahi dekh sakte
 ("words","If you cannot hear","Agar aap sun nahi sakte","Everything said on the call is also written on the screen.","Call par jo bhi bola jaata hai, woh screen par likha bhi aata hai."),
 ("mic","If typing is hard, or speaking is","Agar likhna ya bolna mushkil hai","Say your promise and your notes, or type them. Both work.","Vaada aur notes bol kar bataiye, ya likh kar. Dono chalte hain.")]
 # Six scenes of one trading day: a few words each, and the rest is one tap away.
-LANGS=[('en', 'English'), ('hi', 'हिन्दी'), ('bn', 'বাংলা'), ('gu', 'ગુજરાતી'), ('kn', 'ಕನ್ನಡ'), ('ml', 'മലയാളം'), ('mr', 'मराठी'), ('or', 'ଓଡ଼ିଆ'), ('pa', 'ਪੰਜਾਬੀ'), ('ta', 'தமிழ்'), ('te', 'తెలుగు')]
+LANGS=[('en', 'English'), ('hi', 'हिन्दी'), ('bn', 'বাংলা'), ('gu', 'ગુજરાતી'), ('kn', 'ಕನ್ನಡ'), ('ml', 'മലയാളം'), ('mr', 'मराठी'), ('od', 'ଓଡ଼ିଆ'), ('pa', 'ਪੰਜਾਬੀ'), ('ta', 'தமிழ்'), ('te', 'తెలుగు')]
 def scene(n,pic,e,h,pe,ph,extra=""):
-    return f'''<section class="scene6 s{n}"><div class="in">{pic}<div class="say6"><h2 data-h="{h}">{e}</h2><p class="lead" data-h="{ph}">{pe}</p>{extra}</div></div></section>'''
+    return f'''<section class="scene6 s{n}"{" id=tip" if n==6 else ""}><div class="in">{pic}<div class="say6"><h2 data-h="{h}">{e}</h2><p class="lead" data-h="{ph}">{pe}</p>{extra}</div></div></section>'''
 img=lambda f:f'<img class="pic6" src="/static/{f}.webp" width="900" height="900" loading="lazy" alt="">'
 bars='<span class="bars" aria-hidden="true">'+"<i></i>"*9+'</span>'
 scenes="".join([
@@ -88,7 +88,7 @@ home=f'''<main>
 <p class="lead" data-h="Options trade karne walon ke liye practice app. Subah limit boliye. Limit lagte hi aapki hi awaaz ka call aata hai, aur app mein din band.">A practice app for people who trade options. Say your limit in the morning. When you reach it, your own voice calls you and your day closes in the app.</p>
 <p class="ways0"><a class="go" href="/app" data-h="Ek minute mein try kijiye">Try it in one minute</a></p>
 <p class="src" data-h="Pretend paisa. Sign-in nahi. Koi tip nahi.">The trial uses pretend money. No sign-in. No tips.</p>
-<div class="tongues" id="tongues" role="group" aria-label="Language of the call">{"".join(f'<button type="button" data-l="{k}" lang="{k}">{v}</button>' for k,v in LANGS)}</div></div>
+<div class="tongues" id="tongues" role="group" aria-label="Language of the call">{"".join(f'<button type="button" data-l="{k}" lang="{"or" if k=="od" else k}">{v}</button>' for k,v in LANGS)}</div><p class="src" id="callIn" role="status"></p></div>
 <div class="ringing" id="ringing"></div>
 </div></section>
 <div id="story">{scenes}</div>
