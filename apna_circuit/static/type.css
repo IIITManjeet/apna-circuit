@@ -2,5 +2,11 @@
 @font-face{font-family:Mona;src:url(/static/mona-sans-latin-wght-normal.woff2);font-weight:200 900;font-display:swap;unicode-range:U+0-2FF,U+2000-20B8,U+20BA-2212}
 @font-face{font-family:Mona;src:url(/static/mona-sans-rupee.woff2);font-weight:200 900;font-display:swap;unicode-range:U+20B9}
 @font-face{font-family:Anek;src:url(/static/anek-devanagari-devanagari-wght-normal.woff2);font-weight:100 800;font-display:swap;unicode-range:U+900-97F,U+200C-200D}
+/* One type scale for every page. Six sizes, two weights. Rozha is only for the big headings: it is hard to read when small.
+   s1 notes and labels · s2 reading and controls · s3 card titles, main buttons · s4 brand and small headings · s5 headings, big numbers · s6 page title */
+:root{--s1:15px;--s2:17px;--s3:20px;--s4:24px;--s5:30px;--s6:36px;--lead:17px;--w:400;--b:650}
+@media(min-width:900px){:root{--s2:18px;--s3:21px;--s4:28px;--s5:44px;--s6:60px;--lead:21px}}
+@media(max-width:350px){:root{--s4:22px;--s5:27px;--s6:31px}}
+b,strong,th,h3{font-weight:var(--b)}small{font-size:var(--s1)}p,li,small,label{text-wrap:pretty}
 :root{--disp:Rozha,Anek,serif;--text:Mona,Anek,system-ui,sans-serif;--dw:400;--track:0;
 --brand:#0f4a39;--on:#fff6db;--paper:#fffaec;--tint:#f3e9cf;--tint2:#eee1c0;--ink:#0d3328;--soft:#4d5f56;--rule:#d9c793;--gold:#b8902f;--sun:#e2b04a;--edge:0 1px 0 rgba(255,255,255,.7) inset,0 10px 24px -16px rgba(60,45,10,.5)}

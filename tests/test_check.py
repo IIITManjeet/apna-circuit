@@ -176,3 +176,12 @@ def test_it_works_through_the_server_and_never_says_safe(monkeypatch):
     js = (HERE / "static" / "check.js").read_text("utf-8")
     assert set(re.findall(r"^  (\w+): \{ t: ", js, re.M)) == set(check.SIGNS) | {"stop", "slow", "none", "unsure"}      # each sign has its words
     assert not re.search(r"(is|looks|seems) safe|safe hai'|safe lagta", js.replace("yeh nahi ki yeh safe hai", ""))
+
+
+@pytest.mark.parametrize("text,paid", [("I have not paid anything yet", False), ("I never paid them", False), ("maine paisa nahi bheja", False), ("I paid them 5000 yesterday", True), ("maine 5000 bhej diye", True), ("paisa bhej diya hai maine", True)])
+def test_already_paid_is_not_guessed_from_a_no(text, paid):
+    assert check.look(text, False)["paid"] is paid
+
+
+def test_a_pan_is_covered():
+    assert check.hidden("mera PAN ABCDE1234F hai") == "mera PAN xxxxxxxxxx hai"

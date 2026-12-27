@@ -55,6 +55,9 @@ PAID = re.compile((r"\b(i|maine|main ne|mene|we|humne)\W+(\S+\W+){0,6}(paid|sent
 UPI = re.compile(r"(?<![\w.@])[\w.\-]{2,60}@[A-Za-z][A-Za-z0-9]{1,30}(?![\w.]*\.[A-Za-z])\b")
 HIDE = re.compile(r"\d(?:[\d \-]{4,}\d)")
 SPREAD = re.compile(r"(?<![\d₹])(?<!rs )(?<!rs\.)(?<!rs\. )\+?\(?\d[\d ().,/_\-\u00a0\u2000-\u2015\u202f]{7,}\d", re.I)      # (98765) 43210, 98765.43210, 1234.5678.9012
+PAN = re.compile(r"\b[A-Z]{5}\d{4}[A-Z]\b", re.I)
+UNPAID = re.compile(r"\b(not|never|nahi|nahin|nhi|haven'?t|didn'?t|won'?t)\b|नहीं", re.I)
+ALSO = re.compile(r"\b(paisa|paise|rupaye|amount|money)\W+(\S+\W+){0,3}(bhej (diya|diye|chuka|chuki)|de (diya|diye|chuka)|jama kar (diya|chuka))\W+(hai\W+)?(maine|main ne|humne)\b", re.I)
 ACCOUNT = re.compile(r"((?:\ba/?c|\bacct|\baccount|\bkhata)\W{0,3}(?:no|number|num)?\W{0,4})(\d{4,})", re.I)
 NAMES = re.compile(r"(?<![\w.@])[\w.\-]{2,60}(?=\s?@\s?[A-Za-z][A-Za-z0-9]{1,30}\b(?!\.(com|in|org|net|co|gov|edu|io|example)\b))", re.I)
 LONG = 2000
@@ -94,7 +97,7 @@ def rules(text: str) -> dict[str, str]:
 
 def hidden(text: str) -> str:
     """The same text with phone, card and account numbers and UPI names covered. Length stays the same."""
-    text = ACCOUNT.sub(lambda m: m[1] + "x" * len(m[2]), text)
+    text = PAN.sub(lambda m: "x" * len(m[0]), ACCOUNT.sub(lambda m: m[1] + "x" * len(m[2]), text))
     text = NAMES.sub(lambda m: "x" * len(m[0]), UPI.sub(lambda m: "x" * m[0].index("@") + m[0][m[0].index("@"):], text))
     text = SPREAD.sub(lambda m: re.sub(r"\d", "x", m[0]) if sum(c.isdigit() for c in m[0]) >= 9 else m[0], text)
     return HIDE.sub(lambda m: re.sub(r"\d", "x", m[0]), text)
@@ -135,7 +138,7 @@ def known(text: str) -> bool:
 def look(text: str, live: bool) -> dict:
     text = text.strip()[:LONG]
     seen, cover, used = rules(text), hidden(text), False
-    signs, how, paid, words = list(seen), level(seen) if seen else "unsure", bool(PAID.search(text)), dict(seen)
+    signs, how, paid, words = list(seen), level(seen) if seen else "unsure", any(not UNPAID.search(m[0]) for m in PAID.finditer(text)) or bool(ALSO.search(text)), dict(seen)
     if live:
         try:
             a = KEPT.get(cover)

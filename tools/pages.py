@@ -127,7 +127,7 @@ page("home","Apna Circuit: your own voice calls you before the next bad trade","
 page("check","Check before you pay | Apna Circuit","Paste or say a trading tip or payment request in any Indian language. See which known fraud signs are in it, before you send money.","/check",'''<main>
 <section class="band"><div class="in"><h1 data-h="Paisa bhejne se pehle, check kijiye">Check before you pay</h1>
 <p class="lead" data-h="Kisi ne tip, group ka link ya payment ka message bheja? Yahan paste kijiye, ya apni bhasha mein bataiye.">Did someone send a tip, a group link or a payment request? Paste it here, or tell us in your language.</p>
-<form class="write" id="form"><textarea id="text" maxlength="2000" aria-label="The message" data-ph="Message yahan paste kijiye"></textarea>
+<form class="write" id="form"><textarea id="text" aria-label="The message" data-ph="Message yahan paste kijiye"></textarea>
 <div class="row"><button class="go" id="go" data-h="Yeh message check kijiye">Check this message</button><button class="plain" type="button" id="mic" data-h="Bol kar bataiye">Say it instead</button><button class="plain" type="button" id="shot" data-h="Screenshot daaliye">Use a screenshot</button><button class="plain" type="button" id="try" data-h="Ek misaal dekhiye">Try an example</button><input type="file" id="file" accept="image/*" hidden></div>
 <p class="src" data-h="Screenshot jaisa hai waisa Sarvam ko jaata hai, aur Sarvam use 45 din tak rakhta hai. Koi private cheez ho, toh pehle kaat dijiye.">A screenshot goes to Sarvam as it is, and Sarvam keeps it for up to 45 days. Crop out anything private first.</p>
 <p id="say" role="status"></p></form>
