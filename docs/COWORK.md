@@ -15,7 +15,8 @@ It is off until a key is set. The words of a mail go to Cowork, then through our
 
 1. Make a long random key of at least 20 letters in a password manager. Do not send it in a chat.
 2. In Vercel, add it as `CONNECTOR_KEY` and deploy again.
-3. In Cowork, open Connectors and add your own. Address: `https://apna-circuit-tau.vercel.app/api/mcp`. Sign-in: your own key, sent as `Authorization: Bearer`, or as `X-API-Key`. Test the connection.
+3. In Cowork on a computer, open Connectors and press Add Custom MCP. Server URL: `https://apna-circuit-tau.vercel.app/api/mcp`. Authentication: API key, each person adds their own. Then press the plug on its card and paste the key. If it says that it could not save, look in the Custom tab first: it may have saved.
+   Sarvam then reviews the connector. Until the review is done, the card has a clock and a chat cannot use the tools.
 4. Connect Gmail.
 5. Make an agent with the instructions below, and give it Gmail and Apna Circuit only.
 6. If your plan has Scheduled Tasks, run it at 8:45 am on weekdays. If not, run it by hand.

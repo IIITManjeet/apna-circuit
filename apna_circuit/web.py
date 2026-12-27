@@ -535,7 +535,7 @@ class handler(BaseHTTPRequestHandler):
             who = address((self.headers.get("X-Real-Ip") or self.headers.get("X-Forwarded-For") or "?").split(",")[0].strip())
             self.reply(run(req, who, own, (self.headers.get("Authorization") or "").removeprefix("Bearer ").strip()))
         except (Refused, SarvamError) as e:
-            text = str(e) if isinstance(e, Refused) else "Awaaz samajh nahi aayi. Phir se boliye ya likhiye."
+            text = str(e) if isinstance(e, Refused) else "Abhi baat nahi jud paayi. Thodi der mein phir koshish kijiye." if str(e).startswith("Voice Agents") else "Awaaz samajh nahi aayi. Phir se boliye ya likhiye."
             if own and getattr(e, "status", 0) in (401, 402, 403, 429):
                 text = "Sarvam ne aapki key nahi maani. Key ya uske credits dekh lijiye."
             self.reply({"error": text}, 400)

@@ -5,10 +5,10 @@ After the day is closed, the urge to trade is still there. A short live talk hel
 ## Set it up
 
 1. Open the Voice Agents dashboard at Sarvam and make a new agent. Paste the instructions below.
-2. Languages: Hindi first, then the others the call speaks. Longest call: 90 seconds, if the dashboard lets you set it.
+2. In Settings: Hindi first, then the others the call speaks. Max call length: 1.5 minutes. **Turn off Voicemail and Hang up after unanswered nudges.** They are on for a new agent, and our first talk ended after about ten seconds. Someone who has just lost money may be quiet for a while. Nudge quiet callers: after 15 seconds, "Koi jaldi nahi hai. Main yahin hoon."
 3. Add two variables: `promise` and `reason`. Give both an empty default.
-4. Commit a version. The page needs one.
-5. In Vercel, add `VOICE_AGENT` with the value `org/workspace/agent/version`. If the agent has its own key, add `VOICE_AGENT_KEY`.
+4. Commit a version. The page needs one, and it uses that version, not the draft.
+5. In Vercel, add `VOICE_AGENT` with the value `org/workspace/agent/version`. If the agent has its own key, add `VOICE_AGENT_KEY`: copy the full key when it is made, because the list shows only a part of it. Then deploy again.
 
 ## Instructions for the agent
 

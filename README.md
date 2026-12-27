@@ -48,8 +48,8 @@ flowchart TD
 | **Sarvam Vision** (Document AI) | Reads a screenshot of a message |
 | **Bulbul v4 Flash** | Speaks on the call in four voices, and reads all 13 lessons |
 | **Instant Voice Cloning** | If you agree, the longer replies on the call are in your own voice. It is off until you tick the box |
-| **Voice Agents** | A live talk of up to 90 seconds after the day has closed, while the urge to trade passes. Built and tested against a stand-in; it stays off until an agent is set up ([how](docs/VOICE_AGENT.md)) |
-| **Cowork** | A connector, so an agent that reads your mail can check a tip before you see it. Built and tested with the official MCP client; it stays off until a key is set ([how](docs/COWORK.md)) |
+| **Voice Agents** | A live talk of up to 90 seconds after the day has closed, while the urge to trade passes. It knows your promise and your reason, gives no tips and cannot open the lock ([how it is set up](docs/VOICE_AGENT.md)) |
+| **Cowork** | A connector, so an agent that reads your mail can check a tip before you see it. It is live and Cowork has signed in to it. Sarvam is still reviewing the connector, so a Cowork chat cannot use it yet ([how](docs/COWORK.md)) |
 | **Mayura** | A second try when a language is hard to understand: it turns the words into English. Never shown |
 | **Dictate** | Turns a spoken note about a mistake into clean text to keep. The check for distress still reads the words as they were said |
 | **EmbeddingGemma** on Token Factory | Finds when you are repeating an old mistake, if you have saved notes |
@@ -123,6 +123,8 @@ These sets are small, and an AI helped to write them. Real scams may be harder.
 - The practice day lives in one browser tab. A new tab, or "Demo only: start again", gives a new day. A real broker's lock would not work like that.
 - The call comes only while this page is on screen. It cannot ring a closed phone, or while you are in your broker's app.
 - Someone who knows how can go back to an older copy of their own day. This is a promise to yourself, not a guard against you.
+- The live talk needs a microphone, and one person can start two an hour. We have tried it with a recorded voice, not yet with many people.
+- The Cowork connector is waiting for Sarvam's security review.
 - Not tested yet on Android, or by a real trader.
 - The sentences on the call still need a check by native speakers.
 
