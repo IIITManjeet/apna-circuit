@@ -67,4 +67,6 @@ const KINDS = {
   averaging: [{ e: 'Added to a losing trade', h: 'Haarte trade mein aur joda' }, 'mind'], too_big: [{ e: 'Position too big', h: 'Position bahut badi' }, 'lot'], fomo: [{ e: 'Jumped in late', h: 'Der se kood pade' }, 'iv'], tip: [{ e: 'Followed a tip', h: 'Tip par trade' }, 'scams'],
   time: [{ e: 'Time and expiry', h: 'Time aur expiry' }, 'expiry'], not_understood: [{ e: 'Did not understand the trade', h: 'Trade samajh nahi aaya' }, 'option'], broke_rule: [{ e: 'Broke my own rule', h: 'Apna rule toda' }, 'mind'], other: [{ e: 'Something else', h: 'Kuch aur' }, null],
 };
-const done = () => keep.get('lessons', []);
+const done = () => { const x = keep.get('lessons', []); return Array.isArray(x) ? LESSONS.map(l => l.id).filter(id => x.includes(id)) : []; };      // only lessons that exist, each once
+// Where they left off: the lesson that was open if it is not finished, or the first one that is not.
+const left = () => { const at = keep.get('lessonAt', ''), got = done(); return LESSONS.find(l => l.id === at && !got.includes(l.id)) || LESSONS.find(l => !got.includes(l.id)); };

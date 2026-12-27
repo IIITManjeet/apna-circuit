@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import re
 
-from . import talk
+from . import check, talk
 from .sarvam import SarvamError, judge
 from .told import DANGER, RISK
 
@@ -26,23 +26,23 @@ SIGNS = {
 }
 EXIT = "Does the speaker say at what price, loss or time they will get out if this trade goes wrong? Hoping for a profit is not that."
 EXITS = r"stop ?-?loss|\bsl\b|nikal ja(unga|ungi)|exit|cut (it|the loss)|स्टॉप|एग्जिट"
-LINE = 0.85                     # on 24 marked reasons, every true sign scored 0.92 or more and every false one 0.83 or less. See tools/try_reasons.py
+LINE = {"revenge": 0.7, "big": 0.76}      # the others: 0.85. From 24 marked reasons. On 20 new ones, 0.85 for all found 18 exactly and raised no false sign; these two lines come from the 2 it missed. See tools/try_reasons.py
 
 
 def take(text: str, online: bool) -> dict:
-    text = text.strip()[:500]
+    text = text.strip()[:check.LONG]
     care, seen = talk.is_distress(text), {}
     if online:
         try:
             ask = {"danger": RISK, "exit": EXIT, **{k: q for k, (q, _, _) in SIGNS.items()}}
-            seen = {k: float(v["noul"]) for k, v in judge(text, {k: {"type": "noul", "instructions": q} for k, q in ask.items()}).items()}
+            seen = {k: float(v["noul"]) for k, v in judge(check.hidden(text), {k: {"type": "noul", "instructions": q} for k, q in ask.items()}).items()}
             care = care or seen["danger"] >= DANGER
         except (SarvamError, KeyError, TypeError, ValueError) as e:
             print("Prism skipped:", type(e).__name__)
             seen = {}
     if not seen:
         seen = {"exit": float(bool(re.search(EXITS, text, re.I))), **{k: float(bool(re.search(w, text, re.I))) for k, (_, w, _) in SIGNS.items()}}
-    signs = sorted((k for k in SIGNS if seen[k] >= LINE), key=seen.get, reverse=True)
+    signs = sorted((k for k in SIGNS if seen[k] >= LINE.get(k, 0.85)), key=seen.get, reverse=True)
     return {"text": text, "care": care, "signs": [] if care else [{"sign": k, "sure": round(seen[k] * 100)} for k in signs], "exit": seen["exit"] >= 0.5 or bool(re.search(EXITS, text, re.I))}
 
 

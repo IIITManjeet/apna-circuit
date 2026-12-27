@@ -4,6 +4,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const keep = { get(k, d) { try { return JSON.parse(localStorage[k]) ?? d; } catch { return d; } }, set(k, v) { try { localStorage[k] = JSON.stringify(v); return true; } catch { return false; } } };
 // A real trading day ends with the day. Its recording is removed even if that page is never opened again.
 try{const d=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});if(localStorage['real:day']&&(localStorage['real:date']??=d)!==d)for(const k of Object.keys(localStorage))if(k.startsWith('real:'))delete localStorage[k]}catch{}
+try { for (const k of ['lang', 'callLang']) if (localStorage[k] === 'or') localStorage[k] = 'od'; } catch { }
 let english = true; try { english = (localStorage.lang || 'en') === 'en'; } catch { }
 const t = x => typeof x === 'string' ? x : english ? x.e : x.h;
 const mine1 = () => { const p = keep.get('profile', {}); return { avatar: 'bablu', voice: 'shubh', ...(p.who && p) }; };      // what this account chose; nothing is anyone's until they sign in
@@ -20,7 +21,7 @@ function speakLang() {
   $('#tongue').textContent = english ? 'Hinglish' : 'English'; drawn.forEach(f => f());
 }
 $('#tongue').onclick = () => { english = !english; try { if (english) { localStorage.callLang = localStorage.lang || 'hi'; localStorage.lang = 'en'; } else localStorage.lang = localStorage.callLang || 'hi'; } catch { } speakLang(); };      // the language of the call is not lost by looking at the page in English
-try { if (localStorage['real:on']) all('nav a[href="/app"]').forEach(a => { a.href = '/app?real'; }); } catch { }        // back to the day they are in
+try { if (localStorage['real:on']) { all('nav a[href="/app"]').forEach(a => { a.href = '/app?real'; a.dataset.e = 'Today'; a.dataset.h = 'Aaj'; }); const b = $('#go1'), c = $('#go2'); if (b) { b.href = '/app?real'; b.dataset.e = 'Open today’s day'; b.dataset.h = 'Aaj ka din kholiye'; c.href = '/app'; c.dataset.e = 'Try it with pretend money'; c.dataset.h = 'Pretend paise se try kijiye'; } } } catch { }        // back to the day they are in
 all('a[href^="/app"]').forEach(a => a.addEventListener('click', () => { try { localStorage.lang ??= 'en'; } catch { } }));
 // A question with one right answer. A wrong pick explains itself and lets you try again.
 function question(box, q, done) {
