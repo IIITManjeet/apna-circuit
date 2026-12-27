@@ -21,7 +21,7 @@ function speakLang() {
   $('#tongue').textContent = english ? 'Hinglish' : 'English'; drawn.forEach(f => f());
 }
 $('#tongue').onclick = () => { english = !english; try { if (english) { localStorage.callLang = localStorage.lang || 'hi'; localStorage.lang = 'en'; } else localStorage.lang = localStorage.callLang || 'hi'; } catch { } speakLang(); };      // the language of the call is not lost by looking at the page in English
-try { if (localStorage['real:on']) all('nav a[href="/app"]').forEach(a => { a.href = '/app?real'; }); } catch { }        // back to the day they are in
+try { if (localStorage['real:on']) { all('nav a[href="/app"]').forEach(a => { a.href = '/app?real'; a.dataset.e = 'Today'; a.dataset.h = 'Aaj'; }); const b = $('#go1'), c = $('#go2'); if (b) { b.href = '/app?real'; b.dataset.e = 'Open today’s day'; b.dataset.h = 'Aaj ka din kholiye'; c.href = '/app'; c.dataset.e = 'Try it with pretend money'; c.dataset.h = 'Pretend paise se try kijiye'; } } } catch { }        // back to the day they are in
 all('a[href^="/app"]').forEach(a => a.addEventListener('click', () => { try { localStorage.lang ??= 'en'; } catch { } }));
 // A question with one right answer. A wrong pick explains itself and lets you try again.
 function question(box, q, done) {

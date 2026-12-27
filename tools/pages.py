@@ -85,8 +85,8 @@ scene(6,'''<div class="pic6 paper" aria-hidden="true"><small data-h="Misaal">Exa
 home=f'''<main>
 <section class="hero"><div class="in">
 <div class="what"><h1 data-h="Agle galat trade se pehle, aapki apni awaaz ka call.">Your own voice calls you before the next bad trade.</h1>
-<p class="lead" data-h="Options trade karne walon ke liye practice app. Subah limit boliye. Limit lagte hi aapki hi awaaz ka call aata hai, aur app mein din band.">A practice app for people who trade options. Say your limit in the morning. When you reach it, your own voice calls you and your day closes in the app.</p>
-<p class="ways0"><a class="go" href="/app" data-h="Ek minute mein try kijiye">Try it in one minute</a></p>
+<p class="lead" data-h="Options trade karne walon ke liye. Subah limit boliye. Limit lagte hi aapki hi awaaz ka call aata hai, aur app mein din band.">For people who trade options. Say your limit in the morning. When you reach it, your own voice calls you and your day closes in the app.</p>
+<p class="ways0"><a class="go" id="go1" href="/app" data-h="Ek minute mein try kijiye">Try it in one minute</a><a id="go2" href="/app?real" data-h="Asli trading din par istemal kijiye">Use it on your real trading day</a></p>
 <p class="src" data-h="Pretend paisa. Sign-in nahi. Koi tip nahi.">The trial uses pretend money. No sign-in. No tips.</p>
 <div class="tongues" id="tongues" role="group" aria-label="Language of the call">{"".join(f'<button type="button" data-l="{k}" lang="{"or" if k=="od" else k}">{v}</button>' for k,v in LANGS)}</div><p class="src" id="callIn" role="status"></p></div>
 <div class="ringing" id="ringing"></div>
