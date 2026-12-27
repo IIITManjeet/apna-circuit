@@ -517,6 +517,8 @@ def _run(req: dict, who: str) -> dict:
             raise ValueError("Pehle apni key daaliye.")
         check_key()
     elif path != "/api/state":
+        if path == "/api/confirm" and "said" in q and v.pending and v.pending[1][:80] != q["said"]:      # another tab changed it: never seal what is not on the screen
+            raise ValueError("Vaada doosre tab mein badal gaya. Phir se boliye ya likhiye.")
         try:
             if not v.do(path, q):
                 raise ValueError("Yeh button yahan nahi hai.")

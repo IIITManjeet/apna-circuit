@@ -177,6 +177,8 @@ class Practice:
             rules = Rules(max_losses=losses)
             why = typed_why or (said.partition("kyunki")[2] or said.partition("क्योंकि")[2]).strip(" .,।")
             said = said or f"Agar {losses} loss hue, toh main band karunga" + (f", kyunki {why}" if why else "")
+        if rules.stop_time and rules.stop_time <= self.now().time():      # a time misheard must not cost the whole day
+            raise ValueError("Yeh samay nikal chuka hai. Aage ka samay boliye.")
         with self.guard:
             self.pending = (rules, said, why, sound)
         return {"said": said, "why": why, "rules": to_json(rules),

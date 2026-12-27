@@ -136,4 +136,5 @@ def test_an_old_mistake_of_the_same_kind_is_shown_before_a_new_trade_and_never_l
     assert set(re.findall(r"(\w+):\[", same)) <= set(before.SIGNS) and set(re.findall(r"'(\w+)'", same)) <= set(notes.KINDS)
     at = page.index("const wrote=")
     code = page[at:page.index("\n", at)]
-    assert "localStorage.notes" in code and "post(" not in code and "fetch(" not in code
+    old = page[page.index("function oldNotes()"):page.index("function morningNote()")]
+    assert "oldNotes()" in code and "localStorage.notes" in old and "!x.care" in old and "GRIM" in old and not any(x in code + old for x in ("post(", "fetch("))

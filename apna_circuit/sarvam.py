@@ -312,17 +312,22 @@ BECAUSE = re.compile(r"^(kyunki|kyonki|because|क्योंकि|कार�
 
 
 COUNTS = {"ek": 1, "one": 1, "एक": 1, "do": 2, "two": 2, "दो": 2, "teen": 3, "three": 3, "तीन": 3, "chaar": 4, "char": 4, "four": 4, "चार": 4, "paanch": 5, "panch": 5, "five": 5, "पांच": 5, "पाँच": 5}
-LOSSES = re.compile(rf"(?<!\w)([1-9]|{'|'.join(COUNTS)}) (?:loss(?:es)?|लॉस|nuksaan|नुकसान)(?!\w)", re.I)
+LOSSES = re.compile(rf"(?<![\w.,\-])([1-9]|{'|'.join(COUNTS)}) (?:loss(?:es)?|लॉस|nuksaan|नुकसान)(?!\w)", re.I)
 
 
 # Yesterday's losses, or "the second one": then the number beside "loss" may not be today's limit, and the model decides.
 PAST = re.compile(r"yesterday|\blast (week|time|month)|earlier|hu[aei] (the|tha|thi)\b|pichh?l|\b(second|third|dusr|doosr|teesr|tisr)|हुए थे|हुआ था|पिछल|दूसर|तीसर", re.I)
 
 
+# Any other small number beside it ("1.5", "2-3", "twenty five", "today after one") and the plain reading is not safe.
+NUMBERS = re.compile(rf"\d[\d,]*(?:\.\d+)?|(?<!\w)(?:{'|'.join(COUNTS)}|six|seven|eight|nine|ten|chhe|saat|aath|nau|half|dedh|dhai|tw[eo]\w*|thir\w+|for?u?rty|fift\w+|bees|pachees|tees|pachaas)(?!\w)", re.I)
+
+
 def plain(text: str, d: dict) -> dict:
     """Where the words are plain ("teen loss", "half past two"), code reads the number, not the model."""
     n, half = {COUNTS.get(x.lower()) or int(x) for x in LOSSES.findall(text)}, re.search(r"half past (one|two|three|[123])\b", text, re.I)
-    if d.get("max_losses") is not None and len(n) == 1 and not PAST.search(text):
+    others = [x for x in NUMBERS.findall(re.sub(rf"\S+ (hazaa?r|thousand|sau|hundred|lakhs?|rupa\w+|rupees?|rs)\b", " ", text, flags=re.I)) if len(re.sub(r"\D", "", x)) < 3]           # rupees do not confuse it
+    if d.get("max_losses") is not None and len(n) == 1 and len(others) == 1 and not PAST.search(text):
         d["max_losses"] = n.pop()
     if d.get("stop_time") is not None and half and not re.search(r"\bnot\b|\bnahi", text, re.I):
         d["stop_time"] = f"{12 + (COUNTS.get(half[1].lower()) or int(half[1]))}:30"

@@ -32,6 +32,6 @@ def address() -> dict:
     except (requests.RequestException, ValueError) as e:
         raise SarvamError(f"Voice Agents: {type(e).__name__}") from e
     url = str(d.get("url") or "")
-    if not r.ok or urlparse(url).scheme != "wss" or not (urlparse(url).hostname or "").endswith(".sarvam.ai"):
+    if not r.ok or "\\" in url or urlparse(url).scheme != "wss" or not (urlparse(url).hostname or "").endswith(".sarvam.ai"):
         raise SarvamError(f"Voice Agents returned {r.status_code}")
     return {"url": url, "reference_id": str(d.get("reference_id") or ""), **{k: a[k] for k in ("org", "workspace", "app", "version")}}

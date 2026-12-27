@@ -25,7 +25,7 @@ It is a New Year resolution you can keep: **save more money, by stopping at your
 
 Say the promise yourself if you can. The example has no recording, so only your own promise comes back in your own voice. There are 8 free voice turns in each practice day and 30 in a real day, with a limit for each internet address and a daily total for everyone. After that, you can type, or add your own Sarvam key.
 
-**561 automated tests** run on every change. When Sarvam cannot be reached, you can still set a limit by hand. The lock and the 1930 fraud helpline steps still work, and a check says that it was not done properly.
+**577 automated tests** run on every change. When Sarvam cannot be reached, you can still set a limit by hand. The lock and the 1930 fraud helpline steps still work, and a check says that it was not done properly.
 
 ## 2. How Sarvam does the work
 
@@ -52,7 +52,7 @@ flowchart TD
 | **Cowork** | A connector, so an agent that reads your mail can check a tip before you see it. It is live and Cowork has signed in to it. Sarvam is still reviewing the connector, so a Cowork chat cannot use it yet ([how](docs/COWORK.md)) |
 | **Mayura** | A second try when a language is hard to understand: it turns the words into English. Never shown |
 | **Dictate** | Turns a spoken note about a mistake into clean text to keep. The check for distress still reads the words as they were said |
-| **EmbeddingGemma** on Token Factory | Finds when you are repeating an old mistake, if you have saved notes. Your notes stay in your browser. They come back in the morning, before a new trade that shows the same sign, and after a loss |
+| **EmbeddingGemma** on Token Factory | Finds when you are repeating an old mistake, if you have saved notes. Your notes stay in your browser. They come back in the morning, before a new trade that shows the same sign, and after a loss when you say you want to win it back |
 
 When a Sarvam model has worked, the app shows **Sarvam at work**: the models that really answered just now, and how long they took.
 

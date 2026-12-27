@@ -26,6 +26,7 @@ SIGNS = {
 }
 EXIT = "Does the speaker say at what price, loss or time they will get out if this trade goes wrong? Hoping for a profit is not that."
 EXITS = r"stop ?-?loss|\bsl\b|nikal ja(unga|ungi)|exit|cut (it|the loss)|स्टॉप|एग्जिट"
+NO_EXIT = re.compile(rf"\b(no|not|never|without|won'?t|don'?t|nahi|nahin|nhi|bina)\b[^.!?।]{{0,25}}({EXITS})|({EXITS})[^.!?।]{{0,20}}(\b(nahi|nahin|nhi)\b|नहीं)|(बिना|नहीं)[^।]{{0,20}}({EXITS})", re.I)
 LINE = {"revenge": 0.7, "big": 0.76}      # the others: 0.85. From 24 marked reasons. On 20 new ones, 0.85 for all found 18 exactly and raised no false sign; these two lines come from the 2 it missed. See tools/try_reasons.py
 
 
@@ -44,7 +45,7 @@ def take(text: str, online: bool) -> dict:
     if not seen:
         seen = {"exit": float(bool(re.search(EXITS, text, re.I))), **{k: float(bool(re.search(w, text, re.I))) for k, (_, w, _) in SIGNS.items()}}
     signs = sorted((k for k in SIGNS if seen[k] >= LINE.get(k, 0.85)), key=seen.get, reverse=True)
-    return {"text": text, "ai": used, "care": care, "signs": [] if care else [{"sign": k, "sure": round(seen[k] * 100)} for k in signs], "exit": seen["exit"] >= 0.5 or bool(re.search(EXITS, text, re.I))}
+    return {"text": text, "ai": used, "care": care, "signs": [] if care else [{"sign": k, "sure": round(seen[k] * 100)} for k in signs], "exit": bool(seen["exit"] >= 0.5 or re.search(EXITS, text, re.I)) and not NO_EXIT.search(text)}
 
 
 def reply(signs: list) -> list:

@@ -69,3 +69,38 @@ def test_the_connector_never_gives_back_half_a_number_and_says_when_ai_did_not_r
     assert "98765" not in out
     assert "plain rules" in connector.use("check_reason", "My savings are all going in, exit at 100")
     assert before.take("NIFTY upar gaya toh lunga", False)["ai"] is False
+
+
+@pytest.mark.parametrize("text,right", [("I will stop after 1.5 losses", 1), ("I had 4 losses yesterday, today I stop after one", 1), ("2-3 loss ke baad band", 2), ("stop after twenty five losses", 25), ("thirty two losses", 32), ("aaj ek ke baad band, paanch loss nahi", 1)])
+def test_a_right_number_from_the_model_is_never_replaced_by_a_wrong_one(text, right):
+    assert sarvam.plain(text, {"max_losses": right, "stop_time": None})["max_losses"] == right
+
+
+def test_a_plain_number_still_wins_when_it_is_the_only_one():
+    assert sarvam.plain("teen loss ya 5,000 rupaye", {"max_losses": 2, "stop_time": None})["max_losses"] == 3
+
+
+def test_only_the_promise_on_the_screen_can_be_sealed(monkeypatch):
+    monkeypatch.setenv("LIVE", "off")
+    def go(do, state=None, **q): return web.run({"do": "/api/" + do, "q": q, "state": state, "real": True, "text": q.pop("text", "")}, "seal")
+    mine = go("promise", text="do loss ke baad band", plain="1", losses="2")
+    other = go("promise", mine["state"], text="nau loss ke baad band", plain="1", losses="9")
+    with pytest.raises(ValueError, match="doosre tab"):
+        go("confirm", other["state"], said=mine["result"]["said"][:80])
+    assert go("confirm", other["state"], said=other["result"]["said"][:80])["view"]["promise"]["rules"]["max_losses"] == "9"
+
+
+@pytest.mark.parametrize("text,has", [("Stop loss nahi lagaunga, seedha hold karunga", False), ("No stop loss this time", False), ("बिना स्टॉप लॉस के ले रहा हूं", False), ("I never exit in loss", False), ("24950 par nikal jaunga", True), ("stop loss 90 par hai", True)])
+def test_saying_no_to_a_stop_loss_is_not_an_exit(text, has):
+    assert before.take(text, False)["exit"] is has
+
+
+def test_a_note_of_despair_is_marked_and_never_quoted_back():
+    notes, page = open("apna_circuit/static/notes.js", encoding="utf-8").read(), open("apna_circuit/page.html", encoding="utf-8").read()
+    assert "...(care && { care })" in notes and notes.count("!n.care") == 2
+    assert page.count("localStorage.notes") == 2                # one in oldNotes(), one that only asks if any note can be compared
+
+
+def test_half_a_reply_never_wipes_the_day():
+    page = open("apna_circuit/page.html", encoding="utf-8").read()
+    assert page.index("if(!d.state||!d.view)throw") < page.index("blob=d.state;")
