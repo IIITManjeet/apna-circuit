@@ -6,7 +6,7 @@ from apna_circuit.app import with_key
 def go(x):
     for k in range(4):
         try:
-            t = time.time(); d = told.take(x, True, with_key); return d, time.time() - t
+            time.sleep(.7); t = time.time(); d = told.take(x, True, with_key); return d, time.time() - t
         except Exception as e:
             if k == 3: return {"trades": None, "missing": 0, "sign": repr(e)[:80], "care": 0}, 0
             time.sleep(3)
@@ -16,6 +16,7 @@ for f in ("told40", "told60"):
     for run in range(2):
         with Ex(2) as ex: R = list(ex.map(go, [x[0] for x in T]))
         out[f"{f} {run}"] = [[x, w, s, d["trades"], d["missing"], d["sign"], d["care"]] for (x, w, s), (d, _) in zip(T, R)]
+        for d, _ in R: d["trades"] = [t for t in d["trades"] or [] if t]          # breakeven is shown now, it is not an amount
         ok = sum(d["trades"] == w for (_, w, _), (d, _) in zip(T, R)); bad = sum(bool(d["trades"]) and d["trades"] != w for (_, w, _), (d, _) in zip(T, R))
         print(f, "trades right", ok, "of", len(T), "| wrong amounts shown", bad, "| chasing noticed", sum(bool(s and d["sign"]) for (_, _, s), (d, _) in zip(T, R)), "of", sum(bool(x[2]) for x in T), "| calm flagged", sum(bool(not s and d["sign"]) for (_, _, s), (d, _) in zip(T, R)), "| care", sum(d["care"] for d, _ in R), "| median", round(sorted(t for _, t in R)[len(R) // 2], 2))
         for (x, w, s), (d, _) in zip(T, R):
