@@ -315,12 +315,16 @@ COUNTS = {"ek": 1, "one": 1, "एक": 1, "do": 2, "two": 2, "दो": 2, "teen"
 LOSSES = re.compile(rf"(?<!\w)([1-9]|{'|'.join(COUNTS)}) (?:loss(?:es)?|लॉस|nuksaan|नुकसान)(?!\w)", re.I)
 
 
+# Yesterday's losses, or "the second one": then the number beside "loss" may not be today's limit, and the model decides.
+PAST = re.compile(r"yesterday|\blast (week|time|month)|earlier|hu[aei] (the|tha|thi)\b|pichh?l|\b(second|third|dusr|doosr|teesr|tisr)|हुए थे|हुआ था|पिछल|दूसर|तीसर", re.I)
+
+
 def plain(text: str, d: dict) -> dict:
     """Where the words are plain ("teen loss", "half past two"), code reads the number, not the model."""
     n, half = {COUNTS.get(x.lower()) or int(x) for x in LOSSES.findall(text)}, re.search(r"half past (one|two|three|[123])\b", text, re.I)
-    if d.get("max_losses") is not None and len(n) == 1:
+    if d.get("max_losses") is not None and len(n) == 1 and not PAST.search(text):
         d["max_losses"] = n.pop()
-    if d.get("stop_time") is not None and half:
+    if d.get("stop_time") is not None and half and not re.search(r"\bnot\b|\bnahi", text, re.I):
         d["stop_time"] = f"{12 + (COUNTS.get(half[1].lower()) or int(half[1]))}:30"
     return d
 

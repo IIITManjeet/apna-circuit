@@ -55,7 +55,7 @@ def forget():
 def test_prism_adds_signs_and_the_quote_is_a_real_sentence(monkeypatch):
     monkeypatch.setattr(check, "judge", j := prism(recover=.95, at=1))
     d = check.look("Namaste ji. Doobe paise hum nikalwa denge. Phone 9876543210, UPI a.b@okicici", True)
-    assert d["signs"] == [{"sign": "recover", "words": "Doobe paise hum nikalwa denge."}] and d["level"] == "stop" and d["ai"]
+    assert [{k: x[k] for k in ("sign", "words")} for x in d["signs"]] == [{"sign": "recover", "words": "Doobe paise hum nikalwa denge."}] and d["level"] == "stop" and d["ai"]
     sent = json.dumps(j.calls)
     assert "9876543210" not in sent and "a.b@" not in sent                                 # numbers and names are covered
 

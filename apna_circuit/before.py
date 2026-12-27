@@ -40,10 +40,11 @@ def take(text: str, online: bool) -> dict:
         except (SarvamError, KeyError, TypeError, ValueError) as e:
             print("Prism skipped:", type(e).__name__)
             seen = {}
+    used = bool(seen)
     if not seen:
         seen = {"exit": float(bool(re.search(EXITS, text, re.I))), **{k: float(bool(re.search(w, text, re.I))) for k, (_, w, _) in SIGNS.items()}}
     signs = sorted((k for k in SIGNS if seen[k] >= LINE.get(k, 0.85)), key=seen.get, reverse=True)
-    return {"text": text, "care": care, "signs": [] if care else [{"sign": k, "sure": round(seen[k] * 100)} for k in signs], "exit": seen["exit"] >= 0.5 or bool(re.search(EXITS, text, re.I))}
+    return {"text": text, "ai": used, "care": care, "signs": [] if care else [{"sign": k, "sure": round(seen[k] * 100)} for k in signs], "exit": seen["exit"] >= 0.5 or bool(re.search(EXITS, text, re.I))}
 
 
 def reply(signs: list) -> list:

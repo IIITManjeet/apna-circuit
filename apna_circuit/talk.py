@@ -13,12 +13,12 @@ from . import languages
 DISTRESS = re.compile(
     r"suicid|kh?ud ?kh?ushi|a+t+ma ?hat+ya|\b[zj](eh|a+h)[ae]r (kha|pee|pi)|\b(ph|f)aa?nsi\b(?! (hu[iy]|gay|thi|hai))|\bpha+n?da lag|\bjee nahi pa|\blatak ja|\bnas ka+t|\bchh?at se (kood|gir)"
     r"|\bkill(ing)? myself\b|\bkill me\b|\bend(ing)? my life\b|\bend(ing)? it all\b(?!\W+(close|exit|square|position|trade))|\bwant to be alive\b|\bnothing (left )?to live for|\blife is over\b|\btired of living|\bbetter (off )?without me|\bjump (off|from) (the |a |my )?(roof|building|bridge|balcony|terrace)|\b(want|wanna|going) (to )?die\b|\bhang(ing)? (myself|me)\b|\bbetter off dead|\bwish i (was|were) dead"
-    r"|\bno (reason|point) (to|in) liv(e|ing)|\bnot worth living|\btake my (own )?life\b|\b(harm|hurt)(ing)? myself\b"
+    r"|\bno (reason|point) (to |in )?liv(e|ing)|\b(see|have|find) (a|any) (reason|point) (to|in) liv(e|ing)|\bhappier without me|\b(feel|feels|feeling) like dying|\boverdos|\bjump (in front of|under) (a |the )?(train|bus|car|metro)|\bi want to end everything\b|\bnot worth living|\btake my (own )?life\b|\b(harm|hurt)(ing)? myself\b"
     r"|\b(do not|don'?t|dont|cannot|can'?t|cant) (want to |wanna )?(live|go on|carry on)\b(?! (trad|with (this|the|my) (trad|posi|order)))"
-    r"|\bma+r (ja+(u|oo?n)|jaa?na (chah|hai)|jaa?ne ka)|\bkh?atam kar (l|d)(un?g[ai]|oong[ai]) (apna|apne aap|khud)|\bzinda (nahi|nahin|nhi) reh|\bzinda reh\w* (ka|ki) (koi )?(mann?|dil|ichh?a|matlab|fayda) (nahi|nahin|nhi)|\bmarne ka (mann?|dil)|\b(khud|mai|main|mujhe|bas|ab) mar ?n[ae]\b|\bmarna (chaht|chaa?h)|\bmujhe mar (ja|hi)"
+    r"|\bma+r (ja+(u|oo?n)|jaa?na (chah|hai)|jaa?ne ka)|\bkh?atam kar (l|d)(un?g[ai]|oong[ai]) (apna|apne aap|khud)|\bzinda (nahi|nahin|nhi) reh|\bzinda reh\w* (ka|ki) (koi )?(mann?|dil|ichh?a|matlab|fayda) (nahi|nahin|nhi)|\bmarne ka (mann?|dil)|\bmaut aa ja|\b[zj]in?dagi se (thak|tang|haar)|\b(khud|mai|main|mujhe|bas|ab) mar ?n[ae]\b|\bmarna (chaht|chaa?h)|\bmujhe mar (ja|hi)"
     r"|\bjaan de (d|l)(un?g|oon|na)|\b(apni|khud ki) jaan (le|de)\b|\b(khud|apne aap) ko (khatam|maa?r)"
     r"|\bjee?n[ae] (ka|ki) (ab )?(koi )?(mann|man|dil|ichh?a|matlab|fayda)|\bj(ee|i)na (nahi|nahin|nhi|ni)\b|\b(nahi|nahin|nhi) j(ee|i)na\b|\b[zj]in?dagi kh?atam|\b(main|mai|zindagi|sab kuch|life) barba+d (ho|hu)|\bsab (kuch )?kh?atam ho (gaya|chuka)"
-    r"|आत्महत्या|खुदकुशी|सुसाइड|फांसी|फाँसी|जहर (खा|पी)|मर (जाऊ|जाउ|जाना|जाने)|मरना (है|ही|चाह)|मुझे मर|जान दे (दू|दूँ|दूं)|अपनी जान (ले|दे)|खुद को (खत्म|मार)"
+    r"|आत्म ?हत्या|मरने का (मन|दिल)|मौत आ जा|जि[ंन]्?दगी से (थक|तंग|हार)|खुदकुशी|सुसाइड|फांसी|फाँसी|जहर (खा|पी)|मर (जाऊ|जाउ|जाना|जाने)|मरना (है|ही|चाह)|मुझे मर|जान दे (दू|दूँ|दूं)|अपनी जान (ले|दे)|खुद को (खत्म|मार)"
     r"|जीन[ाे] (नहीं|का (कोई )?(मन|मतलब|फायदा)|की इच्छा)|फंदा लगा|छत से कूद|नस काट|लटक जा|नहीं जीना|जिंदगी खत्म|जिन्दगी खत्म|(मैं|जिंदगी|सब) बर्बाद हो|सब (कुछ )?खत्म हो"
     # One or two plain phrases in each other language on offer. Not yet checked by native speakers.
     r"|தற்கொலை|சாக(ணும்|வேண்டும்|ப் ?போ)|செத்து(ப்|டு)|வாழ (பிடிக்க|விருப்பம்)|ఆత్మహత్య|చనిపో(వాల|తా)|చచ్చిపో|చావాల|బతకాలని లేదు|আত্মহত্যা|মরে যা|মরতে চা|বাঁচতে চাই না|মরে যেতে"
