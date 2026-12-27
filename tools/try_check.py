@@ -7,7 +7,7 @@ raw = {}
 real = told.judge
 def spy(text, q): a = real(text, q); raw[text] = {k: round(float(v["noul"]), 2) for k, v in a.items()}; return a
 told.judge = spy
-names = ["tune"]
+names = ["test"]
 for name in names:
     T = json.load(open(f"tools/{name}.json")); ok = sg = 0; hits = [0, 0]; falses = [0, 0]; t0 = time.time(); took = []
     def go(x):
