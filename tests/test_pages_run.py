@@ -66,3 +66,31 @@ def test_one_type_scale_for_every_page():
     for css in ((root / "static" / "site.css").read_text("utf-8"), app):
         css = "\n".join(x for x in css.split("\n") if "svg text" not in x)
         assert not re.findall(r"font-size:\s*[\d.]+(?:px|em|rem)|font:[^;}]*?\b\d+px[/ ]", css) and not re.findall(r"font-weight:\s*\d+", css)
+
+
+def screen_state() -> str:
+    page = (HERE / "page.html").read_text("utf-8")
+    return page[page.index("const DAY={"):page.index("$('header').inert=ui.busy}") + len("$('header').inert=ui.busy}")]
+
+
+def test_only_one_place_shows_and_hides_the_boxes():
+    rest = (HERE / "page.html").read_text("utf-8").replace(screen_state(), "")
+    for box in "heard tellPad pauseBox careNow gotVoice call dock ringBox talkBox ringCare reply".split():
+        assert f"$('{box}').hidden=" not in rest, box
+    assert "$('realSay').textContent=" not in rest and "$('header').inert=" not in rest
+
+
+@pytest.mark.skipif(not NODE, reason="needs node")
+def test_a_new_day_and_an_ended_call_leave_nothing_behind():
+    fake = "let callId=0,st=null;const JOIN='',all={},$=id=>all[id]??={hidden:null,textContent:''};"
+    check = """
+      const seen=()=>['heard','tellPad','pauseBox','careNow','call','dock','ringBox','talkBox','reply'].filter(x=>!$(x).hidden).join();
+      const out=[];ui.set({});out.push(seen());
+      ui.set({heard:{trades:[-5]},pause:true,care:true,say:'x',sure:{of:'5',at:1}});ui.set({call:'talk',reply:true});out.push(seen());
+      ui.newDay();out.push(seen(),$('realSay').textContent,ui.sure);          // a live call is not cut by midnight
+      const id=callId;ui.endCall();out.push(seen(),callId!==id,ui.busy);
+      try{ui.set({puase:true});out.push('typo passed')}catch{out.push('typo caught')}
+      console.log(JSON.stringify(out))"""
+    done = subprocess.run([NODE, "-e", fake + screen_state() + ";" + check], capture_output=True, text=True)
+    assert done.stdout.strip() == ('["tellPad,dock","heard,pauseBox,careNow,call,talkBox,reply","tellPad,call,talkBox,reply","",null,'
+                                   '"tellPad,dock",true,false,"typo caught"]'), done.stdout + done.stderr
