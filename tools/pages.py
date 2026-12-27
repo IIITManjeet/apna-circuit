@@ -102,6 +102,7 @@ home=f'''<main>
 <p class="lead" data-h="Yeh SEBI ki study hai, equity futures aur options mein individual traders par: 87.7% ka net loss, charges ke baad. Average net loss kareeb ₹1.17 lakh.">This is SEBI’s study of individual traders in equity futures and options: 87.7% had a net loss after costs. The average net loss was about ₹1.17 lakh.</p>
 <p class="src" style="margin-top:14px"><a href="https://www.sebi.gov.in/sebi_data/attachdocs/aug-2026/1787233506209.pdf" target="_blank" rel="noopener">SEBI, August 2026</a></p></div></section>
 
+<details class="more1" id="more"><summary><span class="in"><b data-h="Aur dekhiye">See more</b><span data-h="Broker ke kill switch, {{n}} lesson, SEBI ki khabrein">Broker kill switches, 13 lessons, news from SEBI</span></span></summary>
 <section class="band sun" id="exist"><div class="in"><h2 data-h="Yeh sab hota hai, par bahut logon ko pata nahi">These exist, and many traders never hear of them</h2>
 <ul class="help">{"".join(map(ex,range(len(exist))))}</ul></div></section>
 
@@ -119,6 +120,7 @@ home=f'''<main>
 
 <section class="band" id="news"><div class="in"><h2 data-h="SEBI aur RBI se taaza">Latest from SEBI and RBI</h2>
 <p class="lead" data-h="Headlines seedhe unki apni site se. Hum koi raay nahi jodte.">Headlines straight from their own sites. We add no opinion.</p><ul class="news" id="feed"><li data-h="Headlines aa rahi hain">Getting headlines</li></ul></div></section>
+</details>
 </main>'''.replace("{n}","13")
 page("home","Apna Circuit: your own voice calls you before the next bad trade","A practice app for people who trade options. Say your loss limit in the morning. When you reach it, your own voice calls you and trading closes for the day.","/",home,'<script src="/static/figures.js"></script><script src="/static/home.js"></script>')
 page("check","Check before you pay | Apna Circuit","Paste or say a trading tip or payment request in any Indian language. See which known fraud signs are in it, before you send money.","/check",'''<main>

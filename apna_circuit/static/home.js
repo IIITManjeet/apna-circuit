@@ -4,19 +4,31 @@ const ASK = [
   { q: { e: 'What can hurt you even if NIFTY does not fall?', h: 'NIFTY na gire, tab bhi kya nuksaan kar sakta hai?' }, yes: { e: 'Time passing', h: 'Time ka nikalna' }, no: { e: 'Nothing', h: 'Kuch nahi' }, why: { e: 'Part of the premium is for time, and time runs out.', h: 'Premium ka ek hissa time ka daam hai, aur time khatam hota hai.' } },
 ];
 // The first thing a stranger sees: the call itself. Picking up shows what it says.
-let picked = false;
-drawn.push(() => {
-  const box = $('#ringing'), pic = el('img'), x = el('div', 'txt'), say = (who, words, c) => { const p = el('p', 'say ' + c); p.append(el('small', '', t(who)), t(words)); return p; };
-  pic.src = `/static/${picked ? 'night' : 'call'}.webp`; pic.width = pic.height = 900; pic.alt = '';
-  if (!picked) {
-    const b = el('button', 'go', t({ e: 'Pick up', h: 'Uthaiye' })); b.type = 'button'; b.onclick = () => { picked = true; speakLang(); const h = $('#ringing h2'); h.tabIndex = -1; h.focus({ preventScroll: true }); };
+const CALL = [['am', { e: 'You, this morning', h: 'Aap, aaj subah' }, { e: '“If I take two losses, I will stop. Because this is my family’s money.”', h: '“Agar do loss hue, toh trading band. Kyunki yeh ghar ka paisa hai.”' }], ['us', { e: 'The app', h: 'App' }, { e: '“That was you, this morning. What has changed now?”', h: '“Yeh aap hi the, aaj subah. Ab kya badal gaya?”' }],
+  ['now', { e: 'You, now', h: 'Aap, abhi' }, { e: '“Just one more trade.”', h: '“Bas ek aur trade.”' }], ['us', { e: 'The app', h: 'App' }, { e: '“This morning, you said: this is my family’s money. Trading is closed for today. See you tomorrow.”', h: '“Aaj subah aapne kaha tha: yeh ghar ka paisa hai. Aaj ke liye trading band hai. Kal milte hain.”' }]];
+const STARTS = { en: [0, 5.03, 8.71, 10.62], hi: [0, 4.7, 8.37, 11.1] };                                  // seconds at which each line begins in the recording
+let line = -1, voice = null, tick = 0;                                // -1: still ringing. 4: the call is over
+const quietCall = () => { voice?.pause(); voice = null; clearInterval(tick); };
+const showCall = () => {
+  const box = $('#ringing'), pic = el('img'), x = el('div', 'txt'), over = line >= CALL.length;
+  pic.src = `/static/${over ? 'night' : 'call'}.webp`; pic.width = pic.height = 900; pic.alt = '';
+  if (line < 0) {
+    const b = el('button', 'go', t({ e: 'Pick up and listen', h: 'Uthaiye aur suniye' })); b.type = 'button'; b.onclick = answerCall;
     x.append(el('small', '', t({ e: 'Example. 11:02 am, after two losses', h: 'Misaal. Subah 11:02, do loss ke baad' })), el('h2', '', t({ e: 'You are calling, from this morning', h: 'Subah wale aap ka call hai' })), b);
   } else {
-    const a = el('a', 'go', t({ e: 'Now do it with your own voice', h: 'Ab apni awaaz mein kijiye' })); a.href = '/app'; a.onclick = () => { try { localStorage.lang ??= 'en'; } catch { } };
-    x.append(say({ e: 'You, this morning', h: 'Aap, aaj subah' }, { e: '“If I take two losses, I will stop, because this is my family’s money.”', h: '“Agar do loss hue, toh trading band, kyunki yeh ghar ka paisa hai.”' }, 'am'), say({ e: 'You, now', h: 'Aap, abhi' }, { e: '“Just one more trade.”', h: '“Bas ek aur trade.”' }, 'now'), el('h2', '', t({ e: 'Closed for today', h: 'Aaj ke liye band' })), a);
+    x.append(...CALL.slice(0, line + 1).map(([c, who, words]) => { const p = el('p', 'say ' + c); p.append(el('small', '', t(who)), t(words)); return p; }));
+    if (over) { const a = el('a', 'go', t({ e: 'Now do it with your own voice', h: 'Ab apni awaaz mein kijiye' })), r = el('button', 'plain', t({ e: 'Listen again', h: 'Phir suniye' })); a.href = '/app'; a.onclick = () => { try { localStorage.lang ??= 'en'; } catch { } }; r.type = 'button'; r.onclick = answerCall; x.append(el('h2', '', t({ e: 'Closed for today', h: 'Aaj ke liye band' })), a, r, el('small', '', t({ e: 'Example voices, made with Sarvam Bulbul. In the app, the first voice is your own.', h: 'Misaal ki awaazein Sarvam Bulbul se bani hain. App mein pehli awaaz aapki apni hogi.' }))); }
+    else { const s = el('button', 'plain', t({ e: 'Skip to the end', h: 'Seedha ant tak' })); s.type = 'button'; s.onclick = () => { quietCall(); line = CALL.length; showCall(); const h = $('#ringing h2'); h.focus({ preventScroll: true }); h.scrollIntoView({ block: 'center' }); }; x.append(s); }
   }
-  box.className = picked ? 'ringing over' : 'ringing'; box.replaceChildren(pic, x);
-});
+  box.className = line < 0 ? 'ringing' : 'ringing over'; box.replaceChildren(pic, x); const h = $('#ringing h2'); if (h) h.tabIndex = -1;
+};
+function answerCall() {
+  quietCall(); const lang = english ? 'en' : 'hi', at = STARTS[lang], a = voice = new Audio(`/static/call-${lang}.mp3`), began = Date.now(); let silent = false; line = 0; showCall(); $('#ringing button').focus({ preventScroll: true });
+  const end = () => { if (voice !== a) return; const here = document.activeElement?.closest('#ringing'), r = $('#ringing').getBoundingClientRect(); quietCall(); line = CALL.length; showCall(); if (here) $('#ringing h2').focus({ preventScroll: true }); if (here && r.bottom > 0 && r.top < innerHeight) $('#ringing h2').scrollIntoView({ block: 'center' }); };
+  a.onended = end; a.onerror = () => { silent = true; }; a.play().catch(() => { silent = true; });
+  tick = setInterval(() => { const now = silent ? (Date.now() - began) / 1000 : a.currentTime, n = at.filter(s => now >= s - .1).length - 1; if (silent && now > at[at.length - 1] + 4) return end(); if (n > line) { line = n; const f = document.activeElement?.closest('#ringing'); showCall(); if (f) $('#ringing button').focus({ preventScroll: true }); } }, 120);
+}
+drawn.push(() => { quietCall(); if (line >= 0 && line < CALL.length) line = -1; showCall(); });
 let known = new Set();
 drawn.push(() => {
   known = new Set();
@@ -32,5 +44,9 @@ let items = null; const feed = () => {
   if (!items) return;
   $('#feed').replaceChildren(...(items.length ? items.map(x => { const li = el('li'), a = el('a', 'card'); a.href = x.link; a.target = '_blank'; a.rel = 'noopener'; a.append(el('small', '', `${x.from}, ${new Date(x.day + 'T12:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}`), el('span', '', x.title)); li.append(a); return li; }) : [el('li', '', t({ e: 'Headlines could not be loaded. Open sebi.gov.in or rbi.org.in to read them.', h: 'Headlines nahi aa payi. sebi.gov.in ya rbi.org.in par padhiye.' }))]));
 }; drawn.push(feed);
-fetch('/api/news').then(r => r.json()).then(d => { items = d.items.slice(0, 6); }).catch(() => { items = []; }).finally(feed);
-speakLang();
+const news = () => fetch('/api/news').then(r => r.json()).then(d => { items = d.items.slice(0, 6); }).catch(() => { items = []; }).finally(feed);
+// The rest of the page stays folded until it is wanted. A link to something inside opens it.
+const more = $('#more'); more.addEventListener('toggle', () => { if (more.open && !items) news(); });
+const reach = () => { const x = location.hash.length > 1 && document.getElementById(location.hash.slice(1)); if (x && more.contains(x)) { more.open = true; requestAnimationFrame(() => x.scrollIntoView()); } };
+addEventListener('hashchange', reach);
+speakLang(); reach();
