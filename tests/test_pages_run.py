@@ -47,3 +47,11 @@ def test_the_home_page_says_what_this_is_before_anything_else():
     home, css = (HERE / "home.html").read_text("utf-8"), (HERE / "static/site.css").read_text("utf-8")
     assert home.index("practice app for people who trade options") < home.index('href="/app" data-h="Ek minute') < home.index('id="ticket"')
     assert ".ways0 a{" not in css                    # this once hid the words on the main button: cream on cream
+
+
+def test_a_link_to_a_folded_part_of_the_home_page_still_has_somewhere_to_go():
+    home = (HERE / "home.html").read_text("utf-8")
+    folded = home[home.index('id="more"'):home.index("</main>")]
+    assert 'href="/#exist"' in (HERE / "page.html").read_text("utf-8") and 'id="exist"' in folded
+    for lang in ("en", "hi"):
+        assert (HERE / f"static/call-{lang}.mp3").stat().st_size > 50_000
