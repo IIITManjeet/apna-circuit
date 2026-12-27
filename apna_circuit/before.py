@@ -26,7 +26,7 @@ SIGNS = {
 }
 EXIT = "Does the speaker say at what price, loss or time they will get out if this trade goes wrong? Hoping for a profit is not that."
 EXITS = r"stop ?-?loss|\bsl\b|nikal ja(unga|ungi)|exit|cut (it|the loss)|स्टॉप|एग्जिट"
-LINE = 0.55
+LINE = 0.85                     # on 24 marked reasons, every true sign scored 0.92 or more and every false one 0.83 or less. See tools/try_reasons.py
 
 
 def take(text: str, online: bool) -> dict:
@@ -43,7 +43,7 @@ def take(text: str, online: bool) -> dict:
     if not seen:
         seen = {"exit": float(bool(re.search(EXITS, text, re.I))), **{k: float(bool(re.search(w, text, re.I))) for k, (_, w, _) in SIGNS.items()}}
     signs = sorted((k for k in SIGNS if seen[k] >= LINE), key=seen.get, reverse=True)
-    return {"text": text, "care": care, "signs": [] if care else [{"sign": k, "sure": round(seen[k] * 100)} for k in signs], "exit": seen["exit"] >= LINE}
+    return {"text": text, "care": care, "signs": [] if care else [{"sign": k, "sure": round(seen[k] * 100)} for k in signs], "exit": seen["exit"] >= 0.5 or bool(re.search(EXITS, text, re.I))}
 
 
 def reply(signs: list) -> list:
