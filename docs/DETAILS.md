@@ -28,6 +28,7 @@ Every broker sits behind one shape ([`base.py`](../apna_circuit/brokers/base.py)
 | Broker | Takes a test order | Gives trades back | Tried on their test server |
 |---|---|---|---|
 | Sample (we invented it, open to anyone) | not needed | yes | not needed |
+| Dummy (`/broker`, our own screen where you trade yourself. Orders stay in your browser) | not needed | yes | not needed |
 | Dhan | yes | yes | no. Its token page now asks for a Dhan login, and we have no account |
 | Zerodha (Kite Connect) | yes, LIMIT only | yes | no. Their staff said in November 2026 that it was not open to users yet |
 | Upstox | yes | **no** | no, we have no account. It can check the connection, but not count |

@@ -106,6 +106,7 @@ class Visit(app.Practice):
 
     real = False                                             # a real trading day: they tell us each result, and nothing is simulated
 
+    fills = ()                                              # what the dummy broker's screen sent along
     link = None                                             # a broker that sends the trades by itself: its kind, what was already there, and how the last look went
 
     def __init__(self, token=None, who: str = "", real: bool = False, broker: str = ""):
@@ -180,6 +181,8 @@ class Visit(app.Practice):
             if k["kind"] == "sample":
                 k["step"] = min(k.get("step", -1) + 1, broker.ENDS)
                 fills = broker.day(k["step"])
+            elif k["kind"] == "dummy":
+                fills = broker.given(self.fills)
             elif not broker.ready():
                 raise brokers.BrokerError("token")
             else:
@@ -190,6 +193,8 @@ class Visit(app.Practice):
             k["trouble"] = "token" if str(e) == "token" else "quiet"
             return
         k["trouble"], k["at"], k["ended"] = "", f"{now:%H:%M:%S}", k["kind"] == "sample" and k["step"] == broker.ENDS
+        if k["kind"] == "dummy" and "seen" not in k:           # their earlier dummy trades today came before this promise
+            k["seen"] = [t["id"] for t in done]
         seen = k.setdefault("seen", [])
         new = [t for t in done if t["id"] not in seen]
         seen += [t["id"] for t in new]                    # never forgotten: a short reply must not make an old trade new again
@@ -203,7 +208,7 @@ class Visit(app.Practice):
 
     def test_order(self) -> None:
         """Only on a broker's test server: buy and sell one share, so there is a trade to find."""
-        if not self.link or self.link["kind"] == "sample" or self.day.tick(self.now()) != "watching":
+        if not self.link or brokers.ALL[self.link["kind"]].made_up or self.day.tick(self.now()) != "watching":
             raise ValueError("Yeh button yahan nahi hai.")
         if len(mine := self.link.setdefault("mine", [])) >= 40 or not ORDERS.allow(self.who):
             raise ValueError("Aaj ke test trade khatam. Kal phir bhej sakte hain.")
@@ -287,7 +292,7 @@ class Visit(app.Practice):
             view["orders"] = []
         if self.link:
             b = brokers.ALL[self.link["kind"]]
-            view["broker"] = {**{k: self.link.get(k) for k in ("kind", "open", "skipped", "at", "trouble", "ended")}, "name": b.name, "reads": b.reads, "note": b.note, "ready": b.ready(), "sent": len(self.link.get("mine", [])) // 2}
+            view["broker"] = {**{k: self.link.get(k) for k in ("kind", "open", "skipped", "at", "trouble", "ended")}, "name": b.name, "title": b.title or f"{b.name} Sandbox", "sandbox": not b.made_up, "reads": b.reads, "note": b.note, "ready": b.ready(), "sent": len(self.link.get("mine", [])) // 2}
             for t, s in zip(view["trades"], self.broker.orders[1::2][::-1]):
                 t["name"] = s[0]
         return view
@@ -402,6 +407,7 @@ def _run(req: dict, who: str) -> dict:
     q = {str(k): str(v) for k, v in q.items()}
     v = Visit(req.get("state"), who, req.get("real") is True, str(req.get("broker") or ""))
     v.see(req.get("prices"))
+    v.fills = req.get("fills")
     v.day.tick(v.now())
     said, sound = str(req.get("text") or "").strip()[:500], None
     out = None

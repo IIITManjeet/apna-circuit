@@ -253,7 +253,7 @@ def rows_of(kind, n, side, qty, price, at="10:00:00", **more):
     return {"trade_id": f"t{n}", "order_id": f"o{n}", "exchange": "NFO", "tradingsymbol": "NIFTY", "instrument_token": "77", "product": "MIS", "average_price": price, "quantity": qty, "transaction_type": side, **other} | more
 
 
-OUTSIDE = [k for k in brokers.ALL if k != "sample"]
+OUTSIDE = [k for k, b in brokers.ALL.items() if not b.made_up]
 
 
 @pytest.mark.parametrize("kind", OUTSIDE)
@@ -323,3 +323,33 @@ def test_the_rest_of_the_app_names_no_broker():
     """If this fails, a broker's own words have leaked out of its file."""
     code = (pathlib.Path(web.__file__)).read_text("utf-8").lower()
     assert not [w for w in ("dhan", "zerodha", "upstox", "tradedquantity", "average_price") if w in code]
+
+
+# ---- the dummy broker's own screen
+def test_the_dummy_broker_counts_what_you_trade_there_after_the_promise():
+    box = {"state": None, "fills": []}
+    def go(do, **q):
+        r = web.run({"do": do, "real": True, "broker": "dummy", "state": box["state"], "text": "Agar do loss hue, kyunki ghar ka paisa hai", "fills": box["fills"], "q": q}, "9.9.9.8"); box["state"] = r["state"]; return r["view"]
+    trade = lambda n, a, b: [{"id": str(n), "symbol": "NIFTY CALL", "side": "BUY", "qty": 65, "price": a, "at": f"2026-12-28 10:0{n}:00"}, {"id": str(n) + "1", "symbol": "NIFTY CALL", "side": "SELL", "qty": 65, "price": b, "at": f"2026-12-28 10:0{n}:30"}]
+    box["fills"] = trade(1, 120, 100); go("/api/promise", plain="1", why="x", losses="2"); assert go("/api/confirm")["hisaab"]["trades"] == 0
+    box["fills"] += trade(2, 120, 110); v = go("/api/sync"); assert v["hisaab"]["result"] == -650 and v["trades"][0]["name"] == "NIFTY CALL"
+    box["fills"] = [{"bad": 1}]; assert go("/api/sync")["broker"]["trouble"] == "quiet"
+    box["fills"] = trade(1, 120, 100) + trade(2, 120, 110) + trade(3, 100, 90); assert go("/api/sync")["ringing"]
+    with pytest.raises(ValueError):
+        go("/api/order")
+
+
+@pytest.mark.parametrize("fills", [None, "x", {}, [1], [{}] * 401])
+def test_strange_dummy_orders_are_trouble(fills):
+    with pytest.raises(brokers.BrokerError):
+        brokers.ALL["dummy"].given(fills)
+
+
+def test_dummy_orders_never_reach_another_kind_of_day(day):
+    r = begin(day); out = web.run({"do": "/api/sync", "real": True, "state": day("/api/state")["state"], "fills": [{"id": "1"}], "q": {}}, "9.9.9.9")
+    assert out["view"]["broker"]["kind"] == "sample" and out["view"]["broker"]["trouble"] == "" and r["trades"] == []
+
+
+def test_the_dummy_screen_says_it_is_not_real():
+    page = (pathlib.Path(web.__file__).parent / "broker.html").read_text("utf-8")
+    assert "Pretend money" in page and "no order goes anywhere" in page and "fetch(" not in page and "http" not in page.replace("http-equiv", "")

@@ -56,6 +56,8 @@ class Broker:
     order_field = "order_id"                                   # what the broker calls the order number in a trade
     setting = ""                                               # the name of the server setting that holds the test token
     reads = True                                               # can it give trades back? If not, nothing can be counted, and the page says so
+    title = ""                                                 # what the page calls it. Empty: the name and "Sandbox"
+    made_up = False                                            # one of ours, with no server behind it
     note = ""                                                  # one plain sentence for the page
 
     def __init__(self):

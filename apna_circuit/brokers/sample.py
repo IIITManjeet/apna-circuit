@@ -5,7 +5,7 @@ from .base import Broker, Fill
 
 
 class Sample(Broker):
-    kind, name = "sample", "Sample"
+    kind, name, title, made_up = "sample", "Sample", "Sample broker", True
     POINTS = (10, -15, -20, 8, -12, 6, -18, 14)                # each made-up trade, in points on one lot of 65
     ENDS = 40
 
