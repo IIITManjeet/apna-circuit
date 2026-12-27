@@ -8,7 +8,7 @@ In the morning, you say your limit aloud. When you hit it, the open page rings, 
 
 It is a New Year resolution you can keep: **save more money, by stopping at your own limit.**
 
-**[Try it live](https://apna-circuit-tau.vercel.app)** (pretend money, no sign-in to start) | **[Set it up](#run-it-yourself)** | **[Details](docs/DETAILS.md)** | Built solo for the Sarvam Year-End Hackathon
+**[Try it live](https://apna-circuit-tau.vercel.app)** (pretend money, no sign-in to start) | **[Watch the 2-minute demo](https://youtu.be/dDgh9YZICLs)** | **[Set it up](#run-it-yourself)** | **[Details](docs/DETAILS.md)** | Built solo for the Sarvam Year-End Hackathon
 
 ![The morning promise, the call, and a checked scam message](assets/screens.jpg)
 
