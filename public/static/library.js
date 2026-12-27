@@ -70,3 +70,9 @@ const KINDS = {
 const done = () => { const x = keep.get('lessons', []); return Array.isArray(x) ? LESSONS.map(l => l.id).filter(id => x.includes(id)) : []; };      // only lessons that exist, each once
 // Where they left off: the lesson that was open if it is not finished, or the first one that is not.
 const left = () => { const at = keep.get('lessonAt', ''), got = done(); return LESSONS.find(l => l.id === at && !got.includes(l.id)) || LESSONS.find(l => !got.includes(l.id)); };
+// All the lessons on one shelf. Every card has the same size, and says which part it belongs to.
+const SHELF = { ways: ['', { e: 'Start here', h: 'Yahan se shuru' }], option: ['', { e: 'The basics', h: 'Shuruaat' }], expiry: ['time', { e: 'Time and news', h: 'Time aur news' }], selling: ['limit', { e: 'Limit the loss', h: 'Loss ki seema' }], charges: ['safe', { e: 'Protect yourself', h: 'Khud ko bachaiye' }] };
+SHELF.callput = SHELF.lot = SHELF.strike = SHELF.option; SHELF.iv = SHELF.expiry; SHELF.spread = SHELF.orders = SHELF.selling; SHELF.mind = SHELF.scams = SHELF.charges;
+const shelf = now => {
+  const u = el('ul', 'lib'); u.append(...LESSONS.map(l => { const [c, part] = SHELF[l.id] || SHELF.option, li = el('li', c), a = el('a', 'card' + (l.id === now ? ' on' : '')), f = el('figure'), x = el('div', 'txt'), got = done().includes(l.id); a.href = '/learn#' + l.id; if (l.id === now) a.setAttribute('aria-current', 'true'); figure(l.id, f, true); x.append(el('h3', '', t(l.t)), el('small', '', got ? t({ e: '✓ Finished', h: '✓ Ho gaya' }) : t(part))); a.append(f, x); li.append(a); return li; })); return u;
+};
