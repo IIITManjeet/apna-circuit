@@ -18,7 +18,7 @@ function speakLang() {
   $('#tongue').textContent = english ? 'Hinglish' : 'English'; drawn.forEach(f => f());
 }
 $('#tongue').onclick = () => { english = !english; try { localStorage.lang = english ? 'en' : 'hi'; } catch { } speakLang(); };
-all('a[href="/app"]').forEach(a => a.addEventListener('click', () => { try { localStorage.lang ??= 'en'; } catch { } }));
+all('a[href^="/app"]').forEach(a => a.addEventListener('click', () => { try { localStorage.lang ??= 'en'; } catch { } }));
 // A question with one right answer. A wrong pick explains itself and lets you try again.
 function question(box, q, done) {
   const pick = el('div', 'pick'), why = el('p', 'why'); why.setAttribute('role', 'status'); why.hidden = true;

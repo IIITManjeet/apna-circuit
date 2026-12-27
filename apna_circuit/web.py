@@ -99,17 +99,22 @@ GUESTS = Meter(10, 300, 86400)         # message checks without signing in. Judg
 class Visit(app.Practice):
     """One visitor's practice day, rebuilt for each request."""
 
-    def __init__(self, token=None, who: str = ""):
+    real = False                                             # a real trading day: they tell us each result, and nothing is simulated
+
+    def __init__(self, token=None, who: str = "", real: bool = False):
         self.guard, self.who, self.off, self.beats, self.spent = threading.RLock(), who, False, 0, False
         d = unseal(token)
         self.fresh = d is None
         if d is None:
+            self.real = real
             self.start()
             return
+        self.real = bool(d.get("real"))
         self.today, self.turns = date.fromisoformat(d["today"]), d["turns"]
         self.broker = MemoryBroker(d["orders"], d["flags"])
         self.day = Day(self.today, MemoryLog(d["rows"]), self.broker)
         self.day.open_result = self._open
+        self._hours()
         self.base, self.zero = datetime.fromisoformat(d["base"]), d["zero"]
         self.lang, self.voice = d.get("lang", "hi"), d.get("voice", "shubh")
         self.prices, self.said, self.answers = d["prices"], d["said"], d["answers"]
@@ -122,22 +127,61 @@ class Visit(app.Practice):
         self.today, self.broker = date.today(), MemoryBroker()
         self.day = Day(self.today, MemoryLog(), self.broker)
         self.day.open_result = self._open
+        self._hours()
         self.base, self.zero = datetime.combine(self.today, time(9, 0)), clock.time()
         self.pending, self.said, self.answers = None, [], 0
         self.prices, self.candles, self.fresh = {"NIFTY CE": 120.0, "NIFTY PE": 110.0}, {}, True
         self._history(str(clock.time_ns()))
 
+    # ---- a real trading day
+    def _hours(self) -> None:
+        if self.real:
+            self.day.close = time(23, 59)
+
+    def result(self, amount: str) -> None:
+        """One finished trade at their own broker, as they tell it: -500 or 1200. Kept as a buy and a sell, so the usual counting and lock apply."""
+        if not re.fullmatch(r"-?[1-9]\d{0,6}", amount):
+            raise ValueError("Rakam poore rupaye mein likhiye, 1 se 99,99,999 tak.")
+        if not self.day.rules:
+            raise Refused("Pehle aaj ka vaada.")
+        if self.day.tick(self.now()) != "watching":
+            raise Refused("Aaj ke liye band hai. Kal milte hain.")
+        name, now = f"Trade {len(self.broker.orders) // 2 + 1}", self.now()
+        self.broker.place(name, "buy", 1, 10**8, now)
+        self.broker.place(name, "sell", 1, 10**8 + int(amount), now)
+        self.day.tick(now)
+
+    def undo(self) -> None:
+        """Take back the last entry, if it was typed wrongly. Not after the limit."""
+        if self.day.tick(self.now()) != "watching" or not self.broker.orders:
+            raise Refused("Ab yeh entry nahi hat sakti.")
+        gone = {f"fill:{len(self.broker.orders) - i}" for i in (0, 1)}
+        self.day.log.rows = [r for r in self.day.log.rows if r[3] not in gone]
+        del self.broker.orders[-2:]
+
+    def do(self, path: str, q: dict) -> bool:
+        if not self.real:
+            return super().do(path, q)
+        jobs = {"/api/confirm": self.confirm, "/api/trade": lambda: self.result(q.get("result", "")), "/api/undo": self.undo, "/api/forget": self.forget}
+        if path in jobs:
+            jobs[path]()
+        return path in jobs
+
     def token(self) -> str:
         p = self.pending
-        return seal({"today": str(self.today), "turns": self.turns, "lang": self.lang, "voice": self.voice, "orders": self.broker.orders,
+        return seal({"today": str(self.today), "real": self.real, "turns": self.turns, "lang": self.lang, "voice": self.voice, "orders": self.broker.orders,
                      "flags": sorted(self.broker.flags), "rows": self.day.log.rows, "base": self.base.isoformat(),
                      "zero": self.zero, "prices": self.prices, "said": self.said[-4:], "answers": self.answers,
                      "pending": p and [to_json(p[0]), p[1], p[2]]})
 
     def now(self) -> datetime:
+        if self.real:
+            return datetime.now().replace(microsecond=0)
         return min(self.base + timedelta(seconds=max(0, clock.time() - self.zero)), datetime.combine(self.today, time(15, 29)))
 
     def jump(self, to: datetime) -> None:
+        if self.real:                                             # the clock is the real one
+            return
         self.base, self.zero = max(to, self.now()), clock.time()
 
     # ---- credits
@@ -148,7 +192,11 @@ class Visit(app.Practice):
 
     def view(self) -> dict:
         key = "own" if OWN_KEY.get() else "trial" if self.live() else "needed"
-        return {**super().view(), "key": key}
+        view = {**super().view(), "key": key, "real": self.real}
+        if self.real:
+            view["trades"] = [{"time": s[4][11:16], "result": int(float(s[3])) - 10**8} for s in self.broker.orders[1::2]][::-1]
+            view["orders"] = []
+        return view
 
     def spend(self) -> None:
         """Called once before a request that uses Sarvam. Over the limit, the day goes on in typed mode."""
@@ -252,7 +300,7 @@ OVER = "Free round khatam. Limit neeche likh kar chuniye."
 def _run(req: dict, who: str) -> dict:
     path, q = str(req.get("do", "")), req.get("q") if isinstance(req.get("q"), dict) else {}
     q = {str(k): str(v) for k, v in q.items()}
-    v = Visit(req.get("state"), who)
+    v = Visit(req.get("state"), who, req.get("real") is True)
     v.see(req.get("prices"))
     v.day.tick(v.now())
     said, sound = str(req.get("text") or "").strip()[:500], None
