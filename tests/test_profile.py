@@ -42,3 +42,19 @@ def test_the_traders_words_are_not_changed_by_the_voice():
 def test_the_profile_picture_style_stays_in_the_header():
     page = (HERE / "page.html").read_text("utf-8")                # a chat bubble is also called "me"
     assert not re.search(r"(?<![\w. ])\.me( img)?\{", page)
+
+
+def test_no_profile_is_shown_or_passed_on_without_its_account():
+    """A tester saw a profile picture before signing in, and a second email got the first one's picture."""
+    html, site, acc, page = ((HERE / f).read_text("utf-8") for f in ("profile.html", "static/site.js", "static/account.js", "page.html"))
+    assert '<form id="prefs" hidden>' in html and '<p id="mineLink" hidden>' in html
+    assert "...(p.who && p)" in site and "if(m.who)chosen=" in page
+    assert "delete localStorage.profile" in acc and "here" not in acc[acc.index("async function together"):acc.index("account.ready")].split("*/")[-1].split("face();")[0].replace("where", "")
+    for f in ("home", "check", "learn", "notes", "profile"):
+        assert 'id="me"' in (HERE / f"{f}.html").read_text("utf-8") and '<img src="/static/i-person.svg"' in (HERE / f"{f}.html").read_text("utf-8")
+
+
+def test_the_promise_says_what_will_be_counted():
+    page, en = (HERE / "page.html").read_text("utf-8"), (HERE / "static/english.js").read_text("utf-8")
+    for x in ("Loss wale trade", "Kul trade", "Har trade ginega, jeeta hua bhi."):
+        assert x in page and x in en

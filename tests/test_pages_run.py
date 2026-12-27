@@ -66,3 +66,48 @@ def test_one_type_scale_for_every_page():
     for css in ((root / "static" / "site.css").read_text("utf-8"), app):
         css = "\n".join(x for x in css.split("\n") if "svg text" not in x)
         assert not re.findall(r"font-size:\s*[\d.]+(?:px|em|rem)|font:[^;}]*?\b\d+px[/ ]", css) and not re.findall(r"font-weight:\s*\d+", css)
+
+
+def screen_state() -> str:
+    page = (HERE / "page.html").read_text("utf-8")
+    return page[page.index("const DAY={"):page.index("$('header').inert=ui.busy}") + len("$('header').inert=ui.busy}")]
+
+
+def test_only_one_place_shows_and_hides_the_boxes():
+    rest = (HERE / "page.html").read_text("utf-8").replace(screen_state(), "")
+    for box in "heard tellPad pauseBox careNow gotVoice call dock ringBox talkBox ringCare reply".split():
+        assert f"$('{box}').hidden=" not in rest, box
+    assert "$('realSay').textContent=" not in rest and "$('header').inert=" not in rest
+
+
+@pytest.mark.skipif(not NODE, reason="needs node")
+def test_a_new_day_and_an_ended_call_leave_nothing_behind():
+    fake = "let callId=0,st=null;const JOIN='',all={},$=id=>all[id]??={hidden:null,textContent:''};"
+    check = """
+      const seen=()=>['heard','tellPad','pauseBox','careNow','call','dock','ringBox','talkBox','reply'].filter(x=>!$(x).hidden).join();
+      const out=[];ui.set({});out.push(seen());
+      ui.set({heard:{trades:[-5]},pause:true,care:true,say:'x',sure:{of:'5',at:1}});ui.set({call:'talk',reply:true});out.push(seen());
+      ui.newDay();out.push(seen(),$('realSay').textContent,ui.sure);          // a live call is not cut by midnight
+      const id=callId;ui.endCall();out.push(seen(),callId!==id,ui.busy);
+      try{ui.set({puase:true});out.push('typo passed')}catch{out.push('typo caught')}
+      console.log(JSON.stringify(out))"""
+    done = subprocess.run([NODE, "-e", fake + screen_state() + ";" + check], capture_output=True, text=True)
+    assert done.stdout.strip() == ('["tellPad,dock","heard,pauseBox,careNow,call,talkBox,reply","tellPad,call,talkBox,reply","",null,'
+                                   '"tellPad,dock",true,false,"typo caught"]'), done.stdout + done.stderr
+
+
+def test_the_screen_state_is_used_where_it_matters():
+    page = (HERE / "page.html").read_text("utf-8")
+    body = lambda start: page[page.index(start):].split("\n")[0]
+    assert "if(!s.promise&&st?.promise){nextLook=0;ui.newDay()}" in body("let since=TODAY();function draw")
+    assert "if(ui.busy||st.state!=='watching')return" in body("async function suggest").split("ui.set({pause:true})")[0]      # nothing speaks over a ringing bell
+    assert "ui.set({call:'ring',pause:false,heard:null})" in page[page.index("function ring()"):page.index("const SCRIPT")]
+    assert "},'ringBox');" in page[page.index("const pick=act("):page.index("$('pick').onclick")]                               # picking up never waits for something else
+
+
+@pytest.mark.skipif(not NODE, reason="needs node")
+def test_lists_are_built_again_only_when_they_change():
+    page = (HERE / "page.html").read_text("utf-8")
+    code = page[page.index("const same="):].split("\n")[0]
+    out = subprocess.run([NODE, "-e", code + "\nconst b={};console.log([same(b,[1]),same(b,[1]),same(b,[1,2]),same(b,[]),same(b,[])].map(Boolean).join())"], capture_output=True, text=True).stdout
+    assert out.strip() == "false,true,false,false,true"

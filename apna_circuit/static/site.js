@@ -6,8 +6,8 @@ const keep = { get(k, d) { try { return JSON.parse(localStorage[k]) ?? d; } catc
 try{const d=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});if(localStorage['real:day']&&(localStorage['real:date']??=d)!==d)for(const k of Object.keys(localStorage))if(k.startsWith('real:'))delete localStorage[k]}catch{}
 let english = true; try { english = (localStorage.lang || 'en') === 'en'; } catch { }
 const t = x => typeof x === 'string' ? x : english ? x.e : x.h;
-const mine1 = () => ({ avatar: 'bablu', voice: 'shubh', ...keep.get('profile', {}) });      // what this person chose; Bablu until they do
-const face = () => { const i = document.querySelector('#me img'); if (i && /^[a-z-]+$/.test(mine1().avatar)) i.src = `/static/a-${mine1().avatar}.svg`; };
+const mine1 = () => { const p = keep.get('profile', {}); return { avatar: 'bablu', voice: 'shubh', ...(p.who && p) }; };      // what this account chose; nothing is anyone's until they sign in
+const face = () => { const i = document.querySelector('#me img'); const m = mine1(); if (i) i.src = m.who && /^[a-z-]+$/.test(m.avatar) ? `/static/a-${m.avatar}.svg` : '/static/i-person.svg'; };
 face();
 // Browsers word a lost connection differently (Safari says "Load failed"), so look at the kind of error, not its words.
 const lost = e => e instanceof TypeError || e.name === 'TimeoutError' || e.name === 'AbortError', limit = () => AbortSignal.timeout ? { signal: AbortSignal.timeout(45000) } : {};

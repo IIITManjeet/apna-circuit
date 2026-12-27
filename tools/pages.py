@@ -14,7 +14,7 @@ def page(name,title,desc,cur,body,scripts):
 </head>
 <body>
 <a class="skip" href="#main" data-h="Seedhe content par">Skip to content</a>
-<header class="top"><div class="in"><a class="brand" href="/">Apna Circuit</a><nav aria-label="Main">{nav}</nav><button id="tongue" type="button">Hinglish</button><a class="me" id="me" href="/profile"{" aria-current=page" if cur=="/profile" else ""} aria-label="Your profile"><img src="/static/a-bablu.svg" width="44" height="44" alt=""></a></div></header>
+<header class="top"><div class="in"><a class="brand" href="/">Apna Circuit</a><nav aria-label="Main">{nav}</nav><button id="tongue" type="button">Hinglish</button><a class="me" id="me" href="/profile"{" aria-current=page" if cur=="/profile" else ""} aria-label="Your profile"><img src="/static/i-person.svg" width="44" height="44" alt=""></a></div></header>
 {body}
 <footer><div class="in"><p data-h="Yeh sikhane ke liye hai, investment advice nahi. Hum koi tip, call ya market ka andaza nahi dete.">This is for learning. It is not investment advice, and we give no tips, calls or market views.</p>
 <p data-h="Practice market mein pretend paisa hai. Koi asli broker juda nahi hai. Humne abhi yeh saabit nahi kiya ki isse aadat badalti hai.">The practice market uses pretend money and no real broker is connected. We have not yet shown that it changes habits.</p>
@@ -153,12 +153,12 @@ VO=[("shubh","Shubh","Man. Low and lively","Purush. Bhaari aur zinda awaaz"),("a
 page("profile","Your profile | Apna Circuit","Choose your picture and the voice that speaks to you.","/profile",f'''<main>
 <section class="band"><div class="in"><h1 data-h="Aapki profile">Your profile</h1>
 <p class="lead"><span data-h="Yeh sab aapki marzi hai.">This is optional.</span> <a href="/app" data-h="Seedhe practice par jaaiye">Go straight to practice</a></p>
+<p id="where" data-h="Sign in karke apni tasveer aur call ki awaaz chuniye. Practice bina sign in ke bhi chalti hai.">Sign in to choose your picture and the voice on your call. Practice works without signing in.</p>
 <div id="account" hidden></div>
-<p class="src" id="where" data-h="Aapki pasand is browser mein rehti hai. Sign in karenge toh har device par milegi.">Your choices stay in this browser. Sign in to have them on every device.</p>
-<form id="prefs"><fieldset class="faces"><legend data-h="Apni tasveer chuniye">Choose your picture</legend><div>{"".join(f'<label><input type="radio" name="avatar" value="{i}"><img src="/static/a-{i}.svg" width="160" height="160" alt=""><span data-h="{h}">{e}</span></label>' for i,e,h in AV)}</div></fieldset>
+<form id="prefs" hidden><fieldset class="faces"><legend data-h="Apni tasveer chuniye">Choose your picture</legend><div>{"".join(f'<label><input type="radio" name="avatar" value="{i}"><img src="/static/a-{i}.svg" width="160" height="160" alt=""><span data-h="{h}">{e}</span></label>' for i,e,h in AV)}</div></fieldset>
 <fieldset class="tones"><legend data-h="Call par kiski awaaz ho?">Who should speak on the call?</legend><p class="src" data-h="Limit lagne par, vaada bol kar diya ho toh pehle aapki recording bajti hai. Uske baad yeh awaaz aapse baat karti hai.">When you hit your limit, your own recording plays first, if you spoke your promise. Then this voice talks to you.</p><div>{"".join(f'<div class="tone"><label><input type="radio" name="voice" value="{i}"><span><b>{n}</b><small data-h="{h}">{e}</small></span></label><button type="button" class="plain" data-hear="{i}" data-h="Suniye">Listen</button></div>' for i,n,e,h in VO)}</div></fieldset></form>
 <p id="saved" role="status"></p>
-<p><a href="/check#mine" data-h="Purane check dekhiye, ya account mitaiye">See your past checks, or delete your account</a></p></div></section></main>''','<script src="/static/account.js"></script><script src="/static/profile.js"></script>')
+<p id="mineLink" hidden><a href="/check#mine" data-h="Purane check dekhiye, ya account mitaiye">See your past checks, or delete your account</a></p></div></section></main>''','<script src="/static/account.js"></script><script src="/static/profile.js"></script>')
 page("learn","Learn options, one question at a time | Apna Circuit","13 short lessons on options, risk, charges and scams for Indian traders. No tips.","/learn",'<main class="in learn"><nav class="steps" id="steps" aria-label="Lessons"></nav><article class="lesson" id="lesson"></article></main>','<script src="/static/figures.js"></script><script src="/static/voices.js"></script><script src="/static/learn.js"></script>')
 page("notes","My trading mistakes, matched by meaning | Apna Circuit","Write what went wrong in any Indian language and see similar mistakes from before.","/notes",'''<main>
 <section class="band" id="new"><div class="in"><h1 data-h="Aaj kya galat hua?">What went wrong today?</h1>
