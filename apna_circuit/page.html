@@ -235,7 +235,7 @@ let acting=0;const act=(job,area)=>async()=>{if(!area&&acting)return;acting++;co
 // One player for everything, woken by the first tap, because phones block sound that starts long after a tap.
 const player=new Audio();let turn=0,woken=false;addEventListener('click',()=>{if(woken||playing||bell.on)return;woken=true;player.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';player.play().catch(()=>{woken=false})},{capture:true});
 // The bell is a file on that same player. iPhones mute Web Audio when the silent switch is on, and stop it when you visit another app.
-const bell={on:false,src:'/static/bell.mp3',ring(){hush();bell.on=true;loud();player.onended=player.onerror=()=>{bell.on=false};player.src=bell.src;player.play().then(()=>{$('unmute').hidden=true}).catch(()=>{if(!bell.on)return;bell.on=false;$('unmute').hidden=false;knock()})},stop(){if(bell.on){bell.on=false;player.pause()}$('unmute').hidden=true}};
+const bell={on:false,src:'/static/bell.mp3',ring(){hush();bell.on=true;loud();player.onended=player.onerror=()=>{bell.on=false};player.src=bell.src;player.play().then(()=>{$('unmute').hidden=true}).catch(e=>{if(!bell.on)return;bell.on=false;if(e.name!=='NotAllowedError'&&bell.src[0]!=='/'){bell.src='/static/bell.mp3';return bell.ring()}$('unmute').hidden=false;knock()})},stop(){if(bell.on){bell.on=false;player.pause()}$('unmute').hidden=true}};
 const loud=()=>{try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}};
 fetch(bell.src).then(r=>r.ok?r.blob():null).then(b=>{if(b)bell.src=URL.createObjectURL(b)}).catch(()=>{});       // kept ready, so it rings at once
 
