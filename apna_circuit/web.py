@@ -65,6 +65,10 @@ class Meter:
         self.each, self.all_day, self.window = each, all_day, window
         self.guard, self.seen, self.day, self.total = threading.Lock(), defaultdict(deque), None, 0
 
+    def full(self, who: str) -> bool:
+        with self.guard:
+            return self.day == date.today() and (self.total >= self.all_day or sum(clock.time() - t <= self.window for t in self.seen.get(who, ())) >= self.each)
+
     def allow(self, who: str) -> bool:
         with self.guard:
             now, today = clock.time(), date.today()
@@ -481,9 +485,14 @@ def _run(req: dict, who: str) -> dict:
     elif path == "/api/agent":
         if v.day.state(v.now()) != "locked":
             raise ValueError("Yeh baatcheet din band hone ke baad khulti hai.")
-        if not agent.setup() or not TALKS.allow(who):
+        if not agent.setup() or os.environ.get("LIVE", "on") == "off" or TALKS.full(who):
             raise ValueError("Seedhi baatcheet abhi band hai.")
         out = agent.address()
+        TALKS.allow(who)                                       # a talk that could not start is not counted
+    elif path == "/api/heard":                                  # what was said in the live talk, checked with the same words as everywhere else
+        out = {"care": talk.is_distress(said)}
+        if out["care"] and v.day._last("promise"):
+            v.day.log.add(v.today, v.now(), "answer", meant="distress", excuse="other")
     elif path == "/api/key":
         if not OWN_KEY.get():
             raise ValueError("Pehle apni key daaliye.")

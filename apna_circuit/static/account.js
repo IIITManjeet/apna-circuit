@@ -2,12 +2,20 @@
 const account = { db: null, user: null, async token() { return (await this.db?.auth.getSession())?.data.session?.access_token || ''; } };
 const saving = { get on() { try { const me = account.user?.id; return !!me && (localStorage['keep:' + me] === '1' || localStorage.keepChecks === me); } catch { return false; } }, set on(v) { try { const me = account.user.id; if (localStorage.keepChecks === me) delete localStorage.keepChecks; v ? localStorage['keep:' + me] = '1' : delete localStorage['keep:' + me]; } catch { } } };
 // The picture and voice belong to the account. Nothing passes from one account to the next, and signing out removes them from this browser.
+const shareDays = async (far = account.user?.user_metadata || {}) => {
+  const days = Object.entries(keep.get('days', {})).filter(([k, v]) => v === 'real' && /^20\d\d-\d\d-\d\d$/.test(k)).map(([k]) => k.slice(2).replaceAll('-', '')).sort().slice(-120), skips = +keep.get('skips', 0) || 0;
+  if (account.user && (JSON.stringify(days) !== JSON.stringify(far.days || []) || skips !== (+far.skips || 0))) await account.db.auth.updateUser({ data: { days, skips } }).catch(() => {});
+};
 async function together() {
   const who = account.user?.id, far = account.user?.user_metadata || {};
   // Finished lessons: joined with the account's own, but never with those of the person who used this browser before.
   const was = JSON.stringify(keep.get('lessons', []));
   if (who) { const here = [null, who].includes(keep.get('lessonsWho', null)) ? keep.get('lessons', []) : [], both = [...new Set([...(Array.isArray(far.lessons) ? far.lessons : []), ...here])].filter(x => /^[a-z]{2,12}$/.test(x)).slice(0, 40); keep.set('lessons', both); keep.set('lessonsWho', who); if (both.length > (far.lessons?.length || 0)) account.db.auth.updateUser({ data: { lessons: both } }).catch(() => {}); }
-  else if (keep.get('lessonsWho', null)) for (const k of ['lessons', 'lessonsWho', 'lessonAt']) try { delete localStorage[k]; } catch { }
+  // Days they stopped and trades they left: the same rule. Only real days, the latest 120, because this travels inside the sign-in.
+  if (who) { const own = [null, who].includes(keep.get('daysWho', null)), here = own ? keep.get('days', {}) : {}, days = { ...Object.fromEntries((Array.isArray(far.days) ? far.days : []).filter(x => /^\d{6}$/.test(x)).map(x => [`20${x.slice(0, 2)}-${x.slice(2, 4)}-${x.slice(4)}`, 'real'])), ...here }; for (const x of far.days || []) { const k = `20${String(x).slice(0, 2)}-${String(x).slice(2, 4)}-${String(x).slice(4)}`; if (days[k]) days[k] = 'real'; }
+    keep.set('days', days); keep.set('skips', Math.max(own ? +keep.get('skips', 0) || 0 : 0, +far.skips || 0)); keep.set('daysWho', who); await shareDays(far); }
+  else if (keep.get('daysWho', null)) for (const k of ['days', 'skips', 'daysWho']) try { delete localStorage[k]; } catch { }
+  if (!who && keep.get('lessonsWho', null)) for (const k of ['lessons', 'lessonsWho', 'lessonAt']) try { delete localStorage[k]; } catch { }
   if (who) keep.set('profile', { avatar: far.avatar || 'bablu', voice: far.voice || 'shubh', who }); else try { delete localStorage.profile; } catch { }
   face(); window.onProfile?.(); if (JSON.stringify(keep.get('lessons', [])) !== was) window.onLessons?.();
 }
@@ -75,7 +83,7 @@ let certain = 0;
 function paint() {
   const box = $('#account'); if (!box) return; box.hidden = !account.db; if ($('#mine')) $('#mine').hidden = !account.user; for (const q of ['#prefs', '#mineLink']) if ($(q)) $(q).hidden = !account.user; if ($('#where')) $('#where').hidden = !!account.user; if (!account.db) return; box.replaceChildren();
   if (!account.user) { const b = el('button', 'plain', t({ e: 'Sign in with Google', h: 'Google se sign in kijiye' })); b.type = 'button'; b.onclick = signIn; box.append(el('p', 'src', $('#prefs') ? t({ e: 'You also get 20 free message checks a day.', h: 'Saath mein roz 20 message check free milte hain.' }) : t({ e: 'Sarvam reads messages in any Indian language. You can type 10 a day. Sign in for 20, and to say them aloud.', h: 'Kisi bhi Bharatiya bhasha ka message Sarvam padhta hai. Roz 10 likh kar check kijiye. Roz 20 ke liye, aur bol kar batane ke liye, sign in kijiye.' })), b); return; }
-  const out = el('button', 'plain', t({ e: 'Sign out', h: 'Sign out' })); out.type = 'button'; out.onclick = () => account.db.auth.signOut(); box.append(el('p', 'src', t({ e: 'Signed in as ', h: 'Aap sign in hain: ' }) + (account.user.email || '')), out);
+  const out = el('button', 'plain', t({ e: 'Sign out', h: 'Sign out' })); out.type = 'button'; out.onclick = async () => { out.disabled = true; await shareDays(); account.db.auth.signOut(); }; box.append(el('p', 'src', t({ e: 'Signed in as ', h: 'Aap sign in hain: ' }) + (account.user.email || '')), out);
   if (!$('#keep')) return; $('#keep').checked = saving.on; $('#keep').disabled = true; $('#wipe').textContent = t({ e: 'Delete my account and everything in it', h: 'Mera account aur sab kuch mitaiye' }); certain = 0; history1();
 }
 if ($('#keep')) {

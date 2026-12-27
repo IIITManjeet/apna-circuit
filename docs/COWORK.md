@@ -9,7 +9,7 @@ The connector at `/api/mcp` has two tools. Both only look: no trade, no payment,
 | `check_message` | Eleven known signs of investment fraud in one mail, with the exact words |
 | `check_reason` | Five warning signs in a reason for a trade |
 
-It is off until a key is set. The words of a mail go to Cowork, then through our server to Sarvam. We save none of them. Phone, card, account and UPI details that we recognise are covered before Prism reads them.
+It is off until a key is set. The words of a mail go to Cowork, then through our server to Sarvam. We save none of them. Phone, account and UPI details that we recognise are covered before Prism reads them and before the answer goes back. A detail we do not recognise passes through.
 
 ## Set it up
 

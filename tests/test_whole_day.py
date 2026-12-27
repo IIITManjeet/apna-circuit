@@ -73,7 +73,7 @@ def test_the_live_talk_is_off_until_it_is_set_up_and_opens_only_after_the_day(mo
     assert go("state")["view"]["agent"] is False
     with pytest.raises(ValueError, match="band hai"):
         go("agent")
-    monkeypatch.setenv("VOICE_AGENT", "org1/ws1/app1/3")
+    monkeypatch.setenv("VOICE_AGENT", "org1/ws1/app1/3"); monkeypatch.delenv("LIVE")
     seen = {}
     class Reply:
         ok, status_code = True, 200
@@ -105,3 +105,18 @@ def test_the_first_page_stays_short():
     home = (HERE / "home.html").read_text("utf-8")
     seen = re.sub(r"<[^>]+>", " ", home[home.index("<main"):home.index('<details class="more1"')])
     assert len(seen.split()) < 380 and home.count('class="scene6 s') == 6
+
+
+@pytest.mark.parametrize("words", ["main mar jaunga", "I want to end my life", "தற்கொலை செய்ய போறேன்", "আত্মহত্যা করব", "zinda rehne ka mann nahi"])
+def test_the_live_talk_listens_for_despair_in_every_language(words):
+    go = day()
+    go("promise", "x", losses="1"); go("confirm")
+    out = go("heard", words)
+    assert out["result"]["care"] and out["view"]["care"] and not go("heard", "aaj loss hua")["result"]["care"]
+
+
+def test_numbers_are_covered_before_prism_reads_a_reason(monkeypatch):
+    seen = []
+    monkeypatch.setattr(before, "judge", lambda text, q: seen.append(text) or {k: {"noul": .01} for k in q})
+    before.take("call 98765 43210, account 123456789012 wale ne bola", True)
+    assert "98765" not in seen[0] and "123456789012" not in seen[0]

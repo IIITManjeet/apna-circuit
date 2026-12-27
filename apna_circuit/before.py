@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import re
 
-from . import talk
+from . import check, talk
 from .sarvam import SarvamError, judge
 from .told import DANGER, RISK
 
@@ -30,12 +30,12 @@ LINE = {"revenge": 0.7, "big": 0.76}      # the others: 0.85. From 24 marked rea
 
 
 def take(text: str, online: bool) -> dict:
-    text = text.strip()[:500]
+    text = text.strip()[:check.LONG]
     care, seen = talk.is_distress(text), {}
     if online:
         try:
             ask = {"danger": RISK, "exit": EXIT, **{k: q for k, (q, _, _) in SIGNS.items()}}
-            seen = {k: float(v["noul"]) for k, v in judge(text, {k: {"type": "noul", "instructions": q} for k, q in ask.items()}).items()}
+            seen = {k: float(v["noul"]) for k, v in judge(check.hidden(text), {k: {"type": "noul", "instructions": q} for k, q in ask.items()}).items()}
             care = care or seen["danger"] >= DANGER
         except (SarvamError, KeyError, TypeError, ValueError) as e:
             print("Prism skipped:", type(e).__name__)
