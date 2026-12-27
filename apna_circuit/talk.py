@@ -28,7 +28,7 @@ STOP = re.compile(
     r"\W*(haan?|theek hai|ok|okay|हां|हाँ|ठीक है)?\W*(stop|band( kar ?(o|do|dein|te hain|ta hoon))?"
     r"|ruk(ta| jata) (hoon|hu|hun)|बंद( कर ?(ो|दो|ें))?|रुकता (हूं|हूँ)|theek hai|ठीक है)\W*", re.I)
 # Used only when Sarvam cannot be reached, or in demo mode.
-HINTS = (("recover", r"recover|wapas|vapas|nikal(na|lunga)|रिकवर|वापस"), ("sure", r"pakka|sure|confirm|100|पक्का"),
+HINTS = (("recover", r"recover|\b(win|get|make|earn) (it|this|them|that|my money) back|wapas|vapas|nikal(na|lunga)|रिकवर|वापस"), ("sure", r"pakka|sure|confirm|100|पक्का"),
          ("small", r"ek aur|last|chh?ota|sirf ek|एक और|आखिरी|छोटा"), ("limit_wrong", r"limit (galat|kam)|लिमिट (गलत|कम)"),
          ("market", r"market|news|nifty|trend|मार्केट"))
 

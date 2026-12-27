@@ -1,6 +1,6 @@
 # <img src="apna_circuit/static/logo.svg" width="38" alt=""> Apna Circuit
 
-![Your own voice calls you before the next bad trade](assets/banner.jpg)
+<img src="assets/call.gif" width="300" align="right" alt="You say your limit in the morning. When you reach it, the page rings, and it is you.">
 
 **Track: Save More Money**
 
@@ -12,18 +12,25 @@ It is a New Year resolution you can keep: **save more money, by stopping at your
 
 ![The morning promise, the call, and a checked scam message](assets/screens.jpg)
 
-## 1. Does it work? Try it in two minutes
+## 1. Try it in one minute
+
+No sign-in, no microphone needed:
+
+1. Open [Practise](https://apna-circuit-tau.vercel.app/app) and tap **Use an example promise**. Better: say your own, so that it is really your voice that calls.
+2. Seal it, then tap **Demo: skip to the call**.
+3. Pick up, and try to talk your way out.
+
+<details><summary><b>More to try</b></summary>
 
 | Do this | You will see |
 |---|---|
-| Open [Practise](https://apna-circuit-tau.vercel.app/app). Say *"If I take two losses, I will stop, because this is my family's money"*, or tap **Use an example promise** | Your limit and your reason, found in your own words |
-| Seal it, then tap **Demo: skip to the call** | Two losing trades, and then the screen rings |
-| Pick up, and try to talk your way out | It answers with your own words. The lock does not move |
 | Open the [dummy broker day](https://apna-circuit-tau.vercel.app/app?real&broker=dummy), say your promise, then buy and sell in the dummy broker | Your own pretend trades are counted without typing, and the call comes at your limit |
 | Open the [sample broker](https://apna-circuit-tau.vercel.app/app?real&sample) and only say your promise | Made-up trades arrive by themselves, are counted without typing, and the call comes at your limit |
 | Open [Check](https://apna-circuit-tau.vercel.app/check) and tap **Try an example**, or **Use a screenshot** | The signs of fraud, each with the exact words that show it |
 
-Say the promise yourself if you can. The example has no recording, so only your own promise comes back in your own voice. There are 8 free voice turns in each practice day and 30 in a real day, with a limit for each internet address and a daily total for everyone. After that, you can type, or add your own Sarvam key.
+</details>
+
+There are 8 free voice turns in each practice day and 30 in a real day, with a limit for each internet address and a daily total for everyone. After that, you can type, or add your own Sarvam key.
 
 **577 automated tests** run on every change. When Sarvam cannot be reached, you can still set a limit by hand. The lock and the 1930 fraud helpline steps still work, and a check says that it was not done properly.
 
@@ -40,19 +47,19 @@ flowchart TD
   D -->|limit hit| H["Closed for the day"]
 ```
 
-| Sarvam product | What it does here |
-|---|---|
-| **Saaras v4** | Hears the promise and every answer, even when Hindi and English are mixed |
-| **Sarvam-105B** | Finds the limit and the exact reason, and what an excuse really means |
-| **Sarvam Prism** | Before a trade: finds five warning signs in your reason (a tip, winning back a loss, a big size, a rush, feeling certain). Also eleven signs of fraud in a message, and distress on the call |
-| **Sarvam Vision** (Document AI) | Reads a screenshot of a message |
-| **Bulbul v4 Flash** | Speaks on the call in four voices, and reads all 13 lessons |
-| **Instant Voice Cloning** | If you agree, the longer replies on the call are in your own voice. It is off until you tick the box |
-| **Voice Agents** | A live talk of up to 90 seconds after the day has closed, while the urge to trade passes. It knows your promise and your reason, gives no tips and cannot open the lock ([how it is set up](docs/VOICE_AGENT.md)) |
-| **Cowork** | A connector, so an agent that reads your mail can check a tip before you see it. It is live and Cowork has signed in to it. Sarvam is still reviewing the connector, so a Cowork chat cannot use it yet ([how](docs/COWORK.md)) |
-| **Mayura** | A second try when a language is hard to understand: it turns the words into English. Never shown |
-| **Dictate** | Turns a spoken note about a mistake into clean text to keep. The check for distress still reads the words as they were said |
-| **EmbeddingGemma** on Token Factory | Finds when you are repeating an old mistake, if you have saved notes. Your notes stay in your browser. They come back in the morning, before a new trade that shows the same sign, and after a loss when you say you want to win it back |
+| Sarvam product | What it does here | Code |
+|---|---|---|
+| **Saaras v4** | Hears the promise and every answer, even when Hindi and English are mixed | [`sarvam.py`](apna_circuit/sarvam.py) |
+| **Sarvam-105B** | Finds the limit and the exact reason, and what an excuse really means | [`sarvam.py`](apna_circuit/sarvam.py) |
+| **Sarvam Prism** | Before a trade: finds five warning signs in your reason (a tip, winning back a loss, a big size, a rush, feeling certain). Also eleven signs of fraud in a message, and distress on the call | [`before.py`](apna_circuit/before.py) |
+| **Sarvam Vision** (Document AI) | Reads a screenshot of a message | [`sarvam.py`](apna_circuit/sarvam.py) |
+| **Bulbul v4 Flash** | Speaks on the call in four voices, and reads all 13 lessons | [`talk.py`](apna_circuit/talk.py) |
+| **Instant Voice Cloning** | If you agree, the longer replies on the call are in your own voice. It is off until you tick the box | [`sarvam.py`](apna_circuit/sarvam.py) |
+| **Mayura** | A second try when a language is hard to understand: it turns the words into English. Never shown | [`sarvam.py`](apna_circuit/sarvam.py) |
+| **Dictate** | Turns a spoken note about a mistake into clean text to keep. The check for distress still reads the words as they were said | [`sarvam.py`](apna_circuit/sarvam.py) |
+| **EmbeddingGemma** on Token Factory | Finds when you are repeating an old mistake, if you have saved notes. Your notes stay in your browser. They come back in the morning, before a new trade that shows the same sign, and after a loss when you say you want to win it back | [`notes.py`](apna_circuit/notes.py) |
+| **Voice Agents** | A live talk of up to 90 seconds after the day has closed, while the urge to trade passes. It knows your promise and your reason, gives no tips and cannot open the lock ([how it is set up](docs/VOICE_AGENT.md)) | [`agent.py`](apna_circuit/agent.py) |
+| **Cowork** | A connector, so an agent that reads your mail can check a tip before you see it. It is live and Cowork has signed in to it. Sarvam is still reviewing the connector, so a Cowork chat cannot use it yet ([how](docs/COWORK.md)) | [`connector.py`](apna_circuit/connector.py) |
 
 When a Sarvam model has worked, the app shows **Sarvam at work**: the models that really answered just now, and how long they took.
 
@@ -82,15 +89,17 @@ Apna Circuit adds a pause at the three moments when the money goes:
 | EmbeddingGemma | Looks for the same mistake in your old notes, if you have any |
 | Voice Cloning | Suggests a pause in your own voice, **before** your limit, if you allowed it |
 
-The pause is only a suggestion. Your own limit is what closes the day, and then the app links to the kill switch pages of Zerodha, Upstox, Groww and Dhan. On an iPhone, you can set the page to open when you leave your broker's app. We have not tried that on a real phone yet, and it may also open at other moments, such as when you pull down notifications. It cannot stop your real trading by itself, and it depends on you telling the truth.
+The pause is only a suggestion. Your own limit is what closes the day, and then the app links to the kill switch pages of Zerodha, Upstox, Groww and Dhan. On an iPhone, you can set the page to open when you leave your broker's app. We have not tried that on a real phone yet, and it may also open at other moments, such as when you pull down notifications.
 
-**Why not just use the broker's own lock?** Do use it. [Groww](https://groww.in/blog/safe-exit-on-groww), [Dhan](https://dhan.co/support/orders-and-positions/pandl-exit/how-does-set-p-and-l-exit-work/), Upstox, [FYERS](https://support.fyers.in/portal/en/kb/articles/how-do-i-place-smart-exit-in-fyers) and [Angel One](https://www.angelone.in/news/product-updates/set-your-exit-triggers-now-protect-your-positions) can close positions at a loss amount you set, and a lock that acts by itself is stronger than any reminder. Apna Circuit is for the part they leave out: *your* reason, in *your* voice, a limit on the *number* of losses, and the moment before you raise the limit or open the app again. Zerodha has a kill switch, but we did not find an automatic exit at a loss amount there. We have not shown that hearing yourself works better than a plain reminder.
+**Why not just use the broker's own lock?** Do use it. [Groww](https://groww.in/blog/safe-exit-on-groww), [Dhan](https://dhan.co/support/orders-and-positions/pandl-exit/how-does-set-p-and-l-exit-work/), Upstox, [FYERS](https://support.fyers.in/portal/en/kb/articles/how-do-i-place-smart-exit-in-fyers) and [Angel One](https://www.angelone.in/news/product-updates/set-your-exit-triggers-now-protect-your-positions) can close positions at a loss amount you set, and a lock that acts by itself is stronger than any reminder. Apna Circuit is for the part they leave out: *your* reason, in *your* voice, a limit on the *number* of losses, and the moment before you raise the limit or open the app again. Zerodha has a kill switch, but we did not find an automatic exit at a loss amount there.
 
 ## 4. What is different
 
 - The voice that stops you is **yours**, with **your** reason. It is not a warning from an app.
 - The app quotes you and never argues, so there is nothing to win against.
 - In practice, if your limit is in rupees, an open loss counts too, so holding on does not hide it. On a real day we only know what you tell us.
+- Someone from home can add ten seconds of their own voice. It plays after yours, and it never leaves your browser.
+- In the morning you also choose what you will do when the limit comes: have tea, go for a walk, call home.
 - It can be used by listening, by typing, or by keyboard alone. Even the charts can be heard.
 
 ## 5. What we tested, and what we found
@@ -108,7 +117,7 @@ The pause is only a suggestion. Your own limit is what closes the day, and then 
 | [24 lines of despair and 16 ordinary bad-day lines](tools/despair.json). We tuned on these | Help shown for all 24, and for none of the 16. Outside Hindi and English, native speakers still have to check the words |
 | 16 of those 40 spoken aloud by AI voices | 15 fully right, about 1.3 seconds after the person stops |
 | Six sample chat screenshots | All read correctly. Five of five scams caught, the family chat was not flagged |
-| Twenty-six AI testers, in six rounds, told to break the app and our claims | They found real bugs, and some claims here that were too strong. We fixed the serious ones and corrected the claims ([#9](https://github.com/IIITManjeet/apna-circuit/pull/9), [#10](https://github.com/IIITManjeet/apna-circuit/pull/10), [#11](https://github.com/IIITManjeet/apna-circuit/pull/11), [#16](https://github.com/IIITManjeet/apna-circuit/pull/16)) |
+| Thirty-eight AI testers, in seven rounds, told to break the app and our claims | They found real bugs, and some claims here that were too strong. We fixed the serious ones and corrected the claims ([#9](https://github.com/IIITManjeet/apna-circuit/pull/9), [#10](https://github.com/IIITManjeet/apna-circuit/pull/10), [#11](https://github.com/IIITManjeet/apna-circuit/pull/11), [#16](https://github.com/IIITManjeet/apna-circuit/pull/16), [#30](https://github.com/IIITManjeet/apna-circuit/pull/30)) |
 
 These sets are small, and an AI helped to write them. Real scams may be harder.
 
@@ -117,7 +126,8 @@ These sets are small, and an AI helped to write them. Real scams may be harder.
 ## What it does not do yet
 
 - **No real broker account is connected yet.** On a real day you tell it your own results. The [broker layer](apna_circuit/brokers) that counts trades by itself works with a made-up sample broker. Plug-ins for the test servers of Dhan, Zerodha and Upstox are written from their documents and tested with stand-ins, but have not met the real test servers yet. No real server's address is in the code, so it cannot reach a real account.
-- We have not shown that it changes habits. That needs real traders. [Tell us what did not work](https://apna-circuit-tau.vercel.app/community).
+- It cannot stop your real trading by itself, and it depends on you telling the truth.
+- We have not shown that it changes habits, or that hearing yourself works better than a plain reminder. That needs real traders. [Tell us what did not work](https://apna-circuit-tau.vercel.app/community).
 - A limit on the number of losses counts only closed trades. It is for people who only buy options. Results are before charges.
 - A real day stays in your browser until the next day, on one device. Clearing the browser removes it. The amounts you enter pass through our server to be counted, and we do not store them.
 - The practice day lives in one browser tab. A new tab, or "Demo only: start again", gives a new day. A real broker's lock would not work like that.
