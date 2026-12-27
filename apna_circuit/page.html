@@ -76,7 +76,7 @@ header .me{display:block;width:40px;height:40px;border-radius:50%;overflow:hidde
 @media(forced-colors:active){button,select{border:1px solid ButtonText!important}.dots i{border:1px solid CanvasText}.dots i.hit{forced-color-adjust:none;background:Highlight}.pages a::before{forced-color-adjust:none;background:CanvasText}.pages a[aria-current],[aria-selected=true],dialog button.yes{outline:3px solid Highlight}}
 .work{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0;font-size:14px;color:var(--dim)}.work b{flex-basis:100%;font-size:14px;color:var(--hi)}.work span{border:1px solid var(--line);border-radius:7px;padding:3px 8px;background:var(--box);color:var(--ink)}
 @media(max-height:600px){.wrap:has(#call:not([hidden])) .art{display:none}}
-.here{font-size:15px;color:var(--dim);padding:9px 12px}.here b{color:var(--hi)}.past.real{border-left-color:var(--act)}@media(max-width:999px){.wrap:has(#dayView:not([hidden])):not(:has(#call:not([hidden]))) .art{display:none}#dayView #chart{height:clamp(150px,24svh,230px)}#dayView .limit{padding:8px 12px}}.about{font-size:18px;line-height:1.4;padding:4px 2px 2px}.about b{color:var(--hi)}body:has(#morning:not([hidden])) .tape{display:none}@media(max-width:999px){.wrap:has(#morning:not([hidden])) .art{display:none}#morning .cert{padding:26px 24px 20px}}
+.here{font-size:15px;color:var(--dim);padding:9px 12px}.here b{color:var(--hi)}.past.real{border-left-color:var(--act)}@media(max-width:999px){.wrap:has(#dayView:not([hidden])):not(:has(#call:not([hidden]))) .art{display:none}#dayView #chart{height:clamp(150px,24svh,230px)}#dayView .limit{padding:8px 12px}}.own{display:grid;grid-template-columns:30px 1fr;gap:12px;align-items:start;background:var(--box);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:16px;color:var(--ink);cursor:pointer}.own input{width:26px;height:26px;min-height:0;margin:0;accent-color:var(--act)}.own b{color:var(--hi)}.own small{display:block;margin-top:4px;font-size:14px;color:var(--dim)}.about{font-size:18px;line-height:1.4;padding:4px 2px 2px}.about b{color:var(--hi)}body:has(#morning:not([hidden])) .tape{display:none}@media(max-width:999px){.wrap:has(#morning:not([hidden])) .art{display:none}#morning .cert{padding:26px 24px 20px}}
 </style>
 </head>
 <body>
@@ -117,6 +117,7 @@ header .me{display:block;width:40px;height:40px;border-radius:50%;overflow:hidde
     <div class="cert" id="deed"><p class="soft">Vaada Patra</p><h1 id="said"></h1><dl class="kv" id="limits"></dl><p class="soft" id="whyLine"></p><span class="stamp" id="ok" hidden>MANZOOR</span></div>
     <p id="loose" hidden><b>Yeh limit bahut door hai.</b> Itne loss ke baad rukna shayad kaam na aaye. Chaahein toh chhoti limit boliye.</p>
     <p>Limit lagne ke baad <b>aaj ke liye band.</b> Unlock ka button nahi hai. Khuli position aap khud band karenge.</p>
+    <label class="own" id="ownRow" hidden><input type="checkbox" id="own"><span><b>Call par jawab bhi meri awaaz mein ho.</b> <span>Yeh meri apni awaaz hai, aur main Sarvam ko isse jawab banane ki anumati deta/deti hoon.</span> <small>Har jawab ke saath recording ke pehle 15 second Sarvam ko jaate hain. Hum koi awaaz save nahi karte.</small></span></label>
     <button id="yes" class="main">Mohar lagaiye, yahi mera vaada hai</button>
     <button id="again">Dobara boliye</button>
     <div id="workBox"></div>
@@ -181,15 +182,19 @@ const STATES={watching:['Practice','on'],not_watching:['Data ruka hai','bad'],cl
 function fail(m){$('err').textContent=m;$('err').hidden=false;clearTimeout(fail.t);fail.t=setTimeout(()=>$('err').hidden=true,10000)}
 // Hosted version: this browser keeps the day (signed by the server) and moves the pretend prices.
 const WEB='web' in document.documentElement.dataset,box={get(k){try{return sessionStorage[k]}catch{}},set(k,v){try{v==null?sessionStorage.removeItem(k):sessionStorage[k]=v}catch{}}};
-let myKey=box.get('sarvamKey')||'',blob=box.get('day')||null,myVoice=box.get('voice')||null,web=null,webAt=0,queue=Promise.resolve();
+let myKey=box.get('sarvamKey')||'',blob=box.get('day')||null,myVoice=box.get('voice')||null,ownClip=box.get('own')||null,web=null,webAt=0,queue=Promise.resolve();
 const b64=b=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(b)});
+// The first 15 seconds as a small WAV, which is what voice cloning needs.
+async function clip15(b){ctx??=new(window.AudioContext||webkitAudioContext)();const s=await ctx.decodeAudioData(await b.arrayBuffer()),n=Math.floor(Math.min(14.9,s.duration)*16000),o=new OfflineAudioContext(1,n,16000),p=o.createBufferSource();p.buffer=s;p.connect(o.destination);p.start();
+  const f=(await o.startRendering()).getChannelData(0),v=new DataView(new ArrayBuffer(44+n*2)),w=(i,t)=>[...t].forEach((c,k)=>v.setUint8(i+k,c.charCodeAt(0)));w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,f[i]))*32767,true);return(await b64(new Blob([v]))).split(',')[1]}
 function webCall(path,body){const job=queue.then(async()=>{const u=new URL(path,location),req={live:!!web?.live,do:u.pathname,q:Object.fromEntries(u.searchParams),state:blob,prices:web&&Object.fromEntries(web.market.map(x=>[x.symbol,x.price]))};
-    if(body instanceof Blob&&!web?.live)req.text='';else if(body instanceof Blob){req.kind=body.type;req.audio=(await b64(body)).split(',')[1]}else req.text=body||'';
+    if(body instanceof Blob&&!web?.live)req.text='';else if(body instanceof Blob){req.kind=body.type;req.audio=(await b64(body)).split(',')[1]}else req.text=body||'';if(ownClip&&u.pathname==='/api/answer')req.own={agree:true,audio:ownClip};
     const r=await fetch('/api/do',{method:'POST',...(AbortSignal.timeout?{signal:AbortSignal.timeout(45000)}:{}),headers:{'Content-Type':'application/json',...(myKey&&{'X-Sarvam-Key':myKey})},body:JSON.stringify(req)}).catch(()=>{throw new Error('Connect nahi ho paaya. Internet dekh kar phir koshish kijiye.')}),d=await r.json().catch(()=>({error:'Server ne jawab nahi diya.'}));if(!r.ok){if(u.pathname==='/api/promise')rough=true;if(d.error?.startsWith('Free round khatam')&&web){web.live=false;web.key='needed'}throw new Error(d.error)}
     blob=d.state;box.set('day',blob);const old=web?.market;web=d.view;webAt=Date.now();
-    if(d.new){if(u.pathname!=='/api/confirm')box.set('voice',myVoice=null)}else{const keep=JSON.parse(box.get('chart')||'null');web.market.forEach((x,i)=>{const c=old?.[i].candles||keep?.[i];if(c){x.candles=c;move(x,x.price)}})}
+    if(d.new){if(u.pathname!=='/api/confirm'){box.set('voice',myVoice=null);box.set('own',ownClip=null)}}else{const keep=JSON.parse(box.get('chart')||'null');web.market.forEach((x,i)=>{const c=old?.[i].candles||keep?.[i];if(c){x.candles=c;move(x,x.price)}})}
     box.set('chart',JSON.stringify(web.market.map(x=>x.candles)));
-    if(u.pathname==='/api/confirm'){myVoice=sound?await b64(sound):null;box.set('voice',myVoice)}if(u.pathname==='/api/forget')box.set('voice',myVoice=null);
+    if(u.pathname==='/api/confirm'){myVoice=sound?await b64(sound):null;box.set('voice',myVoice);ownClip=sound&&!$('ownRow').hidden&&$('own').checked?await clip15(sound).catch(()=>null):null;box.set('own',ownClip)}if(u.pathname==='/api/forget'){box.set('voice',myVoice=null);box.set('own',ownClip=null)}
     if(web.promise)web.promise.recording=!!myVoice;if(d.refused)throw new Error(d.refused);return d.result?{...d.result,recording:!!myVoice,work:d.work}:web});queue=job.catch(()=>{});return job}
 function move(x,p){x.price=Math.max(5,Math.round(p*100)/100);const c=x.candles.at(-1);c[1]=Math.max(c[1],x.price);c[2]=Math.min(c[2],x.price);c[3]=x.price;if(x.qty)x.open=Math.round((x.price-x.avg)*x.qty)}
 let beats=0;function webBeat(){beats++;const start=web.t0??=((h,m)=>h*60+m)(...web.time.split(':').map(Number)),now=Math.min(929,start+Math.floor((Date.now()-webAt)/60000));web.time=`${String(now/60|0).padStart(2,'0')}:${String(now%60).padStart(2,'0')}`;
@@ -204,7 +209,7 @@ const player=new Audio();let turn=0;addEventListener('click',()=>{if(playing)ret
 function play(src){return new Promise(done=>{hush();const end=playing=()=>{if(playing===end)playing=null;done()};player.onended=player.onerror=()=>playing===end&&end();player.src=src;player.play().catch(()=>end())})}
 function hush(){turn++;const end=playing;playing=null;player.pause();end?.();window.speechSynthesis?.cancel()}
 async function speak(d){
-  if(d.audio?.length){hush();let mine=turn;for(const a of d.audio){if(mine!==turn)return;const p=play('data:audio/mpeg;base64,'+a);mine=turn;await p}return}
+  if(d.audio?.length){hush();let mine=turn;for(const a of d.audio){if(mine!==turn)return;if(a==='mine'&&!myVoice)continue;const p=play(a==='mine'?myVoice:'data:audio/mpeg;base64,'+a);mine=turn;await p}return}
   if(st?.live||!window.speechSynthesis)return wait(500);
   return new Promise(done=>{hush();const u=new SpeechSynthesisUtterance(d.voice);u.lang=(d.lang||'hi')+'-IN';u.onend=u.onerror=done;setTimeout(done,9000);speechSynthesis.speak(u)});   // demo mode: the browser's own voice
 }
@@ -223,14 +228,14 @@ function recorder(btn,idle,done){let rec=null,busy=false,late=0;btn.onclick=asyn
 
 // ---- morning
 // Which Sarvam models did the work just now, from the server's own list. Nothing is shown if none ran.
-const DID={saaras:'Saaras ne suna',mayura:'Mayura ne bhasha samjhi',llm:['Sarvam-105B ne limit aur wajah dhoondhi','Sarvam-105B ne jawab samjha'],prism:'Prism ne mushkil ke nishaan dekhe',bulbul:'Bulbul ne bola'},ORDER=['saaras','mayura','llm','prism','bulbul'];
+const DID={saaras:'Saaras ne suna',mayura:'Mayura ne bhasha samjhi',llm:['Sarvam-105B ne limit aur wajah dhoondhi','Sarvam-105B ne jawab samjha'],prism:'Prism ne mushkil ke nishaan dekhe',bulbul:'Bulbul ne bola',clone:'Voice Cloning ne aapki awaaz mein bola'},ORDER=['saaras','mayura','llm','prism','clone','bulbul'];
 function work(d,i){const w=d.work,p=el('p','work');if(!w)return p;p.append(el('b','','Sarvam ka kaam'),...ORDER.filter(k=>w.models.includes(k)).map(k=>el('span','',Array.isArray(DID[k])?DID[k][i]:DID[k])),el('small','',`${w.seconds} second`));return p}
 async function promised(d){
   $('ok').hidden=true;$('said').textContent='“'+d.said+'”';$('said').lang=tongue(d.said);$('whyLine').textContent=d.why?'Wajah: “'+d.why+'”':'Wajah nahi mili. Bolenge toh call par yaad dila paunga.';
   const r=d.rules,list=[['Order','STOP'],['Kis par','Main khud']];if(r.max_losses!=null)list.push(['Loss ke baad band',r.max_losses,'dn']);if(r.max_daily_loss!=null)list.push(['Rupaye ka loss',rs(+r.max_daily_loss),'dn']);if(r.max_trades!=null)list.push(['Trade, bas itne',r.max_trades,'dn']);if(r.stop_time!=null)list.push(['Is time ke baad band',r.stop_time.slice(0,5),'dn']);
   rows($('limits'),[...list,['Validity','Aaj, cancel nahi hoga']]);
   const keeps=WEB?'Recording hum nahi rakhte, yeh browser rakhta hai. Sarvam apne niyam ke hisaab se rakh sakta hai.':'Recording is computer par rehti hai aur naye din par mit jaati hai.';$('privacy').textContent=(st.live?'Aapki awaaz samajhne ke liye Sarvam ko jaati hai. ':'')+keeps;
-  $('loose').hidden=!(r.max_losses>5||r.max_trades>15||+r.max_daily_loss>50000);$('workBox').replaceChildren(...(d.work?[work(d,0)]:[]));redo=false;show('confirm');engraveAll();speak(d)}
+  $('ownRow').hidden=!(WEB&&sound&&st.live);$('own').checked=false;$('loose').hidden=!(r.max_losses>5||r.max_trades>15||+r.max_daily_loss>50000);$('workBox').replaceChildren(...(d.work?[work(d,0)]:[]));redo=false;show('confirm');engraveAll();speak(d)}
 recorder($('recPromise'),'Phir se boliye',async b=>{sound=b;$('gotVoice').hidden=false;while(!st)await wait(100);if(st.live)act(async()=>promised(await post('/api/promise?voice='+chosen+'&lang='+$('lang').value,b)),'morning')();else $('demoGo').focus()});
 // For a first look: a ready promise, and a quick way to the call.
 $('example').hidden=false;
