@@ -25,7 +25,7 @@ It is a New Year resolution you can keep: **save more money, by stopping at your
 
 Say the promise yourself if you can. The example has no recording, so only your own promise comes back in your own voice. Each visitor gets a small number of free voice turns a day (8 when practising, 30 on a real day), and all visitors share a daily total. After that, you can type, or add your own Sarvam key.
 
-**507 automated tests** run on every change. When Sarvam cannot be reached, you can still set a limit by hand. The lock and the 1930 fraud helpline steps still work, and a check says that it was not done properly.
+**519 automated tests** run on every change. When Sarvam cannot be reached, you can still set a limit by hand. The lock and the 1930 fraud helpline steps still work, and a check says that it was not done properly.
 
 ## 2. How Sarvam does the work
 
@@ -44,10 +44,11 @@ flowchart TD
 |---|---|
 | **Saaras v4** | Hears the promise and every answer, even when Hindi and English are mixed |
 | **Sarvam-105B** | Finds the limit and the exact reason, and what an excuse really means |
-| **Sarvam Prism** | Judges eleven signs of fraud in one request, and watches the call for distress |
+| **Sarvam Prism** | Before a trade: finds five warning signs in your reason (a tip, winning back a loss, a big size, a rush, feeling certain). Also eleven signs of fraud in a message, and distress on the call |
 | **Sarvam Vision** (Document AI) | Reads a screenshot of a message |
 | **Bulbul v4 Flash** | Speaks on the call in four voices, and reads all 13 lessons |
 | **Instant Voice Cloning** | If you agree, the longer replies on the call are in your own voice. It is off until you tick the box |
+| **Voice Agents** | A live talk of up to 90 seconds after the day has closed, while the urge to trade passes. Built and tested against a stand-in; it stays off until an agent is set up ([how](docs/VOICE_AGENT.md)) |
 | **Mayura** | A second try when a language is hard to understand: it turns the words into English. Never shown |
 | **Dictate** | Turns a spoken note about a mistake into clean text to keep. The check for distress still reads the words as they were said |
 | **EmbeddingGemma** on Token Factory | Finds when you are repeating an old mistake, if you have saved notes |
@@ -101,6 +102,7 @@ The pause is only a suggestion. Your own limit is what closes the day, and then 
 | Seven longer replies in a cloned voice, in 4 languages, using AI voices as the people | All seven had the right words, and each was closest to the right person. Very short Hindi lines went wrong in 7 of 8 tries, so Bulbul says those |
 | [60 sentences](tools/told60.json) about a trade, in 10 languages, by an AI tester that had not seen our prompts | First run: 54 of 60 trades right, 3 wrong amounts shown (you confirm before it counts), 20 of 20 warning signs noticed, 0 of 40 calm ones flagged. After fixes on the same set: 55 to 56 trades right |
 | [40 sentences](tools/told40.json) we wrote ourselves and then tuned on | 37 of 40 trades right in both saved runs, 11 of 11 warning signs, 0 of 29 calm ones flagged ([all replies](tools/told_results.json)) |
+| [20 reasons for a trade](tools/try_reasons.py) in 8 languages, new to the code, on real Prism | 18 exactly right, no false sign. We moved two lines after this to catch the 2 it missed |
 | 30 promises, three times each, in 10 languages. We tuned on these | 89 of 90 limits right, none invented. You see the limits before you seal them |
 | [24 lines of despair and 16 ordinary bad-day lines](tools/despair.json). We tuned on these | Help shown for all 24, and for none of the 16. Outside Hindi and English, native speakers still have to check the words |
 | 16 of those 40 spoken aloud by AI voices | 15 fully right, about 1.3 seconds after the person stops |

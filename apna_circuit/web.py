@@ -97,7 +97,7 @@ def address(ip: str) -> str:
 
 
 GUEST_SHOTS, SHOTS = Meter(3, 60, 86400), Meter(10, 60, 86400)      # each screenshot costs half a rupee
-TALKS = Meter(2, 40, 86400)                            # live talks: about five rupees each at most, on our credits
+TALKS = Meter(2, 40)                                   # live talks: about five rupees each at most, on our credits
 OWN_VOICES = Meter(8, 150, 86400)                     # replies in their own voice, about a quarter of a rupee each
 GUESTS = Meter(10, 300, 86400)         # message checks without signing in. Judges and families often share one address
 

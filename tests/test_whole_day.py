@@ -40,7 +40,7 @@ def test_prism_decides_and_code_draws_the_line(monkeypatch):
     asked = {}
     def judge(text, questions):
         asked.update(questions)
-        return {k: {"noul": {"tip": .54, "revenge": .9, "exit": .2, "danger": .01}.get(k, .1)} for k in questions}
+        return {k: {"noul": {"tip": .84, "revenge": .9, "exit": .2, "danger": .01}.get(k, .1)} for k in questions}
     monkeypatch.setattr(before, "judge", judge)
     out = before.take("kuch bhi", True)
     assert out["signs"] == [{"sign": "revenge", "sure": 90}] and set(asked) == {*before.SIGNS, "exit", "danger"}
@@ -64,15 +64,16 @@ def test_despair_before_a_trade_brings_help_not_signs():
 
 
 def test_the_live_talk_is_off_until_it_is_set_up_and_opens_only_after_the_day(monkeypatch):
+    monkeypatch.setenv("SARVAM_API_KEY", "secret-key"); monkeypatch.setenv("LIVE", "off")
     go = day()
     go("promise", "x", losses="1"); go("confirm")
     with pytest.raises(ValueError, match="din band"):
         go("agent")
-    go("trade", result="-100"); go("pick")
+    go("trade", result="-100"); go("pick"); assert go("state")["view"]["state"] == "locked"
     assert go("state")["view"]["agent"] is False
     with pytest.raises(ValueError, match="band hai"):
         go("agent")
-    monkeypatch.setenv("VOICE_AGENT", "org1/ws1/app1/3"); monkeypatch.setenv("SARVAM_API_KEY", "secret-key")
+    monkeypatch.setenv("VOICE_AGENT", "org1/ws1/app1/3")
     seen = {}
     class Reply:
         ok, status_code = True, 200
@@ -102,5 +103,5 @@ def test_lessons_start_where_the_person_left():
 def test_the_first_page_stays_short():
     import re
     home = (HERE / "home.html").read_text("utf-8")
-    seen = re.sub(r"<[^>]+>", " ", home[home.index("<main>"):home.index('<details class="more1"')])
+    seen = re.sub(r"<[^>]+>", " ", home[home.index("<main"):home.index('<details class="more1"')])
     assert len(seen.split()) < 380 and home.count('class="scene6 s') == 6
