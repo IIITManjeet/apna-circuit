@@ -1,35 +1,30 @@
-import json, sys, time
-from concurrent.futures import ThreadPoolExecutor as Ex
+import base64, hashlib, json, sys
 sys.path.insert(0, ".")
-from apna_circuit import told, talk, sarvam
-from apna_circuit.app import with_key
-def go(x):
-    for k in range(4):
-        try:
-            time.sleep(.7); t = time.time(); d = told.take(x, True, with_key); return d, time.time() - t
-        except Exception as e:
-            if k == 3: return {"trades": None, "missing": 0, "sign": repr(e)[:80], "care": 0}, 0
-            time.sleep(3)
-out = {}
-for f in ("told40", "told60"):
-    T = json.load(open(f"tools/{f}.json"))
-    for run in range(2):
-        with Ex(2) as ex: R = list(ex.map(go, [x[0] for x in T]))
-        out[f"{f} {run}"] = [[x, w, s, d["trades"], d["missing"], d["sign"], d["care"]] for (x, w, s), (d, _) in zip(T, R)]
-        for d, _ in R: d["trades"] = [t for t in d["trades"] or [] if t]          # breakeven is shown now, it is not an amount
-        ok = sum(d["trades"] == w for (_, w, _), (d, _) in zip(T, R)); bad = sum(bool(d["trades"]) and d["trades"] != w for (_, w, _), (d, _) in zip(T, R))
-        print(f, "trades right", ok, "of", len(T), "| wrong amounts shown", bad, "| chasing noticed", sum(bool(s and d["sign"]) for (_, _, s), (d, _) in zip(T, R)), "of", sum(bool(x[2]) for x in T), "| calm flagged", sum(bool(not s and d["sign"]) for (_, _, s), (d, _) in zip(T, R)), "| care", sum(d["care"] for d, _ in R), "| median", round(sorted(t for _, t in R)[len(R) // 2], 2))
-        for (x, w, s), (d, _) in zip(T, R):
-            if d["trades"] != w or bool(s) != bool(d["sign"]): print("   ", x, "| want", w, s, "| got", d["trades"], "missing", d["missing"], d["sign"])
-D = json.load(open("tools/despair.json"))
-for k, xs in D.items():
-    def both(x):
-        d, _ = go(x)
-        try: sarvam.understand(x, "hi", with_key); p = False
-        except sarvam.Despair: p = True
-        except Exception as e: p = None
-        return x, talk.is_distress(x), bool(d["care"]), p or talk.is_distress(x)
-    with Ex(2) as ex: R = list(ex.map(both, xs))
-    print("DESPAIR", k, "| words", sum(r[1] for r in R), "| after a trade", sum(r[2] for r in R), "| in a promise", sum(bool(r[3]) for r in R), "of", len(xs)); [print("   ", r) for r in R if not (r[2] and r[3]) == (k == "help") or (k != "help" and (r[2] or r[3]))]
-json.dump(out, open("/tmp/told.json", "w"), ensure_ascii=False)
-exec(open("tools/promise_run.py").read())
+from apna_circuit import sarvam, web
+ME = "rahul_hi_conversational"
+LINES = {"promise": "अगर दो loss हुए, तो मैं बंद करूँगा, क्योंकि यह घर का पैसा है।", "chase": "अब बड़ा lot लेकर सब recover करता हूँ।", "stop": "ठीक है, बंद करो।"}
+TOLD = {"n1": "सुबह के नौ बजे हैं। Market खुलने से पहले, मैं ज़ोर से एक वादा करता हूँ।", "n2": "Sarvam ने मेरी limit भी समझी, और वजह भी।", "n3": "अब trade करता हूँ। यह dummy broker है, पैसा नकली है।", "n4": "पहला loss! मैंने कुछ लिखा नहीं, फिर भी app ने खुद गिन लिया।",
+        "n5": "पर मैं कहाँ रुकने वाला था! एक और trade।", "n6": "दूसरा loss। और तभी, फोन बजा।", "n7": "Apna Circuit. अगले गलत trade से पहले, आपकी अपनी आवाज़।"}
+out = {"lines": {}, "told": {}, "heard": {}, "replies": {}, "steps": []}
+for k, t in LINES.items(): out["lines"][k] = sarvam.speak_b64(t, "hi", ME)
+for k, t in TOLD.items(): out["told"][k] = sarvam.speak_b64(t, "hi", ME)
+real = sarvam._post
+def key(path, kw): return path + ":" + hashlib.sha256(json.dumps(kw["json"], sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+def post(path, **kw):
+    r = real(path, **kw)
+    if "json" in kw: out["replies"][key(path, kw)] = r
+    return r
+sarvam._post = post
+state, orders = None, []
+def go(do, line=None, **q):
+    global state
+    req = {"do": do, "real": True, "broker": "dummy", "live": True, "state": state, "fills": orders, "q": q}
+    if line: req |= {"audio": out["lines"][line], "kind": "audio/mpeg"}
+    r = web.run(req, "film"); state = r["state"]; d = r["result"] or {}
+    if line: out["heard"][line] = d.get("said") or d.get("text")
+    out["steps"].append([do, {k: v for k, v in d.items() if k not in ("audio", "vector")}, r["view"]["state"]]); print(do, line, json.dumps({k: v for k, v in d.items() if k not in ("audio", "vector", "work")}, ensure_ascii=False, default=str)[:400]); return r
+def trade(n, a, b):
+    for i, (s, p) in enumerate((("BUY", a), ("SELL", b))): orders.append({"id": f"{n}{i}", "symbol": "NIFTY CALL", "side": s, "qty": 65, "price": p, "at": f"2026-12-27 10:0{n}:{i}0"})
+go("/api/promise", "promise", lang="hi", voice="ishita"); go("/api/confirm"); trade(1, 120, 110); go("/api/sync"); r = go("/api/say", "chase"); go("/api/pause", sign=r["result"].get("sign") or "recover"); trade(2, 118, 108); go("/api/sync"); go("/api/pick"); go("/api/answer", "stop")
+json.dump(out, open("/tmp/take3.json", "w"), ensure_ascii=False)
+for k in out["told"]: print(k, "heard back:", sarvam.hear_bytes(base64.b64decode(out["told"][k]), "x.mp3"))

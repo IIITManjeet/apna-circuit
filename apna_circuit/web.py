@@ -21,7 +21,7 @@ from datetime import date, datetime, time, timedelta
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import urlparse
 
-from . import app, check, notes, people, talk, told
+from . import app, brokers, check, notes, people, talk, told
 from .day import Day, MemoryBroker, MemoryLog, Refused, from_json, to_json
 from .sarvam import OWN_KEY, WORKED, SarvamError, check_key, hear_bytes, read_picture
 
@@ -43,6 +43,8 @@ def _secret() -> bytes:
 
 def seal(data: dict) -> str:
     body = base64.urlsafe_b64encode(zlib.compress(json.dumps(data, ensure_ascii=False).encode())).decode()
+    if len(body) + 65 > MAX_STATE:                            # we would refuse it next time, and the day would open again
+        raise ValueError("Aaj bahut zyada trade ho gaye. Itne hum nahi rakh sakte.")
     return body + "." + hmac.new(_secret(), body.encode(), hashlib.sha256).hexdigest()
 
 
@@ -80,6 +82,7 @@ class Meter:
 
 
 METER = Meter()
+ORDERS = Meter(20, 200)                                # test orders sent to the brokers' test servers
 DAILY = Meter(160, 10**9, 86400)                      # one address in a day, so that nobody can use up everyone's share
 
 
@@ -103,15 +106,20 @@ class Visit(app.Practice):
 
     real = False                                             # a real trading day: they tell us each result, and nothing is simulated
 
-    def __init__(self, token=None, who: str = "", real: bool = False):
+    fills = ()                                              # what the dummy broker's screen sent along
+    link = None                                             # a broker that sends the trades by itself: its kind, what was already there, and how the last look went
+
+    def __init__(self, token=None, who: str = "", real: bool = False, broker: str = ""):
         self.guard, self.who, self.off, self.beats, self.spent = threading.RLock(), who, False, 0, False
         d = unseal(token)
         self.fresh = d is None
         if d is None:
             self.real = real
+            self.link = {"kind": broker} if real and broker in brokers.ALL else None
             self.start()
             return
         self.real, self.undone = bool(d.get("real")), int(d.get("undone") or 0)
+        self.link = d["link"] if (d.get("link") or {}).get("kind") in brokers.ALL else None
         self.today, self.turns = date.fromisoformat(d["today"]), d["turns"]
         self.broker = MemoryBroker(d["orders"], d["flags"])
         self.day = Day(self.today, MemoryLog(d["rows"]), self.broker)
@@ -126,6 +134,7 @@ class Visit(app.Practice):
 
     def start(self, fresh: bool = False) -> None:
         self.turns = getattr(self, "turns", 0)                    # a new practice day does not reset the credits used
+        self.link = self.link and {"kind": self.link["kind"]}
         self.today, self.broker = date.today(), MemoryBroker()
         self.day = Day(self.today, MemoryLog(), self.broker)
         self.day.open_result = self._open
@@ -145,16 +154,70 @@ class Visit(app.Practice):
         each = amounts.split(",")
         if not 1 <= len(each) <= 20 or not all(re.fullmatch(r"0|-?[1-9]\d{0,6}", a) for a in each):
             raise ValueError("Rakam poore rupaye mein likhiye, 1 se 99,99,999 tak.")
+        if self.link:
+            raise Refused("Yahan trade broker se aate hain.")
         if not self.day.rules:
             raise Refused("Naya din hai. Pehle aaj ka vaada boliye.")
         now = self.now()
         if self.day.tick(now) != "watching":
             raise Refused("Aaj ke liye band hai. Kal milte hain.")
-        for a in each:
-            name = f"Trade {len(self.broker.orders) // 2 + 1}"
+        self._add([(f"Trade {len(self.broker.orders) // 2 + i}", int(a)) for i, a in enumerate(each, 1)], now)
+
+    def _add(self, trades: list, now: datetime) -> None:
+        for name, a in trades:
             self.broker.place(name, "buy", 1, 10**8, now)
-            self.broker.place(name, "sell", 1, 10**8 + int(a), now)
+            self.broker.place(name, "sell", 1, 10**8 + a, now)
         self.day.tick(now)
+
+    def sync(self) -> None:
+        """Look at the broker once. Trouble is shown, never hidden."""
+        if not self.link:
+            raise ValueError("Yeh button yahan nahi hai.")
+        k, now = self.link, self.now()
+        if self.day.tick(now) != "watching":
+            return
+        broker = brokers.ALL[k["kind"]]
+        try:
+            if k["kind"] == "sample":
+                k["step"] = min(k.get("step", -1) + 1, broker.ENDS)
+                fills = broker.day(k["step"])
+            elif k["kind"] == "dummy":
+                fills = broker.given(self.fills)
+            elif not broker.ready():
+                raise brokers.BrokerError("token")
+            else:
+                fills = broker.book(k.get("mine", []))
+            done, k["open"], k["skipped"] = brokers.closed(fills)
+        except brokers.BrokerError as e:
+            print("Broker:", e)
+            k["trouble"] = "token" if str(e) == "token" else "quiet"
+            return
+        k["trouble"], k["at"], k["ended"] = "", f"{now:%H:%M:%S}", k["kind"] == "sample" and k["step"] == broker.ENDS
+        if k["kind"] == "dummy" and "seen" not in k:           # their earlier dummy trades today came before this promise
+            k["seen"] = [t["id"] for t in done]
+        seen = k.setdefault("seen", [])
+        new = [t for t in done if t["id"] not in seen]
+        seen += [t["id"] for t in new]                    # never forgotten: a short reply must not make an old trade new again
+        if new:
+            self._add([(t["name"], t["result"]) for t in new], now)
+
+    def confirm(self) -> None:
+        super().confirm()
+        if self.link:
+            self.sync()
+
+    def test_order(self) -> None:
+        """Only on a broker's test server: buy and sell one share, so there is a trade to find."""
+        if not self.link or brokers.ALL[self.link["kind"]].made_up or self.day.tick(self.now()) != "watching":
+            raise ValueError("Yeh button yahan nahi hai.")
+        if len(mine := self.link.setdefault("mine", [])) >= 40 or not ORDERS.allow(self.who):
+            raise ValueError("Aaj ke test trade khatam. Kal phir bhej sakte hain.")
+        try:
+            mine += brokers.ALL[self.link["kind"]].test_order()
+        except brokers.BrokerError as e:
+            print("Broker order:", e)
+            raise ValueError("Broker ke Sandbox ne test order nahi liya. Thodi der mein phir koshish kijiye.") from None
+        self.sync()
 
     undone, UNDO = 0, 2
 
@@ -191,13 +254,16 @@ class Visit(app.Practice):
         if not self.real:
             return super().do(path, q)
         jobs = {"/api/confirm": self.confirm, "/api/trade": lambda: self.told(q.get("result", "")), "/api/undo": self.undo, "/api/stop": self.stop, "/api/forget": self.forget}
+        if self.link:                                             # a test day may be tried again
+            jobs |= {"/api/sync": self.sync, "/api/order": self.test_order, "/api/new": lambda: self.start(True)}
+            jobs.pop("/api/undo")
         if path in jobs:
             jobs[path]()
         return path in jobs
 
     def token(self) -> str:
         p = self.pending
-        return seal({"today": str(self.today), "real": self.real, "undone": self.undone, "turns": self.turns, "lang": self.lang, "voice": self.voice, "orders": self.broker.orders,
+        return seal({"today": str(self.today), "real": self.real, "undone": self.undone, "link": self.link, "turns": self.turns, "lang": self.lang, "voice": self.voice, "orders": self.broker.orders,
                      "flags": sorted(self.broker.flags), "rows": self.day.log.rows, "base": self.base.isoformat(),
                      "zero": self.zero, "prices": self.prices, "said": self.said[-4:], "answers": self.answers,
                      "pending": p and [to_json(p[0]), p[1], p[2]]})
@@ -220,10 +286,15 @@ class Visit(app.Practice):
 
     def view(self) -> dict:
         key = "own" if OWN_KEY.get() else "trial" if self.live() else "needed"
-        view = {**super().view(), "key": key, "real": self.real}
+        view = {**super().view(), "key": key, "real": self.real, "brokers": brokers.ready() if self.real else []}
         if self.real:
             view["trades"] = [{"time": s[4][11:16], "result": int(float(s[3])) - 10**8} for s in self.broker.orders[1::2]][::-1]
             view["orders"] = []
+        if self.link:
+            b = brokers.ALL[self.link["kind"]]
+            view["broker"] = {**{k: self.link.get(k) for k in ("kind", "open", "skipped", "at", "trouble", "ended")}, "name": b.name, "title": b.title or f"{b.name} Sandbox", "sandbox": not b.made_up, "reads": b.reads, "note": b.note, "ready": b.ready(), "sent": len(self.link.get("mine", [])) // 2}
+            for t, s in zip(view["trades"], self.broker.orders[1::2][::-1]):
+                t["name"] = s[0]
         return view
 
     def spend(self) -> None:
@@ -334,8 +405,9 @@ OVER = "Free round khatam. Limit neeche likh kar chuniye."
 def _run(req: dict, who: str) -> dict:
     path, q = str(req.get("do", "")), req.get("q") if isinstance(req.get("q"), dict) else {}
     q = {str(k): str(v) for k, v in q.items()}
-    v = Visit(req.get("state"), who, req.get("real") is True)
+    v = Visit(req.get("state"), who, req.get("real") is True, str(req.get("broker") or ""))
     v.see(req.get("prices"))
+    v.fills = req.get("fills")
     v.day.tick(v.now())
     said, sound = str(req.get("text") or "").strip()[:500], None
     out = None
@@ -368,7 +440,7 @@ def _run(req: dict, who: str) -> dict:
             if not open_now and not talk.is_distress(said):
                 raise Refused("Aaj ke liye band hai. Kal milte hain." if v.day.rules else "Naya din hai. Pehle aaj ka vaada boliye.")
             out = told.take(said, v.live() and open_now, app.with_key)
-            if not open_now:
+            if not open_now or v.link:                          # with a broker joined, only the broker counts trades
                 out["trades"], out["missing"] = [], 0
             if out["care"]:
                 v.day.log.add(v.today, v.now(), "answer", meant="distress", excuse="other")      # so the helpline stays on screen
