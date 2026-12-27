@@ -55,3 +55,14 @@ def test_a_link_to_a_folded_part_of_the_home_page_still_has_somewhere_to_go():
     assert 'href="/#exist"' in (HERE / "page.html").read_text("utf-8") and 'id="exist"' in folded
     for lang in ("en", "hi"):
         assert (HERE / f"static/call-{lang}.mp3").stat().st_size > 50_000
+
+
+def test_one_type_scale_for_every_page():
+    """Six sizes and two weights, from type.css. A new odd size here is how 25 of them crept in before."""
+    import re
+    from pathlib import Path
+    root = Path(__file__).parents[1] / "apna_circuit"
+    page = (root / "page.html").read_text("utf-8"); app = page[page.index("<style>"):page.index("</style>")]
+    for css in ((root / "static" / "site.css").read_text("utf-8"), app):
+        css = "\n".join(x for x in css.split("\n") if "svg text" not in x)
+        assert not re.findall(r"font-size:\s*[\d.]+(?:px|em|rem)|font:[^;}]*?\b\d+px[/ ]", css) and not re.findall(r"font-weight:\s*\d+", css)
