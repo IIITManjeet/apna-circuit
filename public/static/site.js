@@ -2,6 +2,8 @@
 const $ = q => document.querySelector(q), all = q => [...document.querySelectorAll(q)];
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const keep = { get(k, d) { try { return JSON.parse(localStorage[k]) ?? d; } catch { return d; } }, set(k, v) { try { localStorage[k] = JSON.stringify(v); return true; } catch { return false; } } };
+// A real trading day ends with the day. Its recording is removed even if that page is never opened again.
+try{const d=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});if(localStorage['real:day']&&(localStorage['real:date']??=d)!==d)for(const k of Object.keys(localStorage))if(k.startsWith('real:'))delete localStorage[k]}catch{}
 let english = true; try { english = (localStorage.lang || 'en') === 'en'; } catch { }
 const t = x => typeof x === 'string' ? x : english ? x.e : x.h;
 const mine1 = () => ({ avatar: 'bablu', voice: 'shubh', ...keep.get('profile', {}) });      // what this person chose; Bablu until they do
@@ -18,6 +20,7 @@ function speakLang() {
   $('#tongue').textContent = english ? 'Hinglish' : 'English'; drawn.forEach(f => f());
 }
 $('#tongue').onclick = () => { english = !english; try { localStorage.lang = english ? 'en' : 'hi'; } catch { } speakLang(); };
+try { if (localStorage['real:on']) all('nav a[href="/app"]').forEach(a => { a.href = '/app?real'; }); } catch { }        // back to the day they are in
 all('a[href^="/app"]').forEach(a => a.addEventListener('click', () => { try { localStorage.lang ??= 'en'; } catch { } }));
 // A question with one right answer. A wrong pick explains itself and lets you try again.
 function question(box, q, done) {

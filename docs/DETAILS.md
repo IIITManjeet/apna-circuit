@@ -14,14 +14,14 @@ Everything that did not need to be on the front page. Start with the [README](..
 ## How a day goes
 
 1. **Vaada.** "Agar do loss hue, toh main band karunga, kyunki recover karne mein aur doobta hoon."
-2. **Watch.** Losing trades, booked and open loss, number of trades and stop time are counted by plain code.
+2. **Watch.** Losing trades, booked loss, number of trades and stop time are counted by plain code. In practice, open loss counts too. On a real day we only know what you tell us.
 3. **Call.** At the limit a bell rings, your recording plays, and you are asked: "Ab kya badal gaya?"
 4. **Close.** You close any open position yourself. The app never sells for you.
 5. **Band.** Locked till tomorrow, even if you ignore the call. There is no unlock button. In this demo, a new tab starts a new day.
 
 ## Check before you pay
 
-Paste a message, add a screenshot of it, or say it (after signing in) at `/check`. Fixed rules look for eleven signs of investment fraud, taken from SEBI's warnings and other common tricks. Sarvam Prism then judges each sign by meaning and points at the sentence that shows it. Every explanation is written by us. The page never says that a message is safe.
+Paste a message, add a screenshot of it, or say it (after signing in) at `/check`. Fixed rules look for eleven signs of investment fraud, taken from SEBI's warnings and other common tricks. Sarvam Prism then judges each sign by meaning and points at the sentence that shows it. It can add a sign, and it can drop one of ours only when it is confident that the sign is not there. Every explanation is written by us. The page never says that a message is safe.
 
 **How well it works.** `python tools/bench_check.py` scores 150 messages we wrote, in 10 languages, from recorded replies. On the final 50, written after the thresholds were fixed: 30 of 30 scams caught, and 3 of 20 ordinary messages flagged, one of them a genuine margin notice. A separate tester who had not seen the checker then wrote 40 more in 8 languages: 19 of 20 scams caught, 3 of 20 ordinary messages flagged. It missed a "wrong number" hello that asks for nothing yet. Real messages may do worse. We have not tested on any yet.
 
@@ -29,17 +29,18 @@ Paste a message, add a screenshot of it, or say it (after signing in) at `/check
 
 **Privacy.** A screenshot is sent to Sarvam as it is, and Sarvam keeps it for up to 45 days. The page says so beside the button. In typed messages, phone numbers, account numbers and UPI names that we recognise are covered before the text leaves our server. Screenshots and recordings are not covered. An unusual way of writing one can still slip through. No check is stored unless a person signs in and turns saving on. Saved checks are locked on their device first (AES-256-GCM, `static/vault.js`) with a private code that we never receive, so new checks are stored only as locked text. Checks saved before this existed are locked the next time that person opens the page. If they lose the code, nobody can open them. Sarvam and our server still see a message while it is being checked: that part cannot be locked, because it has to be read. Signing in stores the Google account details, such as the email, the picture and voice they chose, and how many checks they used today. Addresses are kept in the server's memory for the free limits. Feedback is stored when someone sends it. The database rules are in `db/schema.sql`.
 
-**Sign-in.** Anyone can check ten typed messages and three screenshots a day with Sarvam. People on the same internet connection share this. After signing in with Google it is 20 checks a day, ten of them screenshots, and voice too. With your own key there is no limit. "I have already sent money" and the 1930 steps never need an account. If Supabase does not answer, people are treated as guests. If Sarvam does not answer, only the fixed rules run, and the page says so.
+**Sign-in.** Anyone can check ten typed messages and three screenshots a day with Sarvam. People on the same internet connection share this. After signing in with Google it is 20 checks a day, ten of them screenshots, and voice too. All visitors together share 300 checks and 60 screenshots a day. With your own key there is no limit. "I have already sent money" and the 1930 steps never need an account. If Supabase does not answer, people are treated as guests. If Sarvam does not answer, only the fixed rules run, and the page says so.
 
 ## Profile
 
 **Replies in your own voice.** After you record a promise, a box asks if the replies may be in your voice too. It is off by default, and the server also refuses without that yes. Then:
 
 - Only our own fixed sentences are spoken in your voice. Words you typed or said on the call are never put into it. Where a reply quotes the morning, the page plays your real recording.
-- Each reply is heard back by Saaras before it plays. If the words are wrong, or it takes more than 10 seconds, the Bulbul reply plays instead. It was made at the same time, so nothing is lost.
+- Each reply is heard back by Saaras before it plays. If the words are wrong, or making and checking it takes too long (8 seconds to make it, 5 to check it), the Bulbul reply plays instead. It was made at the same time, so nothing is lost.
 - Lines under 40 letters stay with Bulbul. So does any reply about distress.
-- The clip is sent with one request and dropped. We do not create a saved voice. It lives in the browser tab, and "Delete my recording" removes it.
+- The clip is sent with one request and dropped. We do not create a saved voice. On a practice day it lives in the browser tab. On a real day it stays in the browser until the app is next opened on another day. "Delete my recording" removes it at once.
 - It adds about two seconds to a reply.
+- The page asks if it is your own voice and if you are 18 or older. We cannot check either.
 
 A person can pick one of twelve pictures (Bablu is the default) and one of four Bulbul voices, two men and two women, for the call. Choices stay in the browser, and follow the account after sign-in. Where Hindi, Gujarati or Punjabi grammar depends on the speaker, our own sentences change with the voice. The trader's words never do. The pictures are original (`tools/avatars.py`).
 
@@ -60,7 +61,7 @@ The call's sentences are fixed for each language, so no model can change them. T
 
 ## Bring your own Sarvam key
 
-The live site gives each visitor about one free voice round. After that, open "Apni Sarvam key lagaiye" and paste your own key,
+The live site gives each visitor 8 free voice turns a day when practising, about one round, and 30 on a real day. After that, open "Apni Sarvam key lagaiye" and paste your own key,
 or go on in typed demo mode. With your key the app runs on your credits, without our caps. Set `LIVE=off` to need a key from the start.
 The key stays in that browser tab, passes through our server to Sarvam with each request, and is not saved or logged.
 
@@ -83,8 +84,8 @@ first names the pattern and writes the mistake as one plain English line, and th
 
 ## Host it on Vercel
 
-Import this repo and set `SARVAM_API_KEY`. The server stores nothing: each visitor's practice day is kept in their own browser,
-signed. Recordings are sent to Sarvam to be understood and are not saved by us. Use per visitor is capped.
+Import this repo and set `SARVAM_API_KEY`. The server does not store a visitor's day: it is kept in their own browser,
+signed. Accounts, saved checks and feedback are stored in Supabase, as described above. Recordings are sent to Sarvam to be understood and are not saved by us. Use per visitor is capped.
 After changing the page, run `python build_public.py`.
 
 Bablu, Lalach and their story are original drawings. Fonts: Rozha One, Mona Sans and Anek Devanagari (OFL). Icons: Phosphor (MIT). Sign-in: supabase-js (MIT).

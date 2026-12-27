@@ -21,9 +21,9 @@ It is a New Year resolution you can keep: **save more money, by stopping at your
 | Pick up, and try to talk your way out | It answers with your own words. The lock does not move |
 | Open [Check](https://apna-circuit-tau.vercel.app/check) and tap **Try an example**, or **Use a screenshot** | The signs of fraud, each with the exact words that show it |
 
-Say the promise yourself if you can. The example has no recording, so only your own promise comes back in your own voice. Each visitor gets one free voice round. After that, you can type, or add your own Sarvam key.
+Say the promise yourself if you can. The example has no recording, so only your own promise comes back in your own voice. Each visitor gets a small number of free voice turns a day (8 when practising, 30 on a real day), and all visitors share a daily total. After that, you can type, or add your own Sarvam key.
 
-**326 automated tests** run on every change. When Sarvam cannot be reached, you can still set a limit by hand. The lock and the 1930 fraud helpline steps still work, and a check says that it was not done properly.
+**422 automated tests** run on every change. When Sarvam cannot be reached, you can still set a limit by hand. The lock and the 1930 fraud helpline steps still work, and a check says that it was not done properly.
 
 ## 2. How Sarvam does the work
 
@@ -44,10 +44,10 @@ flowchart TD
 | **Sarvam-105B** | Finds the limit and the exact reason, and what an excuse really means |
 | **Sarvam Prism** | Judges eleven signs of fraud in one request, and watches the call for distress |
 | **Sarvam Vision** (Document AI) | Reads a screenshot of a message |
-| **Bulbul v4** | Speaks on the call in four voices, and reads all 13 lessons |
+| **Bulbul v4 Flash** | Speaks on the call in four voices, and reads all 13 lessons |
 | **Instant Voice Cloning** | If you agree, the longer replies on the call are in your own voice. It is off until you tick the box |
 | **Mayura** | A second try when a language is hard to understand: it turns the words into English. Never shown |
-| **EmbeddingGemma** on Token Factory | Finds when you are repeating an old mistake |
+| **EmbeddingGemma** on Token Factory | Finds when you are repeating an old mistake, if you have saved notes |
 
 When a Sarvam model has worked, the app shows **Sarvam at work**: the models that really answered just now, and how long they took.
 
@@ -65,13 +65,25 @@ Apna Circuit adds a pause at the three moments when the money goes:
 2. **After a loss.** The next BUY asks: how much is gone, and will the next trade win it back?
 3. **Before you pay a stranger.** Paste a "sure profit" message or add a screenshot. After signing in, you can also say it aloud.
 
-**On a real trading day.** [Real day mode](https://apna-circuit-tau.vercel.app/app?real) works beside any broker, with no key and no connection. You trade in your broker's app and enter each result here: **Loss** or **Profit**, and the amount. At your limit, your own voice calls, and the app shows how to turn on the kill switch at Zerodha, Upstox, Groww or Dhan. It cannot stop your real trading by itself, and it depends on you entering the truth.
+**On a real trading day.** [Real day mode](https://apna-circuit-tau.vercel.app/app?real) works beside any broker, with no key and no connection. After each trade, you say one line:
+
+> *"Paanch sau gaya, ab recover karta hoon."* (I lost five hundred, I will recover it now.)
+
+| Sarvam | From that one line |
+|---|---|
+| Saaras | Hears it |
+| Sarvam-105B | Finds the loss, ₹500. You say if it is right before it counts |
+| Prism | Notices words that sound like chasing a loss |
+| EmbeddingGemma | Looks for the same mistake in your old notes, if you have any |
+| Voice Cloning | Suggests a pause in your own voice, **before** your limit, if you allowed it |
+
+The pause is only a suggestion. Your own limit is what closes the day, and then the app links to the kill switch pages of Zerodha, Upstox, Groww and Dhan. On an iPhone, you can set the page to open when you leave your broker's app. We have not tried that on a real phone yet, and it may also open at other moments, such as when you pull down notifications. It cannot stop your real trading by itself, and it depends on you telling the truth.
 
 ## 4. What is different
 
 - The voice that stops you is **yours**, with **your** reason. It is not a warning from an app.
 - The app quotes you and never argues, so there is nothing to win against.
-- If your limit is in rupees, an open loss counts too, so holding on does not hide it.
+- In practice, if your limit is in rupees, an open loss counts too, so holding on does not hide it. On a real day we only know what you tell us.
 - It can be used by listening, by typing, or by keyboard alone. Even the charts can be heard.
 
 ## 5. What we tested, and what we found
@@ -81,21 +93,29 @@ Apna Circuit adds a pause at the three moments when the money goes:
 | 50 messages we wrote after its thresholds were fixed | 30 of 30 scams caught, 3 of 20 ordinary ones flagged |
 | [40 messages](tools/messages40.json) by an AI tester that had not seen the checker | 19 of 20 scams caught, 3 of 20 ordinary ones flagged |
 | 26 answers in 6 languages, sorted by Sarvam-105B | 26 of 26 right |
-| Seven replies in a cloned voice, in 4 languages, using AI voices as the people | All seven had the right words, and each was closest to the right person. Very short Hindi lines went wrong in 7 of 8 tries, so Bulbul says those |
+| Seven longer replies in a cloned voice, in 4 languages, using AI voices as the people | All seven had the right words, and each was closest to the right person. Very short Hindi lines went wrong in 7 of 8 tries, so Bulbul says those |
+| [60 sentences](tools/told60.json) about a trade, in 10 languages, by an AI tester that had not seen our prompts | First run: 54 of 60 trades right, 3 wrong amounts shown (you confirm before it counts), 20 of 20 warning signs noticed, 0 of 40 calm ones flagged. After fixes on the same set: 55 to 56 trades right |
+| [40 sentences](tools/told40.json) we wrote ourselves and then tuned on | 37 to 38 trades right, 11 of 11 warning signs, 0 of 29 calm ones flagged ([all replies](tools/told_results.json)) |
+| 30 promises, three times each, in 10 languages. We tuned on these | 89 of 90 limits right, none invented. You see the limits before you seal them |
+| [24 lines of despair and 16 ordinary bad-day lines](tools/despair.json). We tuned on these | Help shown for all 24, and for none of the 16. Outside Hindi and English, native speakers still have to check the words |
+| 16 of those 40 spoken aloud by AI voices | 15 fully right, about 1.3 seconds after the person stops |
 | Six sample chat screenshots | All read correctly. Five of five scams caught, the family chat was not flagged |
-| Six AI testers told to break the app | They found real bugs. The serious ones are now fixed ([#9](https://github.com/IIITManjeet/apna-circuit/pull/9), [#10](https://github.com/IIITManjeet/apna-circuit/pull/10), [#11](https://github.com/IIITManjeet/apna-circuit/pull/11), [#16](https://github.com/IIITManjeet/apna-circuit/pull/16)) |
+| Eleven AI testers, in two rounds, told to break the app and our claims | They found real bugs, and some claims here that were too strong. We fixed the serious ones and corrected the claims ([#9](https://github.com/IIITManjeet/apna-circuit/pull/9), [#10](https://github.com/IIITManjeet/apna-circuit/pull/10), [#11](https://github.com/IIITManjeet/apna-circuit/pull/11), [#16](https://github.com/IIITManjeet/apna-circuit/pull/16)) |
 
 These sets are small, and an AI helped to write them. Real scams may be harder.
 
-**Your privacy.** Your recording goes to Sarvam to be understood. We do not keep it, and your browser does. Sarvam may keep what it receives, under its own rules. If you ask for replies in your own voice, the first 15 seconds of your recording go to Sarvam again with each reply. No voice is saved in our app. New saved checks are encrypted on your own device before they are stored, so we cannot read them. In typed messages, the phone, account and UPI details that we recognise are covered before they go to Sarvam. [More on privacy](docs/DETAILS.md#check-before-you-pay).
+**Your privacy.** Your recording goes to Sarvam to be understood. We do not keep it, and your browser does. Sarvam may keep what it receives, under its own rules. If you ask for replies in your own voice, the first 15 seconds of your recording go to Sarvam again with each reply, and the finished reply goes back once to be checked. No voice is saved in our app. New saved checks are encrypted on your own device before they are stored, so we cannot read them. If you sign in, we can still see your email and when a check was saved. In messages and notes that you type, the phone, account and UPI details that we recognise are covered before they go to Sarvam. Recordings and screenshots go as they are. [More on privacy](docs/DETAILS.md#check-before-you-pay).
 
 ## What it does not do yet
 
-- **No real broker is connected.** The practice market uses pretend money, and on a real day you enter your own results.
+- **No real broker is connected.** The practice market uses pretend money, and on a real day you tell it your own results.
 - We have not shown that it changes habits. That needs real traders. [Tell us what did not work](https://apna-circuit-tau.vercel.app/community).
 - A limit on the number of losses counts only closed trades. It is for people who only buy options. Results are before charges.
 - A real day stays in your browser until the next day, on one device. Clearing the browser removes it. The amounts you enter pass through our server to be counted, and we do not store them.
 - The practice day lives in one browser tab. A new tab, or "Demo only: start again", gives a new day. A real broker's lock would not work like that.
+- The call works only while the page is open. It cannot ring a closed phone.
+- Someone who knows how can go back to an older copy of their own day. This is a promise to yourself, not a guard against you.
+- Not tested yet on Android, or by a real trader.
 - The sentences on the call still need a check by native speakers.
 
 No tips, no market views. Not investment advice.

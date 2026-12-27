@@ -89,4 +89,21 @@ def test_the_page_keeps_its_pauses():
     """Small guards against someone removing these by mistake. The browser runs cover how they behave."""
     page = (Path(__file__).parents[1] / "apna_circuit" / "page.html").read_text("utf-8")
     assert "if(knows&&!pause&&!adding)return buyNow();" in page and "...(pause?[gone(),fresh()]:[]),...(adding?[more2()]:[])" in page
-    assert "$('shutAll').hidden=!['close_first','locking'].includes(s.state)" in page and "$('quiet').onclick=()=>{clearInterval(ringer)" in page
+    assert "$('shutAll').hidden=!['close_first','locking'].includes(s.state)" in page and "$('quiet').onclick=()=>{bell.stop()" in page
+
+
+def test_the_bell_is_a_file_so_the_silent_switch_does_not_mute_it():
+    here = Path(__file__).parents[1] / "apna_circuit"
+    page = (here / "page.html").read_text("utf-8")
+    assert (here / "static" / "bell.mp3").stat().st_size > 20_000 and "src:'/static/bell.mp3'" in page and "bell.ring(true);navigator.vibrate" in page
+
+
+def test_the_published_site_has_every_sound_and_picture():
+    """The bell was once left out of git: it worked here and was silent on the site. On a fresh copy this fails if a file is missing."""
+    import subprocess
+    root = Path(__file__).parents[1]; ours, site = root / "apna_circuit" / "static", root / "public" / "static"
+    kept = set(subprocess.run(["git", "ls-files", "public/static", "apna_circuit/static"], cwd=root, capture_output=True, text=True).stdout.split("\n"))
+    for f in ours.iterdir():
+        if f.is_file():
+            assert (site / f.name).read_bytes() == f.read_bytes(), f.name
+            assert not kept - {""} or {f"public/static/{f.name}", f"apna_circuit/static/{f.name}"} <= kept, f.name

@@ -135,6 +135,9 @@ def test_english_is_asked_for_only_when_no_limit_was_found(shop, monkeypatch):
             return {"choices": [{"message": {"content": json.dumps(dict.fromkeys(("max_losses", "max_daily_loss", "max_trades", "stop_time", "why")))}}]}
         return real(path, **kw)
     monkeypatch.setattr(sarvam, "_post", post)
-    assert sarvam.understand("x", "ta")[0].max_losses == 2 and calls == ["/v1/chat/completions", "/translate", "/v1/chat/completions"]
-    with pytest.raises(sarvam.SarvamError):
+    assert sarvam.understand("x", "ta")[0].max_losses == 2
+    chats = [c for c in calls if c != "/v2/systemone"]          # Prism's own checks run beside it
+    assert chats == ["/v1/chat/completions", "/translate", "/v1/chat/completions"]
+    monkeypatch.setattr(sarvam, "in_english", lambda *a: "")
+    with pytest.raises(sarvam.SarvamError):                       # still nothing: we ask again, never guess
         sarvam.understand("x", "hi")

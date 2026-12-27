@@ -31,7 +31,7 @@ def call(monkeypatch):
         raise sarvam.SarvamError("not here")
     monkeypatch.setattr(sarvam, "_post", post)
     monkeypatch.setattr(app, "look_closer", lambda said, before, lang: {"kind": "distress" if "mar" in said else "continue", "excuse": "recover", "words": said})
-    monkeypatch.setattr(app, "understand", lambda said, lang: (web.from_json({"max_losses": 2}), "ghar ka paisa hai"))
+    monkeypatch.setattr(app, "understand", lambda said, lang, run=None: (web.from_json({"max_losses": 2}), "ghar ka paisa hai"))
     v = web.Visit(None, "1.1.1.1"); v.hear_promise("Agar do loss hue, kyunki ghar ka paisa hai", None, 2); v.confirm()
     for _ in range(2):
         v.order("NIFTY CE", "buy"); v.drop("NIFTY CE"); v.order("NIFTY CE", "sell")
