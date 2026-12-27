@@ -79,3 +79,36 @@ def test_every_picture_the_pages_ask_for_exists():
     text = "".join(p.read_text() for p in [*HERE.glob("*.html"), *(HERE / "static").glob("*.js")])
     asked = set(re.findall(r"/static/([\w-]+\.\w+)", text))
     assert not [a for a in asked if not (HERE / "static" / a).is_file()]
+
+
+def spoken_note(monkeypatch, reply, danger=0.01):
+    seen, other = [], fake(danger=danger)
+    def post(path, **kw):
+        seen.append((path, kw))
+        if path == "/v2/dictate":
+            if isinstance(reply, Exception):
+                raise reply
+            return reply
+        if path == "/speech-to-text":
+            return {"transcript": "umm loss recover karna tha"}
+        return other(path, **kw)
+    monkeypatch.setenv("SARVAM_API_KEY", "k"); monkeypatch.setattr(sarvam, "_post", post); monkeypatch.setattr(web, "METER", web.Meter()); monkeypatch.setattr(web, "DAILY", web.Meter(160, 10**9, 86400))
+    out = web.run({"do": "/api/note", "audio": base64.b64encode(b"x" * 400).decode(), "kind": "audio/webm"}, "3.3.3.9")["result"]
+    return out, seen
+
+
+def test_a_spoken_note_is_kept_clean_but_judged_as_it_was_said(monkeypatch):
+    out, seen = spoken_note(monkeypatch, {"text": "Loss recover karna tha.", "transcript": "umm matlab loss loss recover karna tha"})
+    assert out["text"] == "Loss recover karna tha." and [p for p, _ in seen].count("/speech-to-text") == 0
+    assert "umm matlab" in str([kw for p, kw in seen if p == "/v2/systemone"])
+
+
+def test_words_of_despair_are_never_tidied_away(monkeypatch):
+    out, _ = spoken_note(monkeypatch, {"text": "Aaj loss hua.", "transcript": "aaj loss hua, main mar jaunga"}, danger=0.9)
+    assert out["care"] and "mar jaunga" in out["text"]
+
+
+@pytest.mark.parametrize("reply", [sarvam.SarvamError("down"), {"text": "", "transcript": ""}, {}])
+def test_without_dictate_the_note_is_still_heard(monkeypatch, reply):
+    out, _ = spoken_note(monkeypatch, reply)
+    assert out["text"] == "umm loss recover karna tha"
