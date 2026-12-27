@@ -23,9 +23,9 @@ It is a New Year resolution you can keep: **save more money, by stopping at your
 | Open the [sample broker](https://apna-circuit-tau.vercel.app/app?real&sample) and only say your promise | Made-up trades arrive by themselves, are counted without typing, and the call comes at your limit |
 | Open [Check](https://apna-circuit-tau.vercel.app/check) and tap **Try an example**, or **Use a screenshot** | The signs of fraud, each with the exact words that show it |
 
-Say the promise yourself if you can. The example has no recording, so only your own promise comes back in your own voice. Each visitor gets a small number of free voice turns a day (8 when practising, 30 on a real day), and all visitors share a daily total. After that, you can type, or add your own Sarvam key.
+Say the promise yourself if you can. The example has no recording, so only your own promise comes back in your own voice. There are 8 free voice turns in each practice day and 30 in a real day, with a limit for each internet address and a daily total for everyone. After that, you can type, or add your own Sarvam key.
 
-**533 automated tests** run on every change. When Sarvam cannot be reached, you can still set a limit by hand. The lock and the 1930 fraud helpline steps still work, and a check says that it was not done properly.
+**561 automated tests** run on every change. When Sarvam cannot be reached, you can still set a limit by hand. The lock and the 1930 fraud helpline steps still work, and a check says that it was not done properly.
 
 ## 2. How Sarvam does the work
 
@@ -84,7 +84,7 @@ Apna Circuit adds a pause at the three moments when the money goes:
 
 The pause is only a suggestion. Your own limit is what closes the day, and then the app links to the kill switch pages of Zerodha, Upstox, Groww and Dhan. On an iPhone, you can set the page to open when you leave your broker's app. We have not tried that on a real phone yet, and it may also open at other moments, such as when you pull down notifications. It cannot stop your real trading by itself, and it depends on you telling the truth.
 
-**Why not just use the broker's own lock?** Do use it. Groww, Dhan, Upstox, FYERS and Angel One can close positions at a loss amount you set, and a lock that acts by itself is stronger than any reminder. We link to these pages. Apna Circuit is for the part they leave out: *your* reason, in *your* voice, a limit on the *number* of losses, and the moment before you raise the limit or open the app again. Zerodha has a kill switch, but we did not find an automatic exit at a loss amount there. We have not shown that hearing yourself works better than a plain reminder.
+**Why not just use the broker's own lock?** Do use it. [Groww](https://groww.in/blog/safe-exit-on-groww), [Dhan](https://dhan.co/support/orders-and-positions/pandl-exit/how-does-set-p-and-l-exit-work/), Upstox, [FYERS](https://support.fyers.in/portal/en/kb/articles/how-do-i-place-smart-exit-in-fyers) and [Angel One](https://www.angelone.in/news/product-updates/set-your-exit-triggers-now-protect-your-positions) can close positions at a loss amount you set, and a lock that acts by itself is stronger than any reminder. Apna Circuit is for the part they leave out: *your* reason, in *your* voice, a limit on the *number* of losses, and the moment before you raise the limit or open the app again. Zerodha has a kill switch, but we did not find an automatic exit at a loss amount there. We have not shown that hearing yourself works better than a plain reminder.
 
 ## 4. What is different
 
@@ -163,7 +163,7 @@ Open `.env` and put your key after `SARVAM_API_KEY=`. You can get one at [dashbo
 python -m apna_circuit serve
 ```
 
-Open **http://localhost:8000**, go to Practise, and tap **Use an example promise**. Use `localhost`, not an IP address, because browsers allow the microphone only there or on https.
+Open **http://localhost:8000**, go to Practise, and tap **Use an example promise**. Use `localhost`, because browsers allow the microphone only there or on https. This small server runs practice, the lessons, notes and the check for typed messages. The real day, screenshots and the live talk need the hosted version ([how](docs/DETAILS.md)).
 
 **5. Run the tests** (no key needed)
 

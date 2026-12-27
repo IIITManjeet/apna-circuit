@@ -23,7 +23,7 @@ It is off until a key is set. The words of a mail go to Cowork, then through our
 
 ## Instructions for the agent
 
-> Look at mails from the last 24 hours that give a trading tip, promise a profit, or ask for money, a deposit, a login or an app. For each one, call `check_message` with only the words of the mail. Leave out names and numbers.
+> Look at mails from the last 24 hours that give a trading tip, promise a profit, or ask for money, a deposit, a login or an app. For each one, call `check_message` with only the words of the mail. Leave out names and numbers. It takes 2,000 letters at a time: send a longer mail in parts, and always include its end.
 >
 > Tell me in Hinglish, in at most six lines: who sent it, the exact words that are a warning sign, and "Is mail se paisa mat bhejna" if the tool says so. If the tool finds nothing, do not say the mail is safe.
 >
