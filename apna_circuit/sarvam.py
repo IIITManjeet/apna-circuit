@@ -54,7 +54,8 @@ rules: one item for each limit they said
         trades (the most trades they will take today), time (no new trades after this time)
   value: digits only for losses, rupees and trades. 24-hour HH:MM for time
   words: the few words that say this limit, copied exactly from the trader
-why: the reason they gave for stopping, copied exactly from their words, without the word for "because". null if they gave no reason
+why: the reason they gave, such as whose money it is or what it is for, copied exactly from their words, without the word for "because".
+  Saying that they will stop is not a reason. null if they gave no reason
 Numbers in Hinglish: ek 1, do 2, teen 3, char 4, paanch 5. "Do" at the start of a sentence is the number 2, not the English word.
 paanch hazaar = 5000, dedh hazaar = 1500, dhai hazaar = 2500, ek lakh = 100000.
 Examples: "do loss hue toh band" -> losses 2. "aaj sirf teen trade" -> trades 3. "teen hazaar gaya toh bas" -> rupees 3000. "11 baje ke baad band" -> time 11:00.
@@ -273,6 +274,22 @@ def in_english(text: str, lang: str) -> str:
         return ""
 
 
+def limits(rules: list, text: str) -> dict:
+    """The limits they really said. One without their own words is dropped, and so are zeros and the same words counted twice."""
+    whole, used = {}, []
+    for r in rules:
+        name, words = KIND[r["kind"]], exact(r["words"], text)
+        value = re.search(r"\d{1,2}:\d{2}" if name == "stop_time" else r"\d[\d,]*(?:\.\d+)?", str(r["value"]))
+        if not words or not value or name in whole:
+            continue
+        value = value.group() if name == "stop_time" else float(value.group().replace(",", ""))
+        if not value or any(value == v and (words in w or w in words) for v, w in used):
+            continue
+        used.append((value, words))
+        whole[name] = value.zfill(5) if name == "stop_time" else int(value) if value == int(value) else value
+    return whole
+
+
 def understand(text: str, lang: str = "hi") -> tuple[Rules, str]:
     """The limits, and the trader's own reason in their exact words.
 
@@ -282,12 +299,11 @@ def understand(text: str, lang: str = "hi") -> tuple[Rules, str]:
         content = _ask(PROMPT, speech, "trading_rules", SCHEMA)
         try:
             d = json.loads(content)
-            said = {KIND[r["kind"]]: r["value"].strip() for r in d["rules"] if exact(r["words"], text)}      # a limit without their words is not theirs
-            whole = {k: v if k == "stop_time" else json.loads(v.replace(",", "")) for k, v in said.items()}
-            why = d.get("why")
+            whole = limits(d["rules"], text)
+            why = re.sub(r"^(kyunki|kyonki|because|क्योंकि|कारण|কারণ|કારણ કે|ਕਿਉਂਕਿ|ఎందుకంటే|ಏಕೆಂದರೆ|കാരണം|ஏனென்றால்|କାରଣ)[\s,]+", "", exact(d.get("why"), text), flags=re.I)
         except (KeyError, TypeError, AttributeError, ValueError) as e:
             raise SarvamError("Could not understand the rule. Please say it again.") from e
-        return rules_from_json(json.dumps(whole)), exact(why, text)
+        return rules_from_json(json.dumps(whole)), why
     try:
         return ask(text)
     except SarvamError as e:
