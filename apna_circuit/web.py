@@ -21,9 +21,9 @@ from datetime import date, datetime, time, timedelta
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import urlparse
 
-from . import app, brokers, check, notes, people, talk, told
+from . import agent, app, before, brokers, check, notes, people, talk, told
 from .day import Day, MemoryBroker, MemoryLog, Refused, from_json, to_json
-from .sarvam import OWN_KEY, WORKED, SarvamError, check_key, hear_bytes, read_picture
+from .sarvam import OWN_KEY, WORKED, SarvamError, check_key, dictate, hear_bytes, read_picture
 
 # The practice day follows the clock in India, wherever this server runs.
 os.environ["TZ"] = "IST-5:30"
@@ -65,6 +65,10 @@ class Meter:
         self.each, self.all_day, self.window = each, all_day, window
         self.guard, self.seen, self.day, self.total = threading.Lock(), defaultdict(deque), None, 0
 
+    def full(self, who: str) -> bool:
+        with self.guard:
+            return self.day == date.today() and (self.total >= self.all_day or sum(clock.time() - t <= self.window for t in self.seen.get(who, ())) >= self.each)
+
     def allow(self, who: str) -> bool:
         with self.guard:
             now, today = clock.time(), date.today()
@@ -97,6 +101,7 @@ def address(ip: str) -> str:
 
 
 GUEST_SHOTS, SHOTS = Meter(3, 60, 86400), Meter(10, 60, 86400)      # each screenshot costs half a rupee
+TALKS = Meter(2, 40)                                   # live talks: about five rupees each at most, on our credits
 OWN_VOICES = Meter(8, 150, 86400)                     # replies in their own voice, about a quarter of a rupee each
 GUESTS = Meter(10, 300, 86400)         # message checks without signing in. Judges and families often share one address
 
@@ -286,7 +291,7 @@ class Visit(app.Practice):
 
     def view(self) -> dict:
         key = "own" if OWN_KEY.get() else "trial" if self.live() else "needed"
-        view = {**super().view(), "key": key, "real": self.real, "brokers": brokers.ready() if self.real else []}
+        view = {**super().view(), "key": key, "real": self.real, "brokers": brokers.ready() if self.real else [], "agent": bool(agent.setup())}
         if self.real:
             view["trades"] = [{"time": s[4][11:16], "result": int(float(s[3])) - 10**8} for s in self.broker.orders[1::2]][::-1]
             view["orders"] = []
@@ -409,9 +414,9 @@ def _run(req: dict, who: str) -> dict:
     v.see(req.get("prices"))
     v.fills = req.get("fills")
     v.day.tick(v.now())
-    said, sound = str(req.get("text") or "").strip()[:500], None
+    said, sound, tidy = str(req.get("text") or "").strip()[:500], None, ""
     out = None
-    if path in ("/api/promise", "/api/answer", "/api/pick", "/api/note", *(("/api/say", "/api/pause") if v.real else ())):
+    if path in ("/api/promise", "/api/answer", "/api/pick", "/api/note", *(("/api/say", "/api/pause", "/api/why") if v.real else ())):
         if path == "/api/promise" and q.get("plain"):            # set by hand, with no AI at all
             v.off = True
         if path in ("/api/answer", "/api/pick") and not v.day._last("limit_hit"):      # nothing to answer: do not spend a turn on it
@@ -423,7 +428,14 @@ def _run(req: dict, who: str) -> dict:
             raise ValueError(OVER)
         if path != "/api/pick" and req.get("audio"):
             data, name = sound_of(req)
-            said = hear_bytes(data, name) if v.live() else ""
+            if path == "/api/note" and v.live():
+                try:
+                    tidy, said = dictate(data, name)
+                except SarvamError as e:                         # the plain words are still worth keeping
+                    print("Dictate skipped:", e)
+                    said = hear_bytes(data, name)
+            else:
+                said = hear_bytes(data, name) if v.live() else ""
         if path == "/api/promise":
             if v.live() and not said:
                 raise ValueError("Apni limit boliye ya likhiye.")
@@ -445,18 +457,42 @@ def _run(req: dict, who: str) -> dict:
             if out["care"]:
                 v.day.log.add(v.today, v.now(), "answer", meant="distress", excuse="other")      # so the helpline stays on screen
                 out.update(v.tell(talk.CARE[0], [(*talk.CARE[1:], "")]))
+        elif path == "/api/why":
+            if not said:
+                raise ValueError("Kuch sunai nahi diya. Phir boliye.")
+            if v.day.tick(v.now()) != "watching" and not talk.is_distress(said):
+                raise Refused("Aaj ke liye band hai. Kal milte hain." if v.day.rules else "Naya din hai. Pehle aaj ka vaada boliye.")
+            out = before.take(said, v.live())
+            if out["care"]:
+                v.day.log.add(v.today, v.now(), "answer", meant="distress", excuse="other")
+                out.update(v.tell(talk.CARE[0], [(*talk.CARE[1:], "")]))
+            elif out["signs"]:
+                out.update({k: x for k, x in v.tell("", before.reply(out["signs"])).items() if k != "text"})
         elif path == "/api/pause":
             own_voice(v, req, who)
             out = v.pause(q.get("sign", ""))
         elif path == "/api/note":
             if not said:
                 raise ValueError("Kuch sunai nahi diya. Likh kar bhejiye.")
-            out = {**notes.take(check.hidden(said), v.live(), app.with_key), "text": said}      # phone, account and UPI details stay here
+            said = said[:500]
+            out = notes.take(check.hidden(said), v.live(), app.with_key)      # phone, account and UPI details stay here. It judges the words as spoken, not the tidy ones
+            out["text"] = said if out["care"] or not tidy else tidy[:500]
         else:
             if not said:
                 raise ValueError("Kuch sunai nahi diya. Likh kar bhejiye.")
             own_voice(v, req, who)
             out = v.answer(said)
+    elif path == "/api/agent":
+        if v.day.state(v.now()) != "locked":
+            raise ValueError("Yeh baatcheet din band hone ke baad khulti hai.")
+        if not agent.setup() or os.environ.get("LIVE", "on") == "off" or TALKS.full(who):
+            raise ValueError("Seedhi baatcheet abhi band hai.")
+        out = agent.address()
+        TALKS.allow(who)                                       # a talk that could not start is not counted
+    elif path == "/api/heard":                                  # what was said in the live talk, checked with the same words as everywhere else
+        out = {"care": talk.is_distress(said)}
+        if out["care"] and v.day._last("promise"):
+            v.day.log.add(v.today, v.now(), "answer", meant="distress", excuse="other")
     elif path == "/api/key":
         if not OWN_KEY.get():
             raise ValueError("Pehle apni key daaliye.")

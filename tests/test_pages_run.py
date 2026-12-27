@@ -111,3 +111,11 @@ def test_lists_are_built_again_only_when_they_change():
     code = page[page.index("const same="):].split("\n")[0]
     out = subprocess.run([NODE, "-e", code + "\nconst b={};console.log([same(b,[1]),same(b,[1]),same(b,[1,2]),same(b,[]),same(b,[])].map(Boolean).join())"], capture_output=True, text=True).stdout
     assert out.strip() == "false,true,false,false,true"
+
+
+def test_every_lesson_card_has_the_same_shape_and_a_place_on_the_shelf():
+    css, lib = (HERE / "static/site.css").read_text("utf-8"), (HERE / "static/library.js").read_text("utf-8")
+    assert "grid-auto-rows:1fr" in css and 'id="all"' in (HERE / "learn.html").read_text("utf-8")
+    import re
+    ids = re.findall(r"^  \{ id: '(\w+)'", lib, re.M); shelf = lib[lib.index("const SHELF"):lib.index("const shelf")]
+    assert len(ids) == 13 and all(i in shelf for i in ids)
