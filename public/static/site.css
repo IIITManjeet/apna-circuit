@@ -112,3 +112,4 @@ mark{background:#f6c9c2;color:inherit;border-radius:4px;padding:1px 3px;box-deco
 @media(min-width:700px){.lib{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}}@media(min-width:1000px){.lib{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .lib .time figure{background:#f6e6bf}.lib .limit figure{background:#f4dfd3}.lib .safe figure{background:#dde8d8}
 .all13{margin-top:56px;padding-top:28px;border-top:1px solid var(--rule)}#wall:empty:not(.signs){min-height:900px}
+.top .brand{display:flex;align-items:center;gap:9px}.top .brand::before{content:"";width:32px;height:32px;flex:none;background:url(/static/mark.svg) center/contain no-repeat}@media(max-width:350px){.top .brand{gap:6px}.top .brand::before{width:26px;height:26px}}

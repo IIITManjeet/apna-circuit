@@ -1,4 +1,4 @@
-# Apna Circuit
+# <img src="apna_circuit/static/logo.svg" width="38" alt=""> Apna Circuit
 
 ![Your own voice calls you before the next bad trade](assets/banner.jpg)
 
