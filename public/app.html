@@ -76,7 +76,7 @@ header .me{display:block;width:40px;height:40px;border-radius:50%;overflow:hidde
 @media(forced-colors:active){button,select{border:1px solid ButtonText!important}.dots i{border:1px solid CanvasText}.dots i.hit{forced-color-adjust:none;background:Highlight}.pages a::before{forced-color-adjust:none;background:CanvasText}.pages a[aria-current],[aria-selected=true],dialog button.yes{outline:3px solid Highlight}}
 .work{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0;font-size:14px;color:var(--dim)}.work b{flex-basis:100%;font-size:14px;color:var(--hi)}.work span{border:1px solid var(--line);border-radius:7px;padding:3px 8px;background:var(--box);color:var(--ink)}
 @media(max-height:600px){.wrap:has(#call:not([hidden])) .art{display:none}}
-.about{font-size:18px;line-height:1.4;padding:4px 2px 2px}.about b{color:var(--hi)}body:has(#morning:not([hidden])) .tape{display:none}@media(max-width:999px){.wrap:has(#morning:not([hidden])) .art{display:none}#morning .cert{padding:26px 24px 20px}}
+.here{font-size:15px;color:var(--dim);padding:9px 12px}.here b{color:var(--hi)}.past.real{border-left-color:var(--act)}@media(max-width:999px){.wrap:has(#dayView:not([hidden])):not(:has(#call:not([hidden]))) .art{display:none}#dayView #chart{height:clamp(150px,24svh,230px)}#dayView .limit{padding:8px 12px}}.about{font-size:18px;line-height:1.4;padding:4px 2px 2px}.about b{color:var(--hi)}body:has(#morning:not([hidden])) .tape{display:none}@media(max-width:999px){.wrap:has(#morning:not([hidden])) .art{display:none}#morning .cert{padding:26px 24px 20px}}
 </style>
 </head>
 <body>
@@ -125,7 +125,7 @@ header .me{display:block;width:40px;height:40px;border-radius:50%;overflow:hidde
 
   <section id="dayView" hidden><h1 class="sr">Practice din</h1>
     <div class="halt" id="closeFirst" hidden>Circuit lag gaya. Khuli position aap khud band kijiye, phir aaj ke liye lock.<button id="callAgain" style="margin-top:10px;color:#fff;border-color:#fff">Call par wapas jaaiye</button></div>
-    <div class="box" id="limitBox"><h2><span>Mera circuit</span><span id="others"></span></h2>
+    <div class="box" id="limitBox"><p class="here"><b>Trade yahin kijiye, pretend paise se.</b> <span>Koi broker juda nahi hai. Daam banaye hue hain.</span></p><h2><span>Mera circuit</span><span id="others"></span></h2>
       <div class="limit"><div class="dots" id="dots" role="img"></div><div><div class="big flap" id="count" role="img"></div><br><span class="soft" id="countName"></span></div><div class="right"><div class="big flap" id="result" role="img"></div><br><span class="soft">booked P&amp;L</span></div></div></div>
     <div class="box" id="chartBox"><div class="tabs" id="tabs" role="tablist"></div><canvas id="chart" role="img"></canvas>
       <p id="next" class="soft" style="margin:10px 12px 0;font-weight:600;color:var(--hi)" hidden></p>
@@ -142,6 +142,7 @@ header .me{display:block;width:40px;height:40px;border-radius:50%;overflow:hidde
     <button id="forget" hidden>Meri recording mita dijiye</button>
     <button id="callBack">Call par wapas jaaiye</button>
     <button id="fresh">Demo: phir se shuru kijiye</button>
+    <a class="past real" href="/#exist"><b>Yeh lock sirf practice ka hai.</b>Asli trading rokne ke liye apne broker ka kill switch lagaiye. Dekhiye kaise.</a>
     <p><a href="/community">Kaisa laga? Do minute mein bataiye</a></p>
     <p class="soft">Investment advice nahi. “Phir se shuru kijiye” sirf demo mein hai, asli broker ke saath nahi hoga.</p>
   </section>
@@ -175,7 +176,7 @@ const engraveAll=()=>document.querySelectorAll('.cert').forEach(engrave);
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
 let chosen='shubh';try{const m=JSON.parse(localStorage.profile||'{}');chosen=m.voice||chosen;if(/^[a-z-]+$/.test(m.avatar||''))$('face').src=`/static/a-${m.avatar}.svg`}catch{}
 let st=null,screen='',sound=null,onCall=0,ringer=null,ctx=null,playing=null,redo=false;
-const STATES={watching:['Live','on'],not_watching:['Data ruka hai','bad'],close_first:['Sirf exit','bad'],locking:['Lock lag raha','bad'],locked:['Band','bad'],over:['Market band',''],promise_needed:['Vaada baaki','']};
+const STATES={watching:['Practice','on'],not_watching:['Data ruka hai','bad'],close_first:['Sirf exit','bad'],locking:['Lock lag raha','bad'],locked:['Band','bad'],over:['Market band',''],promise_needed:['Vaada baaki','']};
 
 function fail(m){$('err').textContent=m;$('err').hidden=false;clearTimeout(fail.t);fail.t=setTimeout(()=>$('err').hidden=true,10000)}
 // Hosted version: this browser keeps the day (signed by the server) and moves the pretend prices.
