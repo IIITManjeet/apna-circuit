@@ -98,7 +98,7 @@ The pause is only a suggestion. Your own limit is what closes the day, and then 
 | 26 answers in 6 languages, sorted by Sarvam-105B | 26 of 26 right |
 | Seven longer replies in a cloned voice, in 4 languages, using AI voices as the people | All seven had the right words, and each was closest to the right person. Very short Hindi lines went wrong in 7 of 8 tries, so Bulbul says those |
 | [60 sentences](tools/told60.json) about a trade, in 10 languages, by an AI tester that had not seen our prompts | First run: 54 of 60 trades right, 3 wrong amounts shown (you confirm before it counts), 20 of 20 warning signs noticed, 0 of 40 calm ones flagged. After fixes on the same set: 55 to 56 trades right |
-| [40 sentences](tools/told40.json) we wrote ourselves and then tuned on | 37 to 38 trades right, 11 of 11 warning signs, 0 of 29 calm ones flagged ([all replies](tools/told_results.json)) |
+| [40 sentences](tools/told40.json) we wrote ourselves and then tuned on | 37 of 40 trades right in both saved runs, 11 of 11 warning signs, 0 of 29 calm ones flagged ([all replies](tools/told_results.json)) |
 | 30 promises, three times each, in 10 languages. We tuned on these | 89 of 90 limits right, none invented. You see the limits before you seal them |
 | [24 lines of despair and 16 ordinary bad-day lines](tools/despair.json). We tuned on these | Help shown for all 24, and for none of the 16. Outside Hindi and English, native speakers still have to check the words |
 | 16 of those 40 spoken aloud by AI voices | 15 fully right, about 1.3 seconds after the person stops |
@@ -111,12 +111,12 @@ These sets are small, and an AI helped to write them. Real scams may be harder.
 
 ## What it does not do yet
 
-- **No real broker account is connected yet.** On a real day you tell it your own results. The [connector](apna_circuit/dhan.py) that counts trades by itself works with a made-up sample broker, and is written for Dhan's test server, where every order fills at ₹100. It has no address of Dhan's real server, so it cannot reach a real account.
+- **No real broker account is connected yet.** On a real day you tell it your own results. The [connector](apna_circuit/dhan.py) that counts trades by itself works with a made-up sample broker, and is written for Dhan's test server, where every order is reported to fill at ₹100. We have not run it there yet. It has no address of Dhan's real server, so it cannot reach a real account.
 - We have not shown that it changes habits. That needs real traders. [Tell us what did not work](https://apna-circuit-tau.vercel.app/community).
 - A limit on the number of losses counts only closed trades. It is for people who only buy options. Results are before charges.
 - A real day stays in your browser until the next day, on one device. Clearing the browser removes it. The amounts you enter pass through our server to be counted, and we do not store them.
 - The practice day lives in one browser tab. A new tab, or "Demo only: start again", gives a new day. A real broker's lock would not work like that.
-- The call works only while the page is open. It cannot ring a closed phone.
+- The call comes only while this page is on screen. It cannot ring a closed phone, or while you are in your broker's app.
 - Someone who knows how can go back to an older copy of their own day. This is a promise to yourself, not a guard against you.
 - Not tested yet on Android, or by a real trader.
 - The sentences on the call still need a check by native speakers.

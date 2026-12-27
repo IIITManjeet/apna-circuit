@@ -24,13 +24,13 @@ Everything that did not need to be on the front page. Start with the [README](..
 Nobody wants to type a loss. So [`dhan.py`](../apna_circuit/dhan.py) reads finished trades from a broker, and the day counts them without help.
 
 - **Sample broker** (`/app?real&sample`): we invented the broker and its trades. Anyone can try it. One trade arrives about every seven seconds, and it waits longer after a loss so that you can speak.
-- **Dhan Sandbox** (`/app?real&dhan`): Dhan's own test server. It is shown only if `DHAN_SANDBOX_TOKEN` is set on the server. The token never goes to the page.
+- **Dhan Sandbox** (`/app?real&dhan`): Dhan's own test server. It is shown only if `DHAN_SANDBOX_TOKEN` is set on the server. The token never goes to the page, and it expires after the time chosen when it was made. We have not found out if test orders fill when the market is closed.
 
-A trade runs from no position back to no position, however many orders it took. The result is before charges. A test account is shared by everyone, so each person sees only the orders they sent from the page. The page must be open in front: in another app it cannot look, and it cannot ring. A position that is only partly closed is not counted until it is fully closed. If you sell something bought on an earlier day, we do not know its price, so its result would be wrong. Both must be solved before a real account is connected. Commodity and currency are not counted yet, and the page says so. If the broker does not answer, the page says that trades are not being counted.
+A trade runs from no position back to no position, however many orders it took. The result is before charges. A test account is shared by everyone, so each person sees only the orders they sent from the page. The page must be open in front: in another app it cannot look, and it cannot ring. A position that is only partly closed is not counted until it is fully closed. If you sell something bought on an earlier day, it looks like a new open position, and buying it back the same day would give a wrong result. Both must be solved before a real account is connected. Commodity and currency are not counted yet, and the page says so. If the broker does not answer, the page says that trades are not being counted.
 
 After a loss the page asks what you are thinking. Your voice is for that, not for data entry. Test days are kept apart from your real day.
 
-**For a real account later:** each person would log in on the broker's own page, which needs an approval from the broker. Orders placed through an API need a fixed address, but this only has to read.
+**For a real account later:** each person would log in on the broker's own page, which needs partner credentials that the broker issues. We do not know yet who gets them. Orders placed through an API need a fixed address, but this only has to read.
 
 ## Check before you pay
 
