@@ -322,8 +322,14 @@ def speak_as(clip: bytes, said: str, text: str, lang: str) -> str:
     audio = _pick(_post("/voices/clone", data={"text": text, "language_code": LANGS[lang], "output_audio_codec": "mp3", "ref_text": said[:500]},
                         files={"ref_audio": ("me.wav", clip, "audio/wav")}, timeout=(4, 10)), "audio")
     plain = lambda t: re.sub(r"[^\w\u0900-\u0d7f]+|[\u0964_]", "", t.lower())
-    if difflib.SequenceMatcher(None, plain(text), plain(hear_bytes(base64.b64decode(audio), "check.mp3"))).ratio() < 0.8:
-        if "clone" in (done := WORKED.get() or []):
+    done = WORKED.get() or []
+    quiet = WORKED.set(None)                                 # this listening is our own check, not the visitor being heard
+    try:
+        back = hear_bytes(base64.b64decode(audio), "check.mp3")
+    finally:
+        WORKED.reset(quiet)
+    if difflib.SequenceMatcher(None, plain(text), plain(back)).ratio() < 0.8:
+        if "clone" in done:
             done.remove("clone")                             # its work was not used
         raise SarvamError("The cloned voice said something else.")
     return audio

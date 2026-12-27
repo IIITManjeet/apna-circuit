@@ -20,7 +20,7 @@ from urllib.parse import parse_qs, urlparse
 from . import check, news, notes, talk
 from .day import Day, Log, PracticeBroker, Refused, to_json
 from .engine import Rules
-from .sarvam import LANGS, VOICES, WOMEN, SarvamError, api_key, danger, hear_bytes, sort_answer, in_english, speak_as, speak_b64, speak_fixed, understand
+from .sarvam import LANGS, VOICES, WOMEN, WORKED, SarvamError, api_key, danger, hear_bytes, sort_answer, in_english, speak_as, speak_b64, speak_fixed, understand
 
 HERE = Path(__file__).parent
 MAX_BODY = 5_000_000
@@ -121,8 +121,12 @@ class Practice:
         text = talk.as_woman(text) if self.voice in WOMEN else text
         line = " ".join(t for t, _ in lines)
         mine = own and self.own and self.live() and with_key(self._own_voice, lines, parts)
-        audio = voices(lines, self.lang, self.voice) if self.live() else []
-        return {"text": text if self.lang == "hi" else line, "voice": line, "lang": self.lang, "audio": mine and mine.result() or audio}
+        audio = voices(lines, self.lang, self.voice) if self.live() else []      # made at the same time, in case theirs fails
+        if mine and (theirs := mine.result()):
+            audio = theirs
+            if "bulbul" in (done := WORKED.get() or []):
+                done.remove("bulbul")                       # it was not heard
+        return {"text": text if self.lang == "hi" else line, "voice": line, "lang": self.lang, "audio": audio}
 
     def _own_voice(self, lines: list, parts: list) -> list[str] | None:
         """Only our fixed sentences, as one piece. Words they typed or said on the call are never put into their voice.

@@ -23,7 +23,7 @@ It is a New Year resolution you can keep: **save more money, by stopping at your
 
 Say the promise yourself if you can. The example has no recording, so only your own promise comes back in your own voice. Each visitor gets one free voice round. After that, you can type, or add your own Sarvam key.
 
-**307 automated tests** run on every change. When Sarvam cannot be reached, you can still set a limit by hand. The lock and the 1930 fraud helpline steps still work, and a check says that it was not done properly.
+**312 automated tests** run on every change. When Sarvam cannot be reached, you can still set a limit by hand. The lock and the 1930 fraud helpline steps still work, and a check says that it was not done properly.
 
 ## 2. How Sarvam does the work
 
@@ -45,6 +45,7 @@ flowchart TD
 | **Sarvam Prism** | Judges eleven signs of fraud in one request, and watches the call for distress |
 | **Sarvam Vision** (Document AI) | Reads a screenshot of a message |
 | **Bulbul v4** | Speaks on the call in four voices, and reads all 13 lessons |
+| **Instant Voice Cloning** | If you agree, the longer replies on the call are in your own voice. It is off until you tick the box |
 | **Mayura** | A second try when a language is hard to understand: it turns the words into English. Never shown |
 | **EmbeddingGemma** on Token Factory | Finds when you are repeating an old mistake |
 
@@ -78,12 +79,13 @@ Apna Circuit adds a pause at the three moments when the money goes:
 | 50 messages we wrote after its thresholds were fixed | 30 of 30 scams caught, 3 of 20 ordinary ones flagged |
 | [40 messages](tools/messages40.json) by an AI tester that had not seen the checker | 19 of 20 scams caught, 3 of 20 ordinary ones flagged |
 | 26 answers in 6 languages, sorted by Sarvam-105B | 26 of 26 right |
+| Seven replies in a cloned voice, in 4 languages, using AI voices as the people | All seven had the right words, and each was closest to the right person. Very short Hindi lines went wrong in 7 of 8 tries, so Bulbul says those |
 | Six sample chat screenshots | All read correctly. Five of five scams caught, the family chat was not flagged |
 | Six AI testers told to break the app | They found real bugs. The serious ones are now fixed ([#9](https://github.com/IIITManjeet/apna-circuit/pull/9), [#10](https://github.com/IIITManjeet/apna-circuit/pull/10), [#11](https://github.com/IIITManjeet/apna-circuit/pull/11), [#16](https://github.com/IIITManjeet/apna-circuit/pull/16)) |
 
 These sets are small, and an AI helped to write them. Real scams may be harder.
 
-**Your privacy.** Your recording goes to Sarvam to be understood. We do not keep it, and your browser does. Sarvam may keep what it receives, under its own rules. New saved checks are encrypted on your own device before they are stored, so we cannot read them. In typed messages, the phone, account and UPI details that we recognise are covered before they go to Sarvam. [More on privacy](docs/DETAILS.md#check-before-you-pay).
+**Your privacy.** Your recording goes to Sarvam to be understood. We do not keep it, and your browser does. Sarvam may keep what it receives, under its own rules. If you ask for replies in your own voice, the first 15 seconds of your recording go to Sarvam again with each reply. No voice is saved in our app. New saved checks are encrypted on your own device before they are stored, so we cannot read them. In typed messages, the phone, account and UPI details that we recognise are covered before they go to Sarvam. [More on privacy](docs/DETAILS.md#check-before-you-pay).
 
 ## What it does not do yet
 
