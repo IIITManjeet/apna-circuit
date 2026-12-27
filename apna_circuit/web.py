@@ -23,7 +23,7 @@ from urllib.parse import urlparse
 
 from . import app, brokers, check, notes, people, talk, told
 from .day import Day, MemoryBroker, MemoryLog, Refused, from_json, to_json
-from .sarvam import OWN_KEY, WORKED, SarvamError, check_key, hear_bytes, read_picture
+from .sarvam import OWN_KEY, WORKED, SarvamError, check_key, dictate, hear_bytes, read_picture
 
 # The practice day follows the clock in India, wherever this server runs.
 os.environ["TZ"] = "IST-5:30"
@@ -409,7 +409,7 @@ def _run(req: dict, who: str) -> dict:
     v.see(req.get("prices"))
     v.fills = req.get("fills")
     v.day.tick(v.now())
-    said, sound = str(req.get("text") or "").strip()[:500], None
+    said, sound, tidy = str(req.get("text") or "").strip()[:500], None, ""
     out = None
     if path in ("/api/promise", "/api/answer", "/api/pick", "/api/note", *(("/api/say", "/api/pause") if v.real else ())):
         if path == "/api/promise" and q.get("plain"):            # set by hand, with no AI at all
@@ -423,7 +423,14 @@ def _run(req: dict, who: str) -> dict:
             raise ValueError(OVER)
         if path != "/api/pick" and req.get("audio"):
             data, name = sound_of(req)
-            said = hear_bytes(data, name) if v.live() else ""
+            if path == "/api/note" and v.live():
+                try:
+                    tidy, said = dictate(data, name)
+                except SarvamError as e:                         # the plain words are still worth keeping
+                    print("Dictate skipped:", e)
+                    said = hear_bytes(data, name)
+            else:
+                said = hear_bytes(data, name) if v.live() else ""
         if path == "/api/promise":
             if v.live() and not said:
                 raise ValueError("Apni limit boliye ya likhiye.")
@@ -451,7 +458,9 @@ def _run(req: dict, who: str) -> dict:
         elif path == "/api/note":
             if not said:
                 raise ValueError("Kuch sunai nahi diya. Likh kar bhejiye.")
-            out = {**notes.take(check.hidden(said), v.live(), app.with_key), "text": said}      # phone, account and UPI details stay here
+            said = said[:500]
+            out = notes.take(check.hidden(said), v.live(), app.with_key)      # phone, account and UPI details stay here. It judges the words as spoken, not the tidy ones
+            out["text"] = said if out["care"] or not tidy else tidy[:500]
         else:
             if not said:
                 raise ValueError("Kuch sunai nahi diya. Likh kar bhejiye.")

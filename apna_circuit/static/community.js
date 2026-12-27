@@ -1,7 +1,7 @@
 // Feedback goes straight to the database, which decides what anyone may add or read. Nothing is public until the maker approves it.
-const people = fetch('/api/do').then(r => r.json()).then(d => d.people || null).catch(() => null);
+let known = null; const people = async () => known ??= (await (await fetch('/api/do')).json()).people || null;      // asked again after a lost connection
 async function base(path, body) {
-  const p = await people; if (!p) throw new Error('off');
+  const p = await people(); if (!p) throw new Error('off');
   const r = await fetch(p.url + '/rest/v1/' + path, { ...limit(), method: body ? 'POST' : 'GET', headers: { apikey: p.key, 'Content-Type': 'application/json' }, ...(body && { body: JSON.stringify(body) }) });
   if (!r.ok) throw new Error('refused'); return r.json();
 }

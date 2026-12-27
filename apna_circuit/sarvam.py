@@ -95,7 +95,7 @@ def _get(path: str) -> dict:
 
 # Which models really answered during one request, so the page can say so. Work done from memory is not listed.
 WORKED = contextvars.ContextVar("worked", default=None)
-MODELS = {"/speech-to-text": "saaras", "/v1/chat/completions": "llm", "/v2/systemone": "prism", "/translate": "mayura", "/text-to-speech": "bulbul", "/v2/embeddings": "gemma", "/doc-ai/v1/job/parse": "vision", "/voices/clone": "clone"}
+MODELS = {"/speech-to-text": "saaras", "/v1/chat/completions": "llm", "/v2/systemone": "prism", "/translate": "mayura", "/text-to-speech": "bulbul", "/v2/embeddings": "gemma", "/doc-ai/v1/job/parse": "vision", "/voices/clone": "clone", "/v2/dictate": "dictate"}
 
 
 def worked(path: str) -> None:
@@ -157,6 +157,20 @@ def hear_bytes(data: bytes, name: str, wait: float = 25) -> str:
     if not text:
         raise SarvamError("Awaaz saaf nahi aayi. Please say it again.")
     return text
+
+
+# Names and words that a trader says and a dictation model may not expect.
+WORDS = [{"word": w} for w in ("NIFTY", "Bank Nifty", "Sensex", "call", "put", "stop loss", "lot", "expiry", "premium", "strike", "Zerodha", "Upstox", "Groww", "Dhan")]
+
+
+def dictate(data: bytes, name: str) -> tuple[str, str]:
+    """Sarvam Dictate: (a note fit to keep, the words as they were heard). Fillers, repeats and false starts are gone from the first one."""
+    out = _post("/v2/dictate", files={"file": (name, data, SOUNDS.get(Path(name).suffix, "audio/webm"))},
+                data={"language_code": "auto", "mode": "codemix", "style": json.dumps({"preset": "clean"}), "vocabulary": json.dumps(WORDS)}, timeout=(4, 14))
+    text, heard = (str(_pick(out, k) or "").strip() for k in ("text", "transcript"))
+    if not text or not heard:
+        raise SarvamError("Awaaz saaf nahi aayi. Please say it again.")
+    return text, heard
 
 
 CLOCK = re.compile(r"(?:^|(?<=\s))\d{1,2}[:.]\d{2}(?:\s?[ap]\.?m\.?)?\s*$", re.I | re.M)     # the small time under a chat bubble

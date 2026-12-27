@@ -58,7 +58,7 @@ function show(move) {
   const src = el('p', 'src'); src.append(t(d.ai ? { e: 'Checked by fixed rules and Sarvam Prism. Both can miss things. The signs come from ', h: 'Tay niyam aur Sarvam Prism se check hua. Dono se galti ho sakti hai. Yeh nishaan ' } : { e: 'Checked by fixed rules only, which miss most scams. The signs come from ', h: 'Sirf tay niyam se check hua, jo zyadatar fraud chhod dete hain. Yeh nishaan ' }), link('SEBI’s warnings', 'SEBI ki chetavaniyon', 'https://www.sebi.gov.in/sebi_data/attachdocs/may-2025/1746621138080.pdf'), t({ e: ' and other common tricks.', h: ' aur aam fraud tareekon se liye gaye hain.' })); box.append(src); if (d.work) box.append(work(d.work, { vision: { e: 'Sarvam Vision read the picture', h: 'Sarvam Vision ne photo padhi' }, saaras: { e: 'Saaras heard you', h: 'Saaras ne suna' }, prism: { e: 'Prism judged eleven signs', h: 'Prism ne gyarah nishaan jaanche' } }));
   if (move) { h.focus({ preventScroll: true }); top.scrollIntoView({ block: 'start' }); }
 }
-drawn.push(() => { hush(); show(); $('#text').placeholder = english ? 'Paste the message here' : $('#text').dataset.ph; });
+drawn.push(() => { hush(); show(); $('#text').placeholder = english ? 'Paste the message here' : $('#text').dataset.ph; if ($('#mic').classList.contains('rec')) $('#mic').textContent = t({ e: 'Done speaking', h: 'Ho gaya' }); });
 // What the server says when it cannot check, in English.
 const ENGLISH = {
   'Yeh photo khul nahi payi. Doosra screenshot lijiye.': 'That picture could not be opened. Try another screenshot.', 'Aaj ke free screenshot khatam. Message likh kar check kijiye.': 'Today’s free screenshots are used up. Type the message instead.',
@@ -69,6 +69,7 @@ const ENGLISH = {
 const seen = new Map();                                          // checked already on this page: no request at all
 async function send(body) {
   if (body.text && seen.has(body.text)) { last = seen.get(body.text); tell(''); show(true); return; }
+  last = null; show();                                         // an old result must never stand under a new message
   const b = [$('#go'), $('#mic'), $('#shot'), $('#try')]; b.forEach(x => x.disabled = true); hush(); tell(t(body.image ? { e: 'Reading the screenshot. This takes about three seconds.', h: 'Screenshot padh rahe hain. Kareeb teen second lagenge.' } : { e: 'Reading the message', h: 'Message padh rahe hain' }));
   try {
     let key = ''; try { key = sessionStorage.sarvamKey || ''; } catch { } const pass = await account.token();
@@ -77,13 +78,16 @@ async function send(body) {
     last = { ...d.result, work: d.work }; if (last.ai) { seen.set(last.text, last); keepCheck(last); } $('#text').value = last.text; tell(''); show(true); if (last.paid) help(true);
   } catch (e) { tell(lost(e) ? t({ e: 'We could not connect. Until this works, do not pay.', h: 'Connect nahi ho paaya. Tab tak paisa mat dijiye.' }) : english ? ENGLISH[e.message] || e.message : e.message); } const lostFocus = document.activeElement === document.body; b.forEach(x => x.disabled = false); if (lostFocus) $('#go').focus({ preventScroll: true });
 }
-$('#form').onsubmit = e => { e.preventDefault(); const text = $('#text').value.trim(); if (text) send({ text }); else { tell(t({ e: 'Paste or say the message first.', h: 'Pehle message paste kijiye ya boliye.' })); $('#text').focus(); } };
+const LONG = 2000;                                               // what the server reads. A longer one is never cut quietly: the end may hold the demand for money
+$('#text').addEventListener('input', () => { if (last && $('#text').value.trim() !== last.text) { last = null; hush(); show(); } tell($('#text').value.trim().length > LONG ? TOO() : ''); });
+const TOO = () => t({ e: 'This is longer than 2,000 letters. Please check it in two parts, and include the end.', h: 'Yeh 2,000 akshar se lamba hai. Ise do hisson mein check kijiye, aur aakhri hissa zaroor daaliye.' });
+$('#form').onsubmit = e => { e.preventDefault(); const text = $('#text').value.trim(); if (text.length > LONG) { last = null; show(); tell(TOO()); } else if (text) send({ text }); else { tell(t({ e: 'Paste or say the message first.', h: 'Pehle message paste kijiye ya boliye.' })); $('#text').focus(); } };
 // A screenshot is made smaller here, so it is quick to send. The words come back into the box, where they can be corrected.
 async function picture(file) {
   if (!file || $('#go').disabled) return;
   try {
-    const p = await createImageBitmap(file), k = Math.min(1, 1100 / p.width, 4800 / p.height), c = el('canvas'); c.width = Math.round(p.width * k); c.height = Math.round(p.height * k); c.getContext('2d').drawImage(p, 0, 0, c.width, c.height);
-    let q = .85, d = ''; do { d = c.toDataURL('image/jpeg', q).split(',')[1]; q -= .2; } while (d.length > 2000000 && q > .2); $('#text').value = ''; send({ image: d });
+    const p = await createImageBitmap(file), k = Math.min(1, 1100 / p.width, 4800 / p.height), c = el('canvas'); c.width = Math.round(p.width * k); c.height = Math.round(p.height * k); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(p, 0, 0, c.width, c.height);      // a see-through picture would turn black
+    let q = .85, d = ''; do { d = c.toDataURL('image/jpeg', q).split(',')[1]; q -= .2; } while (d.length > 2000000 && q > .2); send({ image: d });
   } catch { tell(t({ e: 'That picture could not be opened. Try another screenshot.', h: 'Yeh photo khul nahi payi. Doosra screenshot lijiye.' })); }
 }
 $('#shot').onclick = () => $('#file').click(); $('#file').onchange = e => { picture(e.target.files[0]); e.target.value = ''; };
@@ -96,6 +100,6 @@ let rec = null, busy = false; $('#mic').onclick = async () => {
     m.ondataavailable = e => parts.push(e.data);
     m.onstop = () => { clearTimeout(lim); s.getTracks().forEach(x => x.stop()); rec = null; $('#mic').classList.remove('rec'); $('#mic').textContent = t({ e: 'Say it instead', h: 'Bol kar bataiye' }); const f = new FileReader(); f.onload = () => send({ audio: f.result.split(',')[1], kind: m.mimeType }); f.readAsDataURL(new Blob(parts, { type: m.mimeType })); };
     rec = m; m.start(); $('#mic').classList.add('rec'); $('#mic').textContent = t({ e: 'Done speaking', h: 'Ho gaya' });
-  } catch { tell(t({ e: 'No microphone found. You can type instead.', h: 'Mic nahi mila. Likh kar bataiye.' })); } finally { busy = false; }
+  } catch (e) { tell(t(e.name === 'NotAllowedError' ? { e: 'The microphone is blocked for this site. Allow it in your browser’s settings, or type instead.', h: 'Is site ke liye mic band hai. Browser ki settings mein allow kijiye, ya likh kar bataiye.' } : { e: 'No microphone found. You can type instead.', h: 'Mic nahi mila. Likh kar bataiye.' })); } finally { busy = false; }
 };
 speakLang();

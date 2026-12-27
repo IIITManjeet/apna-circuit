@@ -1,30 +1,10 @@
-import base64, hashlib, json, sys
-sys.path.insert(0, ".")
-from apna_circuit import sarvam, web
-ME = "rahul_hi_conversational"
-LINES = {"promise": "अगर दो loss हुए, तो मैं बंद करूँगा, क्योंकि यह घर का पैसा है।", "chase": "अब बड़ा lot लेकर सब recover करता हूँ।", "stop": "ठीक है, बंद करो।"}
-TOLD = {"n1": "सुबह के नौ बजे हैं। Market खुलने से पहले, मैं ज़ोर से एक वादा करता हूँ।", "n2": "Sarvam ने मेरी limit भी समझी, और वजह भी।", "n3": "अब trade करता हूँ। यह dummy broker है, पैसा नकली है।", "n4": "पहला loss! मैंने कुछ लिखा नहीं, फिर भी app ने खुद गिन लिया।",
-        "n5": "पर मैं कहाँ रुकने वाला था! एक और trade।", "n6": "दूसरा loss। और तभी, फोन बजा।", "n7": "Apna Circuit. अगले गलत trade से पहले, आपकी अपनी आवाज़।"}
-out = {"lines": {}, "told": {}, "heard": {}, "replies": {}, "steps": []}
-for k, t in LINES.items(): out["lines"][k] = sarvam.speak_b64(t, "hi", ME)
-for k, t in TOLD.items(): out["told"][k] = sarvam.speak_b64(t, "hi", ME)
-real = sarvam._post
-def key(path, kw): return path + ":" + hashlib.sha256(json.dumps(kw["json"], sort_keys=True, ensure_ascii=False).encode()).hexdigest()
-def post(path, **kw):
-    r = real(path, **kw)
-    if "json" in kw: out["replies"][key(path, kw)] = r
-    return r
-sarvam._post = post
-state, orders = None, []
-def go(do, line=None, **q):
-    global state
-    req = {"do": do, "real": True, "broker": "dummy", "live": True, "state": state, "fills": orders, "q": q}
-    if line: req |= {"audio": out["lines"][line], "kind": "audio/mpeg"}
-    r = web.run(req, "film"); state = r["state"]; d = r["result"] or {}
-    if line: out["heard"][line] = d.get("said") or d.get("text")
-    out["steps"].append([do, {k: v for k, v in d.items() if k not in ("audio", "vector")}, r["view"]["state"]]); print(do, line, json.dumps({k: v for k, v in d.items() if k not in ("audio", "vector", "work")}, ensure_ascii=False, default=str)[:400]); return r
-def trade(n, a, b):
-    for i, (s, p) in enumerate((("BUY", a), ("SELL", b))): orders.append({"id": f"{n}{i}", "symbol": "NIFTY CALL", "side": s, "qty": 65, "price": p, "at": f"2026-12-27 10:0{n}:{i}0"})
-go("/api/promise", "promise", lang="hi", voice="ishita"); go("/api/confirm"); trade(1, 120, 110); go("/api/sync"); r = go("/api/say", "chase"); go("/api/pause", sign=r["result"].get("sign") or "recover"); trade(2, 118, 108); go("/api/sync"); go("/api/pick"); go("/api/answer", "stop")
-json.dump(out, open("/tmp/take3.json", "w"), ensure_ascii=False)
-for k in out["told"]: print(k, "heard back:", sarvam.hear_bytes(base64.b64decode(out["told"][k]), "x.mp3"))
+"""Real Dictate on spoken notes made with Bulbul."""
+import sys,base64,json,time; sys.path.insert(0,".")
+from apna_circuit import sarvam,web
+L=[("hi","उम्म मतलब आज ना, आज मैंने दो दो loss के बाद ना, गुस्से में, matlab double lot ले लिया Bank Nifty में."),("hi","वो Telegram पर एक tip आई थी, तो मैंने, मैंने बिना सोचे NIFTY call खरीद लिया, stop loss भी नहीं लगाया."),("en","So um, I, I kept holding the put option because, you know, I was hoping it will turn, and the premium went to zero on expiry."),("ta","இன்னைக்கு நான், நான் நஷ்டத்தை திரும்ப எடுக்க மறுபடியும் trade பண்ணேன்."),("bn","আজ আমি, মানে, লস ফেরত আনতে আবার ট্রেড করলাম।"),("hi","आज सब पैसा चला गया, मुझे अब जीना नहीं है.")]
+for lang,x in L:
+    a=base64.b64decode(sarvam.speak_b64(x,lang)); t=time.time()
+    try: tidy,heard=sarvam.dictate(a,"n.mp3"); print(lang,round(time.time()-t,1),"s\n  SAID ",x,"\n  HEARD",heard,"\n  TIDY ",tidy)
+    except Exception as e: print(lang,"ERR",type(e).__name__,e,getattr(e,"status",""))
+    try: r=web.run({"do":"/api/note","audio":base64.b64encode(a).decode(),"kind":"audio/mpeg"},"9.9.9.9"); print("  NOTE ",json.dumps({k:v for k,v in r["result"].items() if k!="vector"},ensure_ascii=False),r.get("work"))
+    except Exception as e: print("  RUN ERR",type(e).__name__,e)
