@@ -76,7 +76,7 @@ header .me{display:block;width:40px;height:40px;border-radius:50%;overflow:hidde
 @media(forced-colors:active){button,select{border:1px solid ButtonText!important}.dots i{border:1px solid CanvasText}.dots i.hit{forced-color-adjust:none;background:Highlight}.pages a::before{forced-color-adjust:none;background:CanvasText}.pages a[aria-current],[aria-selected=true],dialog button.yes{outline:3px solid Highlight}}
 .work{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0;font-size:14px;color:var(--dim)}.work b{flex-basis:100%;font-size:14px;color:var(--hi)}.work span{border:1px solid var(--line);border-radius:7px;padding:3px 8px;background:var(--box);color:var(--ink)}
 @media(max-height:600px){.wrap:has(#call:not([hidden])) .art{display:none}}
-.here{font-size:15px;color:var(--dim);padding:9px 12px}.here b{color:var(--hi)}.past.real{border-left-color:var(--act)}@media(max-width:999px){.wrap:has(#dayView:not([hidden])):not(:has(#call:not([hidden]))) .art{display:none}#dayView #chart{height:clamp(150px,24svh,230px)}#dayView .limit{padding:8px 12px}}.own{display:grid;grid-template-columns:30px 1fr;gap:12px;align-items:start;background:var(--box);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:16px;color:var(--ink);cursor:pointer}.own input{width:26px;height:26px;min-height:0;margin:0;accent-color:var(--act)}.own b{color:var(--hi)}.own small{display:block;margin-top:4px;font-size:14px;color:var(--dim)}.about{font-size:18px;line-height:1.4;padding:4px 2px 2px}.about b{color:var(--hi)}body:has(#morning:not([hidden])) .tape{display:none}@media(max-width:999px){.wrap:has(#morning:not([hidden])) .art{display:none}#morning .cert{padding:26px 24px 20px}}
+.here{font-size:15px;color:var(--dim);padding:9px 12px}.here b{color:var(--hi)}.past.real{border-left-color:var(--act)}@media(max-width:999px){.wrap:has(#dayView:not([hidden])):not(:has(#call:not([hidden]))) .art{display:none}#dayView #chart{height:clamp(150px,24svh,230px)}#dayView .limit{padding:8px 12px}}.own{display:grid;grid-template-columns:30px 1fr;gap:12px;align-items:start;background:var(--box);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:16px;color:var(--ink);cursor:pointer}.own input{width:26px;height:26px;min-height:0;margin:0;accent-color:var(--act)}.own b{color:var(--hi)}.own small{display:block;margin-top:4px;font-size:14px;color:var(--dim)}.ifR,[data-real] .ifP{display:none!important}[data-real] .ifR{display:revert!important}.lockit,[data-real] .past.real,[data-real] #fresh,[data-real] .tape,[data-real] .notReal{display:none!important}[data-real] .lockit{display:block!important}.lockit{border-left-color:var(--act)}.lockit ul{margin:10px 0;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:8px}.lockit li a{display:flex;align-items:center;justify-content:center;min-height:48px;border:1px solid var(--dim);border-radius:10px;font-weight:600;text-decoration:none;color:var(--hi)}@media(max-width:999px){.wrap:has(#realView:not([hidden])):not(:has(#call:not([hidden]))) .art{display:none}}.deal2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.deal2 button{color:#fff;border:0;min-height:60px;font-weight:700}#lossBtn{background:var(--sell)}#gainBtn{background:var(--buy)}#amount{font-size:26px;min-height:58px;font-weight:600}#realSay{font-weight:600;color:var(--hi)}#realSay:empty{display:none}.about{font-size:18px;line-height:1.4;padding:4px 2px 2px}.about b{color:var(--hi)}body:has(#morning:not([hidden])) .tape{display:none}@media(max-width:999px){.wrap:has(#morning:not([hidden])) .art{display:none}#morning .cert{padding:26px 24px 20px}}
 </style>
 </head>
 <body>
@@ -90,7 +90,8 @@ header .me{display:block;width:40px;height:40px;border-radius:50%;overflow:hidde
 <div class="art" id="art"><canvas id="world" aria-hidden="true"></canvas></div>
 <main id="dock">
   <section id="morning" hidden>
-    <div class="about"><p><b>Pretend paise se trading ki practice.</b> Apni loss limit boliye. Limit lagte hi aapki apni awaaz ka call aayega, aur aaj ki trading band ho jaayegi.</p></div>
+    <div class="about"><p class="ifP"><b>Pretend paise se trading ki practice.</b> Apni loss limit boliye. Limit lagte hi aapki apni awaaz ka call aayega, aur aaj ki trading band ho jaayegi.</p><p class="ifR"><b>Aapke asli trading din ke liye.</b> Apni loss limit boliye. Trade apne broker mein kijiye, aur har trade ka nateeja yahan likhiye. Limit lagte hi aapki apni awaaz ka call aayega.</p>
+      <p><a class="ifP" id="toReal" href="/app?real">Asli trading din par istemal kijiye</a><a class="ifR" href="/app">Pehle pretend paise se practice kijiye</a></p></div>
     <div class="cert"><p class="soft">Vaada Patra, sirf aaj ke liye</p><h1>Aaj meri limit, mera vaada.</h1><p><b style="color:var(--hi)">“Agar do loss hue, toh trading band, kyunki…”</b></p></div>
     <a class="past" id="past" href="/notes" hidden></a>
     <button class="main" id="recPromise">Apna vaada boliye</button>
@@ -109,7 +110,7 @@ header .me{display:block;width:40px;height:40px;border-radius:50%;overflow:hidde
       <button id="keyOff" hidden>Meri key hataiye</button>
       <p class="soft">Key se app aapke Sarvam credits par chalta hai, hamari limit ke bina. Key sirf isi tab mein rehti hai. Har request par hamare server se hokar Sarvam ko jaati hai, hum use save nahi karte. Key <a href="https://dashboard.sarvam.ai" target="_blank" rel="noopener">Sarvam dashboard</a> se milti hai.</p></details>
     <p class="soft">Bol kar ya likh kar jo bataate hain, woh samajhne ke liye Sarvam ko jaata hai.</p>
-    <p class="soft">Practice market, pretend paisa. Sirf option khareedne walon ke liye.</p>
+    <p class="soft notReal">Practice market, pretend paisa. Sirf option khareedne walon ke liye.</p>
     <label>Rang<select id="theme"><option value="classic">Classic</option><option value="dark">Dark</option><option value="light">Light</option></select></label>
   </section>
 
@@ -122,6 +123,14 @@ header .me{display:block;width:40px;height:40px;border-radius:50%;overflow:hidde
     <button id="again">Dobara boliye</button>
     <div id="workBox"></div>
     <p class="soft" id="privacy"></p>
+  </section>
+
+  <section id="realView" hidden><h1 class="sr">Aaj ka asli din</h1>
+    <form class="box" id="realForm"><h2><span>Pichhla trade kaise gaya?</span></h2><div class="pad stack"><label>Kitne rupaye<input id="amount" inputmode="numeric" type="number" min="1" max="9999999" step="1" autocomplete="off"></label>
+      <div class="deal2"><button type="button" id="lossBtn">Loss hua</button><button type="button" id="gainBtn">Fayda hua</button></div><p id="realSay" role="status"></p></div></form>
+    <div class="box"><h2><span>Aaj ke trade</span></h2><table aria-label="Aaj ke trade"><tbody id="tradeList"></tbody></table></div>
+    <button id="undo" hidden>Aakhri entry hataiye</button>
+    <p class="soft">Yeh app aapke broker se juda nahi hai. Yeh aapko wahan trade karne se rok nahi sakta. Isliye limit lagte hi broker ka apna lock lagaiye.</p>
   </section>
 
   <section id="dayView" hidden><h1 class="sr">Practice din</h1>
@@ -143,9 +152,10 @@ header .me{display:block;width:40px;height:40px;border-radius:50%;overflow:hidde
     <button id="forget" hidden>Meri recording mita dijiye</button>
     <button id="callBack">Call par wapas jaaiye</button>
     <button id="fresh">Demo: phir se shuru kijiye</button>
+    <div class="past lockit"><b>Ab apne broker mein bhi lock lagaiye.</b>Pehle khuli position band kijiye. Phir kill switch lagaiye:<ul><li><a href="https://support.zerodha.com/category/trading-and-markets/nudge/killswitch/articles/what-is-the-kill-switch" target="_blank" rel="noopener">Zerodha</a></li><li><a href="https://upstox.com/help-center/t-261203/" target="_blank" rel="noopener">Upstox</a></li><li><a href="https://groww.in/updates/lock-fno-trading" target="_blank" rel="noopener">Groww</a></li><li><a href="https://dhan.co/support/account-related/traders-controls/how-can-i-activate-the-kill-switch/" target="_blank" rel="noopener">Dhan</a></li></ul><span>Doosra broker hai? Uski app mein “kill switch” dhoondhiye.</span></div>
     <a class="past real" href="/#exist"><b>Yeh lock sirf practice ka hai.</b>Asli trading rokne ke liye apne broker ka kill switch lagaiye. Dekhiye kaise.</a>
     <p><a href="/community">Kaisa laga? Do minute mein bataiye</a></p>
-    <p class="soft">Investment advice nahi. “Phir se shuru kijiye” sirf demo mein hai, asli broker ke saath nahi hoga.</p>
+    <p class="soft notReal">Investment advice nahi. “Phir se shuru kijiye” sirf demo mein hai, asli broker ke saath nahi hoga.</p>
   </section>
 </main>
 
@@ -181,14 +191,16 @@ const STATES={watching:['Practice','on'],not_watching:['Data ruka hai','bad'],cl
 
 function fail(m){$('err').textContent=m;$('err').hidden=false;clearTimeout(fail.t);fail.t=setTimeout(()=>$('err').hidden=true,10000)}
 // Hosted version: this browser keeps the day (signed by the server) and moves the pretend prices.
-const WEB='web' in document.documentElement.dataset,box={get(k){try{return sessionStorage[k]}catch{}},set(k,v){try{v==null?sessionStorage.removeItem(k):sessionStorage[k]=v}catch{}}};
+// A real trading day must survive a closed tab, so it is kept in the browser until the next day.
+const WEB='web' in document.documentElement.dataset,REAL=WEB&&/[?&]real\b/.test(location.search),KEEP=REAL?['day','voice','own','chart']:[],box={at:k=>KEEP.includes(k)?[localStorage,'real:'+k]:[sessionStorage,k],get(k){try{const[s,n]=box.at(k);return s[n]}catch{}},set(k,v){try{const[s,n]=box.at(k);v==null?s.removeItem(n):s[n]=v}catch{}}};
+if(REAL)document.documentElement.dataset.real='';
 let myKey=box.get('sarvamKey')||'',blob=box.get('day')||null,myVoice=box.get('voice')||null,ownClip=box.get('own')||null,web=null,webAt=0,queue=Promise.resolve();
 const b64=b=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(b)});
 // The first 15 seconds as a small WAV, which is what voice cloning needs.
 async function clip15(b){ctx??=new(window.AudioContext||webkitAudioContext)();const s=await ctx.decodeAudioData(await b.arrayBuffer()),n=Math.floor(Math.min(14.9,s.duration)*16000),o=new OfflineAudioContext(1,n,16000),p=o.createBufferSource();p.buffer=s;p.connect(o.destination);p.start();
   const f=(await o.startRendering()).getChannelData(0),v=new DataView(new ArrayBuffer(44+n*2)),w=(i,t)=>[...t].forEach((c,k)=>v.setUint8(i+k,c.charCodeAt(0)));w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
   for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,f[i]))*32767,true);return(await b64(new Blob([v]))).split(',')[1]}
-function webCall(path,body){const job=queue.then(async()=>{const u=new URL(path,location),req={live:!!web?.live,do:u.pathname,q:Object.fromEntries(u.searchParams),state:blob,prices:web&&Object.fromEntries(web.market.map(x=>[x.symbol,x.price]))};
+function webCall(path,body){const job=queue.then(async()=>{const u=new URL(path,location),req={live:!!web?.live,real:REAL,do:u.pathname,q:Object.fromEntries(u.searchParams),state:blob,prices:web&&Object.fromEntries(web.market.map(x=>[x.symbol,x.price]))};
     if(body instanceof Blob&&!web?.live)req.text='';else if(body instanceof Blob){req.kind=body.type;req.audio=(await b64(body)).split(',')[1]}else req.text=body||'';if(ownClip&&u.pathname==='/api/answer')req.own={agree:true,audio:ownClip};
     const r=await fetch('/api/do',{method:'POST',...(AbortSignal.timeout?{signal:AbortSignal.timeout(45000)}:{}),headers:{'Content-Type':'application/json',...(myKey&&{'X-Sarvam-Key':myKey})},body:JSON.stringify(req)}).catch(()=>{throw new Error('Connect nahi ho paaya. Internet dekh kar phir koshish kijiye.')}),d=await r.json().catch(()=>({error:'Server ne jawab nahi diya.'}));if(!r.ok){if(u.pathname==='/api/promise')rough=true;if(d.error?.startsWith('Free round khatam')&&web){web.live=false;web.key='needed'}throw new Error(d.error)}
     blob=d.state;box.set('day',blob);const old=web?.market;web=d.view;webAt=Date.now();
@@ -197,7 +209,8 @@ function webCall(path,body){const job=queue.then(async()=>{const u=new URL(path,
     if(u.pathname==='/api/confirm'){myVoice=sound?await b64(sound):null;box.set('voice',myVoice);ownClip=sound&&!$('ownRow').hidden&&$('own').checked?await clip15(sound).catch(()=>null):null;box.set('own',ownClip)}if(u.pathname==='/api/forget'){box.set('voice',myVoice=null);box.set('own',ownClip=null)}
     if(web.promise)web.promise.recording=!!myVoice;if(d.refused)throw new Error(d.refused);return d.result?{...d.result,recording:!!myVoice,work:d.work}:web});queue=job.catch(()=>{});return job}
 function move(x,p){x.price=Math.max(5,Math.round(p*100)/100);const c=x.candles.at(-1);c[1]=Math.max(c[1],x.price);c[2]=Math.min(c[2],x.price);c[3]=x.price;if(x.qty)x.open=Math.round((x.price-x.avg)*x.qty)}
-let beats=0;function webBeat(){beats++;const start=web.t0??=((h,m)=>h*60+m)(...web.time.split(':').map(Number)),now=Math.min(929,start+Math.floor((Date.now()-webAt)/60000));web.time=`${String(now/60|0).padStart(2,'0')}:${String(now%60).padStart(2,'0')}`;
+let beats=0;function webBeat(){beats++;const start=web.t0??=((h,m)=>h*60+m)(...web.time.split(':').map(Number)),now=Math.min(929,start+Math.floor((Date.now()-webAt)/60000));web.time=`${String(now/60|0).padStart(2,'0')}:${String(now%60).padStart(2,'0')}`;if(REAL)web.time=new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit'});else
+ 
   web.market.forEach(x=>{move(x,x.price+(Math.random()-.5)*2.4);if(beats%6===0)x.candles=[...x.candles.slice(-47),Array(4).fill(x.price)]});box.set('chart',JSON.stringify(web.market.map(x=>x.candles)));
   const cap=+web.promise?.rules.max_daily_loss,down=web.hisaab.result+Math.min(0,web.market.reduce((a,x)=>a+(x.qty?x.open:0),0));if(cap&&web.state==='watching'&&down<=-cap&&beats%2===0)webCall('/api/state').catch(()=>{});
   const stop=web.promise?.rules.stop_time;if(stop&&web.state==='watching'&&web.time>=stop.slice(0,5)&&beats%5===0)webCall('/api/state').catch(()=>{})}
@@ -238,7 +251,7 @@ async function promised(d){
   $('ownRow').hidden=!(WEB&&sound&&st.live);$('own').checked=false;$('loose').hidden=!(r.max_losses>5||r.max_trades>15||+r.max_daily_loss>50000);$('workBox').replaceChildren(...(d.work?[work(d,0)]:[]));redo=false;show('confirm');engraveAll();speak(d)}
 recorder($('recPromise'),'Phir se boliye',async b=>{sound=b;$('gotVoice').hidden=false;while(!st)await wait(100);if(st.live)act(async()=>promised(await post('/api/promise?voice='+chosen+'&lang='+$('lang').value,b)),'morning')();else $('demoGo').focus()});
 // For a first look: a ready promise, and a quick way to the call.
-$('example').hidden=false;
+$('example').hidden=REAL;if(!WEB)$('toReal').hidden=true;
 const EXAMPLE={hi:'Agar do loss hue, toh trading band, kyunki yeh ghar ka paisa hai',en:'If I take two losses, I will stop, because this is my family’s money'};
 $('example').onclick=act(async()=>{dropRec();sound=null;while(!st)await wait(100);const say=EXAMPLE[$('lang').value]||EXAMPLE.hi;await promised(await post('/api/promise?voice='+chosen+'&lang='+$('lang').value+'&losses=2&why='+encodeURIComponent(say.split(/kyunki |because /)[1]),say))},'morning');
 let rough=false;                          // Sarvam did not answer: the limit can still be set by hand
@@ -256,7 +269,7 @@ function show(id){if(id===screen)return;screen=id;for(const s of document.queryS
 function rows(box,list){box.replaceChildren(...list.flatMap(([a,b,c])=>[el('dt','',a),el('dd',c||'',b)]))}
 let hurt=0;function paintWorld(){if(!st)return;const s=st,r=s.promise?.rules,h=s.hisaab,n=+(r?.max_losses||r?.max_trades||0),stop=['close_first','locking'].includes(s.state);
   const look=!s.promise?'morning':onCall||s.ringing?($('talkBox').hidden?'ring':'call'):s.state==='locked'?'locked':stop?'closing':'day',used=n?(r.max_losses?h.losses:h.trades)/n:0;
-  $('art').hidden=!s.promise&&screen==='confirm';$('art').classList.toggle('big',['ring','locked'].includes(look));$('wrap').classList.toggle('wide',!!s.promise&&!onCall&&!s.ringing&&s.state!=='locked');window.world?.set(look,Math.min(.9,Math.max(used,r?.max_daily_loss?Math.max(0,-h.result/ +r.max_daily_loss):0)));
+  $('art').hidden=!s.promise&&screen==='confirm';$('art').classList.toggle('big',['ring','locked'].includes(look));$('wrap').classList.toggle('wide',!REAL&&!!s.promise&&!onCall&&!s.ringing&&s.state!=='locked');window.world?.set(look,Math.min(.9,Math.max(used,r?.max_daily_loss?Math.max(0,-h.result/ +r.max_daily_loss):0)));
   if(h.losses>hurt){$('art').classList.remove('jolt');void $('art').offsetWidth;$('art').classList.add('jolt')}hurt=h.losses}
 function tape(s){const key=s.orders.length+s.state;if(tape.k===key&&Date.now()-tape.t<33000)return;tape.k=key;tape.t=Date.now();
   const bits=[...s.market.map(x=>{const d=x.price-x.candles[0][0];return[`${x.symbol}  ${x.price.toFixed(2)} ${d<0?'▼':'▲'} ${Math.abs(d).toFixed(2)}`,d<0?'dn':'up']}),...(s.promise?[[`Aapka vaada: “${s.promise.said}”`]]:[['Pehle vaada, phir trade']]),...s.orders.slice(0,3).map(o=>[`${o.time} ${o.side.toUpperCase()} ${o.symbol} ${o.price.toFixed(2)}`]),['Practice market, pretend paisa']];
@@ -268,20 +281,31 @@ function draw(s){if(sealing)return;st=s;keyShown();paintWorld();tape(s);
   $('demoBox').hidden=s.live&&!rough;$('typeBox').hidden=!s.live;
   if(!s.promise){if(screen!=='confirm')show('morning')}
   else if(s.state==='locked'){if(!onCall)show('lockedView')}
-  else show('dayView');
-  if(s.promise){market(s);evening(s)}
+  else show(REAL?'realView':'dayView');
+  if(s.promise){(REAL?realDay:market)(s);evening(s)}
   if(s.ringing&&!onCall&&!ringer)ring();
   $('callAgain').hidden=s.ringing;$('shutAll').hidden=!['close_first','locking'].includes(s.state)||!s.market.some(m=>m.qty);
 }
 // Speak each new order, and how close the limit is.
-let told=null;function said(s){const n=s.orders.length,h=s.hisaab;if(told&&n>told.n){const o=s.orders[0],d=h.result-told.r;tell(o.side==='buy'?`${o.symbol} khareeda, ${o.price.toFixed(2)} par.`:`${o.symbol} becha, ${o.price.toFixed(2)} par. ${d<0?'Loss':'Fayda'} ${rs(Math.abs(d))}. Aaj ${h.losses} loss.`)}told={n,r:h.result}}
+let told=null;function said(s){if(REAL)return;const n=s.orders.length,h=s.hisaab;if(told&&n>told.n){const o=s.orders[0],d=h.result-told.r;tell(o.side==='buy'?`${o.symbol} khareeda, ${o.price.toFixed(2)} par.`:`${o.symbol} becha, ${o.price.toFixed(2)} par. ${d<0?'Loss':'Fayda'} ${rs(Math.abs(d))}. Aaj ${h.losses} loss.`)}told={n,r:h.result}}
 $('hear').onclick=()=>{if(navigator.audioSession)navigator.audioSession.type='playback';ctx??=new(window.AudioContext||webkitAudioContext)();ctx.resume().then(()=>{const c=st.market[pick2].candles.map(x=>x[3]),lo=Math.min(...c),hi=Math.max(...c)-lo||1,o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+.05;o.type='triangle';c.forEach((v,i)=>o.frequency[i?'linearRampToValueAtTime':'setValueAtTime'](220*2**((v-lo)/hi*2),t+i*3/c.length));g.gain.setValueAtTime(.25,t);g.gain.setValueAtTime(.25,t+3);g.gain.linearRampToValueAtTime(0,t+3.1);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+3.15)})};
 let pick2=0;const money=n=>(n>0?'+':'')+rs(n),mood=n=>n<0?'dn':n>0?'up':'';
-function market(s){const r=s.promise.rules,h=s.hisaab,stop=['close_first','locking'].includes(s.state);
-  $('closeFirst').hidden=!stop;const byLoss=r.max_losses!=null,used=byLoss?h.losses:h.trades,cap=+(byLoss?r.max_losses:r.max_trades||0);
+function counter(s){const r=s.promise.rules,h=s.hisaab;const byLoss=r.max_losses!=null,used=byLoss?h.losses:h.trades,cap=+(byLoss?r.max_losses:r.max_trades||0);
   $('dots').hidden=!cap;$('dots').replaceChildren(...Array.from({length:Math.min(12,Math.max(cap,cap?used:0))},(_,i)=>el('i',i<used?'hit':'')));$('dots').setAttribute('aria-label',`${cap} mein se ${used} ho gaye`);
   flap($('count'),cap?`${used}/${cap}`:String(used));$('countName').textContent=byLoss?'loss wale trade':'trade';flap($('result'),money(h.result));$('result').className='big flap '+mood(h.result);
-  const o=[];if(r.max_daily_loss!=null)o.push(rs(-r.max_daily_loss)+' par band');if(r.max_trades!=null&&byLoss)o.push(`Trade ${h.trades}/${r.max_trades}`);if(r.stop_time!=null)o.push(r.stop_time.slice(0,5)+' par band');$('others').textContent=o.join(', ');
+  const o=[];if(r.max_daily_loss!=null)o.push(rs(-r.max_daily_loss)+' par band');if(r.max_trades!=null&&byLoss)o.push(`Trade ${h.trades}/${r.max_trades}`);if(r.stop_time!=null)o.push(r.stop_time.slice(0,5)+' par band');$('others').textContent=o.join(', ');}
+// A real day: they trade at their own broker, and say here how each trade ended.
+let sure=0;function realDay(s){counter(s);const t=s.trades||[];$('undo').hidden=!t.length||s.state!=='watching';
+  $('tradeList').replaceChildren(...(t.length?t.map(x=>{const r=el('tr');r.append(el('td','',x.time),el('td',mood(x.result),(x.result<0?'Loss ':'Fayda ')+rs(Math.abs(x.result))));return r}):[(()=>{const r=el('tr');r.append(el('td','','Abhi koi trade nahi likha'));return r})()]))}
+const entered=sign=>act(async()=>{const n=Math.round(+$('amount').value);if(!(n>0&&n<1e7)){$('amount').focus();throw new Error('Rakam poore rupaye mein likhiye, 1 se 99,99,999 tak.')}
+  const r=st.promise.rules,h=st.hisaab,ends=sign<0&&(r.max_losses!=null&&h.losses+1>=r.max_losses||r.max_daily_loss!=null&&h.result-n<=-r.max_daily_loss)||r.max_trades!=null&&h.trades+1>=r.max_trades;
+  if(ends&&Date.now()-sure>8000){sure=Date.now();$('realSay').textContent=`${sign<0?'Loss':'Fayda'} ${rs(n)}? Isse aapki limit lag jaayegi. Sahi hai toh phir dabaiye.`;return}sure=0;
+  const now=await post('/api/trade?result='+sign*n);$('amount').value='';const left=(r.max_losses??0)-now.hisaab.losses;$('realSay').textContent=now.state!=='watching'?'':sign<0?'Likh liya. '+(left>0?`${left} aur loss, toh aaj band. `:'')+'Rukiye, paani pijiye. Zaroori nahi ki agla trade yeh loss wapas laaye.':'Likh liya.';draw(now)},'realForm');
+$('lossBtn').onclick=entered(-1);$('gainBtn').onclick=entered(1);$('realForm').onsubmit=e=>e.preventDefault();$('amount').oninput=()=>{sure=0;$('realSay').textContent='';$('err').hidden=true};
+$('undo').onclick=act(async()=>{const now=await post('/api/undo');$('realSay').textContent='Aakhri entry hata di.';draw(now)},'realView');
+if(REAL){$('realView').prepend($('limitBox'));$('lockCert').after(document.querySelector('.lockit'));$('limitBox').querySelector('.here').replaceChildren(el('b','','Aaj ka asli din.'),' ',el('span','','Trade apne broker ki app mein kijiye. Har trade ke baad yahan aakar sach likhiye.'));STATES.watching=['Aaj','on'];document.title='Asli din | Apna Circuit'}
+function market(s){const r=s.promise.rules,h=s.hisaab,stop=['close_first','locking'].includes(s.state);
+  $('closeFirst').hidden=!stop;counter(s);
   if($('tabs').children.length!==s.market.length)$('tabs').replaceChildren(...s.market.map((x,i)=>{const t=el('button');t.setAttribute('role','tab');t.append(x.symbol,el('b'),el('small','',/ CE$/.test(x.symbol)?'Badhe toh fayda':'Gire toh fayda'));t.onclick=()=>{pick2=i;market(st)};return t}));
   if(stop&&!s.market[pick2].qty)pick2=Math.max(0,s.market.findIndex(m=>m.qty));
   s.market.forEach((x,i)=>{const t=$('tabs').children[i],b=t.querySelector('b'),d=x.price-x.candles[0][0];t.setAttribute('aria-selected',i===pick2);b.textContent=x.price.toFixed(2)+(d<0?' ▼':' ▲');b.className=mood(d)});

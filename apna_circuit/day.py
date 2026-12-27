@@ -162,6 +162,8 @@ class Log:
 
 
 class Day:
+    close = MARKET_CLOSE                         # a real day can run later: commodities trade into the night
+
     def __init__(self, day: date, log: Log, broker: Broker, ring: Callable[[dict], None] = lambda hit: None):
         self.day, self.log, self.broker, self.ring = day, log, broker, ring
         self.guard = threading.RLock()
@@ -184,7 +186,7 @@ class Day:
         step = self._last("limit_hit", "waiting", "lock_failed", "locked", "lock_lost")
         if step:
             return {"locked": "locked", "waiting": "close_first"}.get(step[1], "locking")
-        if now.date() > self.day or now.time() >= MARKET_CLOSE:
+        if now.date() > self.day or now.time() >= self.close:
             return "over"
         if self.day.weekday() >= 5 and not self.broker.practice:
             return "holiday"
@@ -199,7 +201,7 @@ class Day:
                 raise Refused("Yeh aaj ka din nahi hai.")
             if self._last("limit_hit"):
                 raise Refused("Limit lag chuki hai. Ab promise nahi badlega.")
-            if rules.stop_time and not MARKET_OPEN < rules.stop_time < MARKET_CLOSE:
+            if rules.stop_time and not MARKET_OPEN < rules.stop_time < self.close:
                 raise Refused("Rukne ka time 9:15 aur 3:30 ke beech hona chahiye.")
             old = self.rules
             if old and now.time() >= MARKET_OPEN and loosened(old, rules):
@@ -220,7 +222,7 @@ class Day:
         r = self.rules
         if not r or self.state(now) == "holiday":
             return
-        closed = now.time() >= MARKET_CLOSE
+        closed = now.time() >= self.close
         if r.stop_time and not closed and now.time() >= r.stop_time:     # needs no broker
             self._hit(now, datetime.combine(self.day, r.stop_time), f"past {r.stop_time:%H:%M}")
         try:
