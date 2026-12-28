@@ -25,4 +25,3 @@ jobs:
           git rm -rfq .
           cp /tmp/fraud.txt /tmp/*.json . || true
           git add . && git commit -qm "Fraud check result" && git push -qf origin fraud-test-result
-# round eight
