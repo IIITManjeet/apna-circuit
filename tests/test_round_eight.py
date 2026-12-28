@@ -61,7 +61,7 @@ def test_private_details_are_covered_but_amounts_stay():
 
 def test_what_is_told_about_a_trade_goes_out_covered(monkeypatch):
     sent = []
-    monkeypatch.setattr(told, "find", lambda text: (sent.append(text), ([], 0, ""))[1])
+    monkeypatch.setattr(told, "find", lambda text, prompt: (sent.append(text), ([], 0, ""))[1])
     monkeypatch.setattr(told, "judge", lambda text, asks: (sent.append(text), {k: {"noul": 0} for k in asks})[1])
 
     class Now:

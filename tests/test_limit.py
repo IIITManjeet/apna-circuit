@@ -1,0 +1,69 @@
+"""What would my own limit have kept? Every number must match the rule engine, also when stopping would have cost money."""
+import json
+from pathlib import Path
+
+import pytest
+
+from apna_circuit import limit, told, web
+
+SAMPLE = (Path(__file__).parents[1] / "sample_trades.csv").read_text(encoding="utf-8")
+HEAD = "symbol,trade_type,quantity,price,order_execution_time\n"
+
+
+def test_the_sample_shows_what_came_after_the_limit():
+    two = limit.from_file(SAMPLE)["by"][2]
+    assert (two["all"], two["after"], two["broken"], two["of"]) == (-12450, -8400, 4, 6)
+    assert sum(d["after"] for d in two["days"]) == two["after"] and any(d["after"] > 0 for d in two["days"])      # a win after the limit is not hidden
+
+
+@pytest.mark.parametrize("amounts,n,after,late", [("-600,900,-1200,-2500,400", 2, -2100, 2), ("-600,900,-1200", 2, 0, 0), ("-100,-200,5000", 2, 5000, 1), ("500,900", 1, 0, 0), ("-5,-5,-5", 1, -10, 2), ("-600,0,-700,-1", 2, -1, 1)])
+def test_one_day_from_amounts(amounts, n, after, late):
+    d = limit.from_amounts(amounts)["by"][n]
+    assert (d["after"], d["late"]) == (after, late) and d["all"] == sum(map(int, amounts.split(",")))
+
+
+@pytest.mark.parametrize("bad", ["", "abc", "1.5", "--5", "99999999", ",".join(["1"] * 41), "1e5"])
+def test_bad_amounts_are_refused(bad):
+    with pytest.raises(ValueError):
+        limit.from_amounts(bad)
+
+
+def test_signed_numbers_need_no_ai():
+    assert limit.signed("-600 +900 -1,200") == [-600, 900, -1200] and limit.signed("- ₹600, + ₹1,20,000") == [-600, 120000]
+    assert not limit.signed("-600, 900") and not limit.signed("600 gaya") and not limit.signed("-600 phir +900")
+
+
+@pytest.mark.parametrize("text", ["hello", HEAD, HEAD + "A,buy,x,1,2026-12-14T09:25:00\n", "a,b\n1,2\n", HEAD + "A,buy,1,10,2026-12-14T09:25:00\n", HEAD + "A,buy,1,10,2026-12-14T09:25:00\nA,sell,1,12,2026-12-15T09:25:00\n", "x" * 900_001])
+def test_a_file_that_cannot_be_used_gets_a_plain_answer(text, capsys):
+    with pytest.raises(ValueError) as e:
+        limit.from_file(text)
+    assert "file" in str(e.value) and "2026" not in str(e.value) + capsys.readouterr().out
+
+
+def test_what_was_left_out_is_said():
+    extra = "OPEN,buy,1,10,2026-12-21T09:25:00\nNIGHT,buy,1,10,2026-12-21T09:25:00\nNIGHT,sell,1,12,2026-12-22T09:25:00\nDAY,buy,1,10,2026-12-21T09:25:00\nDAY,sell,1,9,2026-12-21T09:35:00\n"
+    d = limit.from_file(HEAD + extra)
+    assert d["left_out"] == 2 and d["trades"] == 1
+
+
+def test_the_page_answers_without_ai_and_keeps_nothing(monkeypatch):
+    monkeypatch.setenv("LIVE", "off")
+    ask = lambda **r: web.run({"do": "/api/limit", **r}, "someone")
+    assert ask(text="-600 +900 -1200 -2500")["result"]["by"][2]["after"] == -2500 and ask(amounts="-1,-2,-3")["result"]["amounts"] == [-1, -2, -3]
+    out = ask(csv=SAMPLE)
+    assert out["result"]["by"][2]["after"] == -8400 and "NIFTY" not in json.dumps(out) and "state" not in out
+    with pytest.raises(ValueError):
+        ask(text="chhe sau gaya phir nau sau aaya")
+    assert ask(text="main mar jaunga")["result"]["care"]
+
+
+def test_yesterdays_trades_are_asked_for_in_order_only_here():
+    assert "past days" in told.PROMPT and "past days" not in told.ANY_DAY and "in the order they happened" in told.ANY_DAY and "today or in the past" in told.ANY_DAY
+
+
+def test_the_built_page_holds_the_engines_own_sample():
+    import html, re
+    for page in ("home", "limit"):
+        text = (Path(__file__).parents[1] / "apna_circuit" / f"{page}.html").read_text(encoding="utf-8")
+        got = json.loads(html.unescape(re.search(r'data-sample="([^"]+)"', text)[1]))
+        assert got == json.loads(json.dumps(limit.from_file(SAMPLE)))

@@ -102,22 +102,26 @@ def guess(text: str) -> tuple[list[int], int, str]:
 
 
 
-def find(text: str) -> tuple[list[int], int, str]:
+ANY_DAY = PROMPT.replace("List today's results.", "List the results of the one day they talk about, today or in the past, in the order they happened.").replace(
+    "Plans, tips and past days are not trades of today. If they report no loss or profit from today, return an empty list.", "Plans and tips are not trades. If they report no loss or profit, return an empty list.")
+
+
+def find(text: str, prompt: str = PROMPT) -> tuple[list[int], int, str]:
     """Sarvam-105B first. If it finds nothing, one more look with an English copy from Mayura. Still nothing, but a loss or profit was named: ask."""
-    trades, missing, gist = results(_ask(PROMPT, text, "told", SCHEMA), text)
+    trades, missing, gist = results(_ask(prompt, text, "told", SCHEMA), text)
     if not trades and not missing and not re.search(OPEN, text, re.I) and (english := in_english(text, "auto")):
-        trades, missing, more = results(_ask(PROMPT, f"{text}\n\n(The same in English, to help you: {english})", "told", SCHEMA), f"{text} {english}")
+        trades, missing, more = results(_ask(prompt, f"{text}\n\n(The same in English, to help you: {english})", "told", SCHEMA), f"{text} {english}")
         gist = gist or more
     named = re.search(f"{LOSS}|{GAIN}", text, re.I) and (given(text) or WORDS.search(text))
     return trades, missing or int(not trades and bool(named)), gist
 
 
-def take(text: str, online: bool, run) -> dict:
-    """`run` starts a job in another thread."""
+def take(text: str, online: bool, run, any_day: bool = False) -> dict:
+    """`run` starts a job in another thread. `any_day`: they may be talking about an earlier day."""
     text, sign, care, vector = text.strip()[:500], None, talk.is_distress(text), None
     if online:
         sent = check.personal(text)
-        found = run(find, sent)
+        found = run(find, sent, ANY_DAY if any_day else PROMPT)
         seen = run(judge, sent, {"danger": {"type": "noul", "instructions": RISK}, **{k: {"type": "noul", "instructions": q} for k, (q, _) in SIGNS.items()}})
         try:
             trades, missing, gist = found.result()

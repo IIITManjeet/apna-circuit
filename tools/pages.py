@@ -1,6 +1,10 @@
 """Writes the landing, lesson and notes pages:  python tools/pages.py"""
+import html,json,sys
 from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parent.parent))
+from apna_circuit import limit
 R=Path(__file__).resolve().parent.parent/"apna_circuit"
+SAMPLE=html.escape(json.dumps(limit.from_file((R.parent/"sample_trades.csv").read_text(encoding="utf-8")),separators=(",",":")))        # worked out by the same engine, when the pages are built
 def page(name,title,desc,cur,body,scripts):
     nav="".join(f'<a href="{u}"{" aria-current=page" if u==cur else ""} data-h="{h}">{e}</a>' for u,e,h in (("/learn","Learn","Seekhiye"),("/app","Practise","Practice"),("/notes","Mistakes","Galtiyan"),("/check","Check","Check")))
     body=body.replace('<main','<main id="main"',1)
@@ -93,6 +97,9 @@ home=f'''<main>
 <div class="tongues" id="tongues" role="group" aria-label="Language of the call">{"".join(f'<button type="button" data-l="{k}" lang="{"or" if k=="od" else k}">{v}</button>' for k,v in LANGS)}</div><p class="src" id="callIn" role="status"></p></div>
 <div class="ringing" id="ringing"></div>
 </div></section>
+<section class="band sun" id="limit"><div class="in"><h2 data-h="Ek limit kitna bacha sakti thi?">How much could one limit have kept?</h2>
+<p class="lead" data-h="Loss ke baad ke trade aksar sabse mehnge hote hain. Limit badal kar dekhiye.">The costliest trades often come after a loss. Change the limit and see.</p>
+<div class="keptbox" id="kept" data-sample="{SAMPLE}"></div><p class="sr" id="sayKept" role="status"></p></div></section>
 <div id="story">{scenes}</div>
 <section class="scene6 end6"><div class="in"><div class="say6"><h2 data-h="Aaj ka vaada abhi boliye.">Make today’s promise now.</h2><p class="ways0"><a class="go" href="/app" data-h="Ek minute mein try kijiye">Try it in one minute</a><a href="/app?real" data-h="Asli trading din par istemal kijiye">Use it on your real trading day</a></p><div id="goon"></div></div></div></section>
 
@@ -131,7 +138,7 @@ home=f'''<main>
 <p class="lead" data-h="Headlines seedhe unki apni site se. Hum koi raay nahi jodte.">Headlines straight from their own sites. We add no opinion.</p><ul class="news" id="feed"><li data-h="Headlines aa rahi hain">Getting headlines</li></ul></div></section>
 </details>
 </main>'''.replace("{n}","13")
-page("home","Apna Circuit: your own voice calls you before the next bad trade","A practice app for people who trade options. Say your loss limit in the morning. When you reach it, your own voice calls you and trading closes for the day.","/",home,'<script src="/static/figures.js"></script><script src="/static/home.js"></script>')
+page("home","Apna Circuit: your own voice calls you before the next bad trade","A practice app for people who trade options. Say your loss limit in the morning. When you reach it, your own voice calls you and trading closes for the day.","/",home,'<script src="/static/figures.js"></script><script src="/static/home.js"></script><script src="/static/limit.js"></script>')
 page("check","Check before you pay | Apna Circuit","Paste or say a trading tip or payment request in any Indian language. See which known fraud signs are in it, before you send money.","/check",'''<main>
 <section class="band"><div class="in"><h1 data-h="Paisa bhejne se pehle, check kijiye">Check before you pay</h1>
 <p class="lead" data-h="Kisi ne tip, group ka link ya payment ka message bheja? Yahan paste kijiye, ya apni bhasha mein bataiye.">Did someone send a tip, a group link or a payment request? Paste it here, or tell us in your language.</p>
@@ -191,3 +198,13 @@ page("community","Tell us what did not work | Apna Circuit","Try Apna Circuit an
 <div class="row"><button class="go" id="send" data-h="Bhejiye">Send</button></div><p id="say" role="status"></p></form></div></section>
 <section class="band sun" id="told"><div class="in"><h2 data-h="Logon ne kya kaha">What people told us</h2>
 <p class="lead" data-h="Jin logon ne ijaazat di, unki baat yahan hai, taareef ho ya shikayat.">From people who said we may show it, praise or complaint.</p><ul class="signs" id="wall"></ul><p id="none" data-h="Abhi yahan kuch nahi hai. Pehli baat aap keh sakte hain.">Nothing here yet. Yours could be the first.</p></div></section></main>''','<script src="/static/community.js"></script>')
+
+page("limit","What would your limit have kept? | Apna Circuit","Say or upload past trades, and see how many rupees came after your own loss limit. Free. No tips.","/limit",f'''<main>
+<section class="band"><div class="in"><h1 data-h="Aapki limit kitna bachati?">What would your limit have kept?</h1>
+<p class="lead" data-h="Kisi ek din ke trade kram se bataiye, kisi bhi Bharatiya bhasha mein. Hum dikhayenge ki aapki limit ke baad kitna gaya, ya aaya.">Tell us one day’s trades in order, in any Indian language. We show how much was lost, or won, after your own limit.</p>
+<form class="write" id="form" onsubmit="return false"><textarea id="text" class="short" maxlength="500" aria-label="Your trades, in order" data-ph="600 gaya, phir 900 ka fayda, phir 1,200 gaya, phir 2,500 gaya"></textarea>
+<div class="row"><button class="go" id="go" data-h="Hisaab dikhaiye">Work it out</button><button class="plain" type="button" id="mic" data-h="Bol kar bataiye">Say them</button><button class="plain" type="button" id="pickfile" data-h="Tradebook file daaliye">Use a tradebook file</button><input type="file" id="file" accept=".csv,text/csv" hidden></div>
+<p class="src" data-h="File: Zerodha Console ki tradebook CSV. Sirf symbol, buy ya sell, quantity, daam aur samay hamare server par hisaab ke liye jaate hain. Hum unhe rakhte nahi, aur file Sarvam ko nahi jaati. Boli ya likhi baat Sarvam ko jaati hai.">File: the tradebook CSV from Zerodha Console. Only the symbol, buy or sell, quantity, price and time go to our server for the sum. We do not keep them, and the file does not go to Sarvam. What you say or type goes to Sarvam.</p>
+<p id="say" role="status"></p></form>
+<div id="careBox" tabindex="-1" hidden><p data-h="Aap akele nahi hain. Kisi apne se abhi baat kijiye.">You are not alone. Please talk to someone close to you now.</p><p>Tele-MANAS: <a href="tel:14416"><b>14416</b></a></p></div>
+<span id="own" hidden></span><div class="keptbox" id="kept" data-sample="{SAMPLE}"></div><p class="sr" id="sayKept" role="status"></p></div></section></main>''','<script src="/static/limit.js"></script>')

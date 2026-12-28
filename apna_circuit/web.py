@@ -21,7 +21,7 @@ from datetime import date, datetime, time, timedelta
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import urlparse
 
-from . import agent, app, before, brokers, check, notes, people, talk, told
+from . import agent, app, before, brokers, check, limit, notes, people, talk, told
 from .day import Day, MemoryBroker, MemoryLog, Refused, from_json, to_json
 from .sarvam import OWN_KEY, WORKED, SarvamError, check_key, dictate, hear_bytes, read_picture
 
@@ -341,7 +341,8 @@ def run(req: dict, who: str, key: str = "", token: str = "") -> dict:
     mark, models, start = OWN_KEY.set(key), [], clock.monotonic()
     seen = WORKED.set(models)
     try:
-        out = check_message(req, token, who) if req.get("do") == "/api/check" else _run(req, who)
+        do = req.get("do")
+        out = check_message(req, token, who) if do == "/api/check" else past_trades(req, who) if do == "/api/limit" else _run(req, who)
         if models:
             out["work"] = {"models": list(models), "seconds": round(clock.monotonic() - start, 1)}
         return out
@@ -398,6 +399,25 @@ def check_message(req: dict, token: str, who: str = "") -> dict:
     if not said:
         raise ValueError("Kuch sunai nahi diya. Message likhiye ya paste kijiye.")
     return {"result": {**check.look(said, live), "need": need}}
+
+
+def past_trades(req: dict, who: str) -> dict:
+    """What a limit would have kept. Amounts and files need no AI. Nothing is stored."""
+    if req.get("csv"):
+        return {"result": limit.from_file(str(req["csv"]))}
+    if req.get("amounts"):
+        return {"result": limit.from_amounts(str(req["amounts"]))}
+    said = clean(req.get("text"))[:500]
+    if said and limit.signed(said):
+        return {"result": limit.from_words(said, False, app.with_key)}
+    live = app.live() and os.environ.get("LIVE", "on") != "off" and (bool(OWN_KEY.get()) or DAILY.allow(who) and METER.allow("limit:" + who))
+    if not live and not talk.is_distress(said):
+        raise ValueError("Abhi awaaz aur shabd nahi samajh paaye. Rakam aise likhiye: -600 +900 -1200")
+    if req.get("audio"):
+        said = hear_bytes(*sound_of(req))[:500]
+    if not said:
+        raise ValueError("Kuch sunai nahi diya. Phir boliye, ya rakam likhiye.")
+    return {"result": limit.from_words(said, live, app.with_key)}
 
 
 def own_clip(req: dict) -> bytes | None:
