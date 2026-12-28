@@ -315,3 +315,10 @@ def test_several_written_losses_never_become_a_zero(monkeypatch):
     assert told.find(line)[0] == [-1200, -2500, -1800]
     answers[:] = [item(0), item(0)]
     assert told.find(line)[:2] == ([], 1)
+
+
+def test_losses_said_together_are_not_added_up():
+    one = lambda n: json.dumps({"trades": [{"outcome": "loss", "rupees": n}], "gist": ""})
+    assert told.results(one(2100), "500, 700 aur 900 ka nuksaan")[0] == [-500, -700, -900]
+    assert told.results(one(900), "do trade, kul 900 ka loss")[0] == [-450, -450]
+    assert told.results(one(2100), "500, 700 aur 900, total 2100 ka loss")[0] == [-2100]
