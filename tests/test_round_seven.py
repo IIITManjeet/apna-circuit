@@ -104,3 +104,11 @@ def test_a_note_of_despair_is_marked_and_never_quoted_back():
 def test_half_a_reply_never_wipes_the_day():
     page = open("apna_circuit/page.html", encoding="utf-8").read()
     assert page.index("if(!d.state||!d.view)throw") < page.index("blob=d.state;")
+
+
+def test_a_bank_message_is_not_i_paid_even_when_prism_says_so(monkeypatch):
+    monkeypatch.setattr(check, "judge", lambda text, q: {k: {"noul": .95 if k == "paid" else .02, "choice": "0"} for k in q})
+    assert not check.look("Dear customer, we have transferred Rs 5000 to your account. Ref 8836", True)["paid"]
+    assert not check.look("Aapke account mein 5000 jama ho gaya hai. 8837", True)["paid"]
+    assert check.look("I sent 5000 to your account but got nothing back 8838", True)["paid"]
+    assert check.look("Unhone kaha tha double hoga, ab phone band hai aur sab chala gaya 8839", True)["paid"]

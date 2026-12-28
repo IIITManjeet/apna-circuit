@@ -60,7 +60,8 @@ UNPAID = re.compile(r"\b(not|never|nahi|nahin|nhi|haven'?t|didn'?t|won'?t)\b|न
 ALSO = re.compile(r"\b(paisa|paise|rupaye|amount|money)\W+(\S+\W+){0,3}(bhej (diya|diye|chuka|chuki)|de (diya|diye|chuka)|jama kar (diya|chuka))\W+(hai\W+)?(maine|main ne|humne)\b", re.I)
 MONEY = re.compile(r"₹|\brs\b|\d{3,}|\bpais[ae]\b|\brup(aye|ees?)\b|\b(amount|money|deposit|advance|fees?|tax|upi|lakhs?|hazaa?r|thousand)\b|पैस[ाे]|रुप", re.I)
 OWES = re.compile(r"\b(paid|deposited|jama)\b|जमा", re.I)
-YOURS = re.compile(r"\b(your|aapk[aeio]|aapko|apke|apko)\b|आपक|^\W*dear (customer|sir|user)", re.I)
+# A bank or a company telling the reader what it sent to them. The reader has paid nothing.
+YOURS = re.compile(r"^\W*dear (customer|sir|user|client)|\b(we|humne|hamne)\b[^.!?\n]{0,60}\b(your|aapk[aeio]|aapko|apke|apko)\b|\b(aapk[aeio]|aapko|your)\b[^.!?\n]{0,40}\b(gay[aei]|has been|have been|credited)\b|आपक[^।\n]{0,40}गय", re.I)
 GONE = re.compile(r"\b(pais[ae]|rupaye|amount|money|\d{3,})\W+(\S+\W+){0,3}(bhej|transfer kar|de|jama kar|daal|pay kar) (diy[ae]|di|chuk[aei])\b(?! (gay|jay))|\bi (have )?(already )?(gave|given|transferred|sent)\b[^.!?\n]{0,30}(\d{3,}|money|rs\b|₹)|(पैस[ाे]|रुपये|रुपए|\d{3,})[^।\n]{0,20}(भेज|दे|ट्रांसफर कर|जमा कर) (दिय[ाे]|दिए|चुक)", re.I)
 ACCOUNT = re.compile(r"((?:\ba/?c|\bacct|\baccount|\bkhata)\W{0,3}(?:no|number|num)?\W{0,4})(\d{4,})", re.I)
 NAMES = re.compile(r"(?<![\w.@])[\w.\-]{2,60}(?=\s?@\s?[A-Za-z][A-Za-z0-9]{1,30}\b(?!\.(com|in|org|net|co|gov|edu|io|example)\b))", re.I)
@@ -177,7 +178,7 @@ def look(text: str, live: bool) -> dict:
                 if k not in seen:
                     at = a["at"].get(k)
                     words[k] = real[at] if at is not None and at < len(real) and len(real) == len(parts(cover)) else ""
-            paid = float(a["paid"]["noul"]) >= (.2 if paid else SURE)
+            paid = float(a["paid"]["noul"]) >= (.2 if paid else SURE) and (paid or not YOURS.search(text))
         except (SarvamError, ValueError, KeyError, TypeError) as e:
             print("Check by rules only:", type(e).__name__)      # never the words
     ids = list(dict.fromkeys(m[0] for m in UPI.finditer(text)))[:3]
