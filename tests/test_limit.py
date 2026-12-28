@@ -67,3 +67,26 @@ def test_the_built_page_holds_the_engines_own_sample():
         text = (Path(__file__).parents[1] / "apna_circuit" / f"{page}.html").read_text(encoding="utf-8")
         got = json.loads(html.unescape(re.search(r'data-sample="([^"]+)"', text)[1]))
         assert got == json.loads(json.dumps(limit.from_file(SAMPLE)))
+
+
+def test_one_loss_word_can_cover_several_amounts():
+    for prompt in (told.PROMPT, told.ANY_DAY):
+        assert "do baar loss 1100 aur 1700" in prompt
+
+
+def test_a_written_amount_that_goes_missing_gets_a_second_look(monkeypatch):
+    line = "500, 700 aur 900 ka nuksaan, phir 400 ka fayda"
+    item = lambda *a: json.dumps({"trades": [{"outcome": "loss" if x < 0 else "profit", "rupees": abs(x)} for x in a], "gist": ""})
+    answers = [item(400), item(-500, -700, -900, 400)]
+    monkeypatch.setattr(told, "_ask", lambda *a, **k: answers.pop(0))
+    assert told.find(line)[0] == [-500, -700, -900, 400] and not answers
+    answers[:] = [item(400), item(400)]
+    assert told.find(line)[0] == [400]                                   # still the person's to correct: never a third call
+    answers[:] = [item(400), "not json"]
+    assert told.find(line)[0] == [400]                                   # a failed second look does not lose the first
+
+
+def test_prices_and_totals_do_not_cost_a_second_look():
+    assert told.dropped([-500], "24500 CE mein 500 ka loss") == []
+    assert told.dropped([-450, -450], "do trade, kul 900 ka loss") == []
+    assert told.dropped([-500, 800], "500 loss aur 800 profit") == []
