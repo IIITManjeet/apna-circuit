@@ -9,8 +9,8 @@ def page(name,title,desc,cur,body,scripts):
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>{title}</title><meta name="description" content="{desc}">
-<meta property="og:title" content="{title}"><meta property="og:description" content="{desc}"><meta property="og:image" content="https://apna-circuit-tau.vercel.app/static/share.jpg">
-<link rel="icon" href="/static/logo.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/static/logo-180.png">
+<meta property="og:title" content="{title}"><meta property="og:description" content="{desc}"><meta property="og:image" content="https://apna-circuit-tau.vercel.app/static/share.jpg?v=2">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/static/logo.svg" sizes="any" type="image/svg+xml"><link rel="manifest" href="/static/site.webmanifest"><link rel="apple-touch-icon" href="/static/logo-180.png">
 <link rel="stylesheet" href="/static/type.css"><link rel="stylesheet" href="/static/site.css">
 </head>
 <body>

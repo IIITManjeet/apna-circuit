@@ -107,3 +107,15 @@ def test_the_published_site_has_every_sound_and_picture():
         if f.is_file():
             assert (site / f.name).read_bytes() == f.read_bytes(), f.name
             assert not kept - {""} or {f"public/static/{f.name}", f"apna_circuit/static/{f.name}"} <= kept, f.name
+
+
+def test_every_page_has_the_logo_as_its_icon():
+    import json
+    root = Path(__file__).parents[1] / "public"
+    assert (root / "favicon.ico").read_bytes()[:4] == b"\0\0\1\0"
+    for page in root.glob("*.html"):
+        if page.stem != "broker":
+            text = page.read_text(encoding="utf-8")
+            assert all(x in text for x in ('href="/favicon.ico"', 'href="/static/logo.svg"', 'href="/static/logo-180.png"', 'href="/static/site.webmanifest"')), page.name
+    for icon in json.loads((root / "static/site.webmanifest").read_text())["icons"]:
+        assert (root / icon["src"].lstrip("/")).is_file()
