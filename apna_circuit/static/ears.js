@@ -2,8 +2,8 @@
 // Nothing leaves the page here. Only the last half second is held in memory, until someone speaks.
 (root => {
   // One step is 20 milliseconds of sound, given as its loudness from 0 to 1.
-  function Judge({ quiet = 45, most = 1000 } = {}) {
-    let floor = .004, echo = .004, talked = 0, last = [], on = false, loudSteps = 0, still = 0, steps = 0, over = false, line = 0;
+  function Judge({ quiet = 70, most = 1000 } = {}) {
+    let floor = .004, echo = .004, talked = 0, last = [], on = false, loudSteps = 0, still = 0, steps = 0, over = false, line = 0, first = [];
     return {
       get on() { return on; },
       reset() { last = []; on = false; talked = 0; },
@@ -12,13 +12,14 @@
         if (!on) {
           talked = talking ? talked + 1 : 0;
           if (talked === 1) { last = []; echo = Math.max(echo * .7, floor); }
-          line = talking ? Math.max(.02, floor * 3, echo * 2.2) : Math.max(.012, floor * 3);
-          const learning = talking && talked <= 20, loud = !learning && level > line;
+          if (!talking && first && first.push(level) >= 10) { floor = Math.min(.02, Math.max(.003, Math.min(...first))); first = null; }      // how loud this room is when nobody speaks
+          line = talking ? Math.max(.015, floor * 3, echo * 2) : Math.max(.009, floor * 3);
+          const learning = talking ? talked <= 20 : !!first, loud = !learning && level > line;
           if (talking) { if (!loud) echo = Math.max(level, echo * .995); }
           else floor = level < floor ? floor * .9 + level * .1 : Math.min(.03, floor * 1.002);
           last.push(loud); if (last.length > 16) last.shift();
           if (last.filter(Boolean).length < (talking ? 12 : 8)) return '';
-          on = true; over = talking; loudSteps = last.filter(Boolean).length; still = 0; steps = 0; last = []; line = Math.max(.012, floor * 3);      // the app is quiet from here on
+          on = true; over = talking; loudSteps = last.filter(Boolean).length; still = 0; steps = 0; last = []; line = Math.max(.009, floor * 3);      // the app is quiet from here on
           return 'start';
         }
         steps++; floor = level < floor ? floor * .9 + level * .1 : Math.min(.03, floor * 1.002); line = Math.max(line, floor * 3);      // a fan that starts now is not taken for speech for ever

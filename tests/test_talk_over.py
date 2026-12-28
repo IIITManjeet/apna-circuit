@@ -113,3 +113,45 @@ def test_silence_sends_nothing_and_the_mic_can_be_turned_off(call):
     tab.wait_for_selector("#recAnswer:visible")
     assert tab.evaluate("ears === null && localStorage.freeMic === 'off'")
     assert not tab.wrong
+
+
+def test_what_they_add_after_a_pause_is_not_lost(call):
+    go, said = call
+    import time as t
+    real, texts = sarvam._post, iter(["mujhe lagta hai", "main mar jaana chahta hoon"])
+
+    def slow(path, **kw):
+        if path == "/speech-to-text":
+            t.sleep(2.5)
+            said["text"] = next(texts, "")
+        return real(path, **kw)
+    sarvam._post = slow
+    tab = go([(3, False), (1.2, True), (2, False), (2, True), (30, False)])
+    tab.wait_for_selector("#careNow, #chat:has-text('14416'), #chat:has-text('Tele')", state="attached", timeout=20000)
+    tab.wait_for_function("document.querySelectorAll('#chat .b.me').length === 2", timeout=20000)
+    assert "Akele" in tab.locator("#chat").inner_text() or "akele" in tab.locator("#chat").inner_text()
+    assert len(said["sent"]) == 2 and not tab.wrong
+
+
+def test_after_two_noises_they_are_still_heard(call):
+    go, said = call
+    said["text"] = ""
+    tab = go([(2, False), (1, True), (3, False), (1, True), (3, False), (1.5, True), (30, False)])
+    tab.wait_for_function("nothing === 2", timeout=20000)
+    said["text"] = "ek aur trade leta hoon"
+    tab.wait_for_selector("#chat .b.me", timeout=15000)
+    assert not tab.wrong
+
+
+def test_a_hidden_page_or_a_second_microphone_never_opens_by_accident(call):
+    go, said = call
+    tab = go([(60, False)])
+    tab.wait_for_selector("#free:visible")
+    tab.evaluate("""() => { earsOff(); window.mics = []; const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+        navigator.mediaDevices.getUserMedia = async x => { await new Promise(r => setTimeout(r, 700)); const s = await real(x); mics.push(s); return s; }; }""")
+    tab.click("#freeGo")
+    tab.click("#recAnswer")
+    tab.wait_for_selector("#recAnswer.rec")
+    tab.wait_for_timeout(1200)
+    assert tab.evaluate("ears === null && mics.flatMap(s => s.getTracks()).filter(t => t.readyState === 'live').length === 1")
+    assert not tab.wrong

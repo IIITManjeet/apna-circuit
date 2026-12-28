@@ -31,11 +31,11 @@ def test_a_quiet_room_is_not_speech():
 
 def test_speech_starts_soon_and_ends_after_a_pause():
     (start, a), (end, b) = listen((.004, 50, False), (.1, 100, False), (.004, 100, False))
-    assert (start, end) == ("start", "end") and a - 50 <= 12 and 40 <= b - 150 <= 50
+    assert (start, end) == ("start", "end") and a - 50 <= 12 and 65 <= b - 150 <= 75
 
 
 def test_a_short_pause_inside_a_sentence_does_not_cut_it():
-    assert names(listen((.004, 50, False), (.1, 60, False), (.004, 25, False), (.1, 60, False), (.004, 100, False))) == ["start", "end"]
+    assert names(listen((.004, 50, False), (.1, 60, False), (.004, 60, False), (.1, 60, False), (.004, 100, False))) == ["start", "end"]
 
 
 def test_the_apps_own_voice_coming_back_is_not_the_person():
@@ -61,5 +61,13 @@ def test_only_the_apps_own_words_are_an_echo():
     last = "Loss वापस लाने का मन है, यह समझ आता है। कल सुबह, खुद से इस वक्त के बारे में क्या कहना चाहेंगे?"
     assert talk.is_echo("यह समझ आता है कल सुबह खुद से", last)
     assert not talk.is_echo("नहीं मुझे एक trade और लेना है", last)
+    assert not talk.is_echo("yeh ghar ka paisa hai", "पर सुबह आपने खुद कहा था: “yeh ghar ka paisa hai”.")
+    assert not talk.is_echo("बस एक और", "बस एक और, छोटा लगता है।") and not talk.is_echo("just one more", "“Just one more” feels small.")
     assert not talk.is_echo("haan", last) and not talk.is_echo("", last) and not talk.is_echo("kuch bhi", "")
     assert not talk.is_echo("मैं मर जाऊंगा", "मैं मर जाऊंगा")       # a cry for help is never thrown away
+
+
+def test_a_soft_voice_and_a_noisy_room():
+    assert names(listen((.003, 50, False), (.013, 100, False), (.003, 100, False))) == ["start", "end"]
+    assert names(listen((.02, 400, False))) == []              # a fan that was on from the beginning
+    assert names(listen((.02, 60, False), (.12, 60, False), (.02, 100, False))) == ["start", "end"]
