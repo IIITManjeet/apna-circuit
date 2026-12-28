@@ -294,3 +294,15 @@ def test_a_part_that_comes_late_puts_the_result_right(dummy):
     dummy.book[:] = [f("1", "1", "10:00:00", "BUY", 65, 100), f("1", "9", "10:00:00", "BUY", 65, 100), f("2", "2", "10:01:00", "SELL", 65, 90), f("3", "3", "10:05:00", "SELL", 65, 50)]
     v = dummy("/api/sync")
     assert int(v["hisaab"]["result"]) == -3900 and v["hisaab"]["losses"] == 1
+
+
+def test_a_change_names_its_entry_and_is_refused_if_the_list_moved(monkeypatch):
+    monkeypatch.setenv("LIVE", "off"); box = {"state": None}
+    def go(do, text="", **q):
+        r = web.run({"do": do, "real": True, "state": box["state"], "text": text, "q": {k: str(v) for k, v in q.items()}}, "9.9.9.9"); box["state"] = r["state"]; return r
+    go("/api/promise", "Agar 9 loss hue, kyunki ghar", plain=1, losses=9, why="ghar"); go("/api/confirm")
+    for x in ("-100", "5000", "-300", "-999"): go("/api/trade", result=x)
+    r = go("/api/undo", nth=1, was=5000, to=500)
+    assert results(r) == [-100, 500, -300, -999] and r["view"]["changes"] == 1
+    r = go("/api/undo", nth=1, was=5000)
+    assert "List badal" in r["refused"] and results(r) == [-100, 500, -300, -999] and r["view"]["changes"] == 1

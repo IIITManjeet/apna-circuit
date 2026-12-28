@@ -51,7 +51,7 @@ No sign-in, no microphone needed:
 
 There are 8 free turns with Sarvam in each practice day and 30 in a real day. A promise, picking up the call and each answer use one turn each. There is also a limit for each internet address and a daily total for everyone. After that, typed words are matched by simple rules, or you can add your own Sarvam key.
 
-**750+ automated tests** run on every change. When Sarvam cannot be reached, you can still set a limit by hand. The lock and the 1930 fraud helpline steps still work, and a check says that it was not done properly.
+**780+ automated tests** run on every change. When Sarvam cannot be reached, you can still set a limit by hand. The lock and the 1930 fraud helpline steps still work, and a check says that it was not done properly.
 
 ## 2. What is different
 
@@ -149,7 +149,7 @@ The pause is only a suggestion. Your own limit is what closes the day, and then 
 | [24 lines of despair and 16 ordinary bad-day lines](tools/despair.json). We tuned on these | Help shown for all 24, and for none of the 16. Outside Hindi and English, native speakers still have to check the words |
 | 16 of the 40 trade sentences above, spoken aloud by AI voices | 15 fully right, about 1.3 seconds after the person stops |
 | Six sample chat screenshots | All read correctly. Five of five scams caught, the family chat was not flagged |
-| Fifty-three AI testers, in ten rounds, told to break the app and our claims | They found real bugs, and some claims here that were too strong. We fixed the serious ones and corrected the claims ([#9](https://github.com/IIITManjeet/apna-circuit/pull/9), [#10](https://github.com/IIITManjeet/apna-circuit/pull/10), [#11](https://github.com/IIITManjeet/apna-circuit/pull/11), [#16](https://github.com/IIITManjeet/apna-circuit/pull/16), [#30](https://github.com/IIITManjeet/apna-circuit/pull/30), [#34](https://github.com/IIITManjeet/apna-circuit/pull/34)) |
+| Fifty-seven AI testers, in eleven rounds, told to break the app and our claims | They found real bugs, and some claims here that were too strong. We fixed the serious ones and corrected the claims ([#9](https://github.com/IIITManjeet/apna-circuit/pull/9), [#10](https://github.com/IIITManjeet/apna-circuit/pull/10), [#11](https://github.com/IIITManjeet/apna-circuit/pull/11), [#16](https://github.com/IIITManjeet/apna-circuit/pull/16), [#30](https://github.com/IIITManjeet/apna-circuit/pull/30), [#34](https://github.com/IIITManjeet/apna-circuit/pull/34)) |
 
 These sets are small, and an AI helped to write them. Real scams may be harder.
 

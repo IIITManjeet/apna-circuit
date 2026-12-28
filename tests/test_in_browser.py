@@ -400,7 +400,7 @@ def test_a_wrong_amount_is_corrected_in_the_list(page):
         note_loss(page, amount)
         page.wait_for_function("x => document.querySelector('#tradeList').textContent.includes(x)", arg=amount if amount == "300" else "9,000")
     page.click("#tradeList tr:last-child .fixit button")
-    page.click("#tradeList .fix2 button:last-child")                     # left alone: the list is back as it was
+    page.click("#tradeList .fix2 button:last-of-type")                     # left alone: the list is back as it was
     page.wait_for_selector("#tradeList .fix2", state="detached")
     page.click("#tradeList tr:last-child .fixit button")
     page.fill("#tradeList .fix2 input", "900")
@@ -476,3 +476,30 @@ def test_an_old_result_does_not_stay_under_a_new_error(page):
     page.click("#go")
     page.wait_for_selector("#kept .tagline")
     assert "Trades went on" in page.inner_text("#kept .verdict") or "bhi trade hue" in page.inner_text("#kept .verdict")
+
+
+def test_a_change_that_would_reach_the_limit_on_the_way_asks_first(page):
+    full_day(page, "2")
+    for amount, button in (("500", "#gainBtn"), ("100", "#lossBtn"), ("700", "#gainBtn")):
+        page.evaluate("document.querySelector('#typeTrade').open = true")
+        page.fill("#amount", amount)
+        page.click(button)
+        page.wait_for_function("x => document.querySelector('#tradeList').textContent.includes(x)", arg=amount)
+    page.click("#tradeList tr:last-child .fixit button")
+    page.click(".fix2 .main")                                             # nothing changed: nothing is used up
+    page.wait_for_selector(".fix2", state="detached")
+    assert page.evaluate("st.changes") == 2
+    page.click("#tradeList tr:last-child .fixit button")
+    page.select_option(".fix2 select", "-1")
+    page.click(".fix2 .main")
+    page.wait_for_function("document.querySelector('.fix2 .main').textContent.includes('limit')")
+    page.fill(".fix2 input", "50")                                        # another amount: asked again
+    assert "limit" not in page.inner_text(".fix2 .main")
+    page.click(".fix2 .main")
+    page.click(".fix2 .main")
+    page.wait_for_selector("#pick:visible")
+    page.click("#pick")
+    page.wait_for_selector("#reply:not([hidden])")
+    page.wait_for_timeout(1100)
+    page.click("#hang")
+    page.wait_for_selector("#askStop:visible")                            # an honest correction is not trading past the limit

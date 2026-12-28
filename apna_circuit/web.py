@@ -254,14 +254,19 @@ class Visit(app.Practice):
 
     undone, UNDO = 0, 2
 
-    def undo(self, which: str = "0", to: str | None = None) -> None:
-        """Take one entry back, or put its amount right. 0 is the last one. Twice a day at most, and not after the limit."""
+    def undo(self, which: str = "0", to: str | None = None, nth: str | None = None, was: str | None = None) -> None:
+        """Take one entry back, or put its amount right. Twice a day at most, and not after the limit.
+        `which` counts from the last one. The page sends `nth`, counted from the first, and the amount it `was`: a trade saved in between must not move the change to another entry."""
         orders = self.broker.orders
         if self.day.tick(self.now()) != "watching" or not orders:
             raise Refused("Ab yeh entry nahi hat sakti.")
         at = len(orders) - 2 * (int(which) + 1) if re.fullmatch(r"\d{1,3}", which) else -1
+        if nth is not None:
+            at = 2 * int(nth) if re.fullmatch(r"\d{1,3}", nth) and 2 * int(nth) < len(orders) else -1
         if at < 0:
             raise ValueError("Yeh entry nahi mili.")
+        if was is not None and str(int(float(orders[at + 1][3])) - 10**8) != was:
+            raise Refused("List badal gayi hai. Phir se dekh kar badliye.")
         if to is not None and not re.fullmatch(r"0|-?[1-9]\d{0,6}", to):
             raise ValueError("Rakam poore rupaye mein likhiye, 1 se 99,99,999 tak.")
         if self.undone >= self.UNDO:
@@ -301,7 +306,7 @@ class Visit(app.Practice):
     def do(self, path: str, q: dict) -> bool:
         if not self.real:
             return super().do(path, q)
-        jobs = {"/api/confirm": self.confirm, "/api/trade": lambda: self.told(q.get("result", "")), "/api/undo": lambda: self.undo(q.get("which", "0"), q.get("to")), "/api/stop": self.stop, "/api/forget": self.forget}
+        jobs = {"/api/confirm": self.confirm, "/api/trade": lambda: self.told(q.get("result", "")), "/api/undo": lambda: self.undo(q.get("which", "0"), q.get("to"), q.get("nth"), q.get("was")), "/api/stop": self.stop, "/api/forget": self.forget}
         if self.link:                                             # a test day may be tried again
             jobs |= {"/api/sync": self.sync, "/api/order": self.test_order, "/api/new": lambda: self.start(True)}
             jobs.pop("/api/undo")
@@ -338,6 +343,7 @@ class Visit(app.Practice):
         if self.real:
             view["trades"] = [{"time": s[4][11:16], "result": int(float(s[3])) - 10**8} for s in self.broker.orders[1::2]][::-1]
             view["orders"] = []
+            view["changes"] = max(0, self.UNDO - self.undone)
             view["fixed"] = bool(self.day._last("fixed"))
         if self.link:
             b = brokers.ALL[self.link["kind"]]
