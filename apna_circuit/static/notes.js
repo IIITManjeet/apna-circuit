@@ -47,13 +47,13 @@ async function send(body, find) {
 }
 const typed = find => { const text = $('#text').value.trim(); if (text) send({ text }, find); else { tell(t({ e: 'Write or say what happened first.', h: 'Pehle likhiye ya boliye kya hua.' })); $('#text').focus(); } };
 $('#form').onsubmit = e => { e.preventDefault(); typed(false); }; $('#find').onclick = () => typed(true);
-let rec = null, busy = false; $('#mic').onclick = async () => {
+let rec = null, busy = false, heardAll = null; $('#mic').onclick = async () => {
   if (rec) return rec.stop(); if (busy) return; busy = true;
   try {
     const s = await navigator.mediaDevices.getUserMedia({ audio: true }), parts = [], m = new MediaRecorder(s), lim = setTimeout(() => rec?.stop(), 25000);
     m.ondataavailable = e => parts.push(e.data);
-    m.onstop = () => { clearTimeout(lim); s.getTracks().forEach(x => x.stop()); rec = null; $('#mic').classList.remove('rec'); speakLang(); const f = new FileReader(); f.onload = () => send({ audio: f.result.split(',')[1], kind: m.mimeType }, false); f.readAsDataURL(new Blob(parts, { type: m.mimeType })); };
-    rec = m; m.start(); $('#mic').classList.add('rec'); $('#mic').textContent = t({ e: 'Done speaking', h: 'Ho gaya' });
+    m.onstop = () => { heardAll?.(); clearTimeout(lim); s.getTracks().forEach(x => x.stop()); rec = null; $('#mic').classList.remove('rec'); speakLang(); const f = new FileReader(); f.onload = () => send({ audio: f.result.split(',')[1], kind: m.mimeType }, false); f.readAsDataURL(new Blob(parts, { type: m.mimeType })); };
+    rec = m; m.start(); heardAll = window.Ears?.mind($('#mic'), s, () => rec === m && m.stop(), 2500); $('#mic').classList.add('rec'); $('#mic').textContent = t({ e: 'Done speaking', h: 'Ho gaya' });
   } catch (e) { tell(t(e.name === 'NotAllowedError' ? { e: 'The microphone is blocked for this site. Allow it in your browser’s settings, or type instead.', h: 'Is site ke liye mic band hai. Browser ki settings mein allow kijiye, ya likh kar bataiye.' } : { e: 'No microphone found. You can type instead.', h: 'Mic nahi mila. Likh kar bataiye.' })); } finally { busy = false; }
 };
 $('#out').onclick = () => { const a = el('a'); a.href = URL.createObjectURL(new Blob([read().map(n => `${day(n.at)}\t${KINDS[n.kind]?.[0].e || ''}\t${n.text}`).join('\n')], { type: 'text/plain' })); a.download = 'my-trading-notes.txt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };

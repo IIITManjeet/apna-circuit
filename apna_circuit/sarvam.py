@@ -149,10 +149,15 @@ def hear(audio: Path) -> str:
     return hear_bytes(Path(audio).read_bytes(), Path(audio).name)
 
 
-def hear_bytes(data: bytes, name: str, wait: float = 25) -> str:
+# Words that Saaras v4 is told to expect: at most 50, each up to 64 letters. It may still not write them.
+TERMS = ["loss", "profit", "trade", "stop loss", "limit", "lot", "option", "call", "put", "expiry", "premium", "strike", "recover", "square off", "intraday",
+         "NIFTY", "Bank Nifty", "FinNifty", "Sensex", "F&O", "Zerodha", "Upstox", "Groww", "Dhan", "Angel One", "FYERS", "Telegram", "SEBI", "UPI", "OTP", "KYC"]
+
+
+def hear_bytes(data: bytes, name: str, wait: float = 25, lang: str = "unknown") -> str:
     """Saaras v4 in codemix mode. This endpoint takes up to 30 seconds of audio."""
     out = _post("/speech-to-text", files={"file": (name, data, SOUNDS.get(Path(name).suffix, "audio/webm"))},
-                data={"model": "saaras:v4", "mode": "codemix", "language_code": "unknown"}, timeout=(4, wait))
+                data={"model": "saaras:v4", "mode": "codemix", "language_code": lang, "keyterms": json.dumps(TERMS)}, timeout=(4, wait))
     text = _pick(out, "transcript").strip()
     if not text:
         raise SarvamError("Awaaz saaf nahi aayi. Please say it again.")
@@ -407,7 +412,7 @@ def speak_as(clip: bytes, said: str, text: str, lang: str) -> str:
     done = WORKED.get() or []
     quiet = WORKED.set(None)                                 # this listening is our own check, not the visitor being heard
     try:
-        back = hear_bytes(base64.b64decode(audio), "check.mp3", 5)
+        back = hear_bytes(base64.b64decode(audio), "check.mp3", 5, LANGS[lang])
     finally:
         WORKED.reset(quiet)
     if difflib.SequenceMatcher(None, plain(text), plain(back)).ratio() < 0.8:

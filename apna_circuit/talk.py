@@ -6,6 +6,7 @@ never give a tip, a market view, or an unlock.
 from __future__ import annotations
 
 import re
+from difflib import SequenceMatcher
 
 from . import languages
 
@@ -66,6 +67,16 @@ def is_distress(text: str) -> bool:
 
 def _same(text: str) -> str:
     return text.replace("\u2019", "'").replace("\u093c", "").replace("\u095b", "ज").replace("\u0959", "ख")
+
+
+def is_echo(said: str, last: str) -> bool:
+    """The mic was open while the app spoke. Did it only hear the app? Nearly all of `said` must be in what the app had just said."""
+    plain = lambda t: re.sub(r"[^\w\u0900-\u0d7f]+", "", t.lower())
+    a, b = plain(said), plain(last)
+    if len(a) < 6 or not b or is_distress(said):
+        return False
+    same = sum(m.size for m in SequenceMatcher(None, a, b, autojunk=False).get_matching_blocks() if m.size > 2)
+    return same / len(a) > 0.85
 
 
 def is_unsure(text: str) -> bool:
