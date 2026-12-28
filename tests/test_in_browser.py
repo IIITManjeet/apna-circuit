@@ -348,3 +348,47 @@ def test_a_slow_answer_about_words_does_not_hold_up_the_bell(page):
     page.wait_for_timeout(800)
     page.click("#lossBtn")
     page.wait_for_selector("#pick:visible", timeout=5000)
+
+
+def test_a_slow_answer_on_the_call_shows_that_it_is_working(page):
+    full_day(page)
+    note_loss(page, "900")
+    page.wait_for_timeout(800)
+    page.click("#lossBtn")
+    page.click("#pick")
+    page.wait_for_selector("#reply:not([hidden])")
+    held = []
+    page.route("**/api/do", lambda r: held.append(r) if '"do":"/api/answer"' in (r.request.post_data or "") else r.continue_())
+    page.fill("#answerText", "bas ek aur")
+    page.click("#typeAnswer button")
+    page.wait_for_selector("#chat .think")
+    while not held:
+        page.wait_for_timeout(100)
+    held[0].continue_()
+    page.wait_for_function("!document.querySelector('#chat .think') && document.querySelectorAll('#chat .b').length > 3")
+
+
+def test_the_screen_stays_on_while_a_broker_is_watched_and_not_after(page):
+    page.add_init_script("window.lock = []; Object.defineProperty(navigator, 'wakeLock', {value: {request: async () => { lock.push('on'); return {release: async () => lock.push('off'), addEventListener() {}} }}})")
+    page.goto("/app?real&sample")
+    page.wait_for_timeout(3500)
+    assert page.evaluate("lock.length") == 0                                # nothing to watch yet
+    page.fill("#losses", "5")
+    page.fill("#demoWhy", "ghar ka paisa")
+    page.click("#demoGo")
+    page.click("#yes")
+    page.wait_for_function("lock.join() === 'on'", timeout=10000)
+    page.evaluate("st.state = 'over'; stayAwake()")
+    assert page.evaluate("lock.at(-1)") == "off"
+
+
+def test_the_last_lesson_leads_to_practice(page):
+    page.goto("/learn")
+    page.evaluate("localStorage.lessons = JSON.stringify(LESSONS.slice(0, -1).map(l => l.id)); location.hash = LESSONS.at(-1).id")
+    page.reload()
+    page.wait_for_selector(".next a")
+    assert page.get_attribute(".next a", "href") == "/app"
+    page.evaluate("localStorage.lessons = JSON.stringify(LESSONS.filter(l => l.id !== 'lot').map(l => l.id)); location.hash = 'lot'")
+    page.reload()
+    page.wait_for_selector(".next a")
+    assert page.get_attribute(".next a", "href") == "/app"
