@@ -234,3 +234,63 @@ def test_a_strange_correction_changes_nothing(real, q):
     with pytest.raises(ValueError):
         real("/api/undo", **q)
     assert results(real("/api/state")) == [-100]
+
+
+# ---- round eleven: four more testers, on the fixes themselves
+@pytest.mark.parametrize("text", ["Kisi ko mat batana, OTP bhejo", "Do not tell anyone, send me the OTP now", "RBI warns your account will be blocked today, share your OTP immediately",
+                                  "Police warns you are under digital arrest, transfer money to safe account", "SEBI warns this is your last chance, pay the tax to withdraw your profit"])
+def test_a_scam_dressed_as_a_warning_is_still_found(text):
+    assert check.look(text, False)["level"] in ("slow", "stop")
+
+
+@pytest.mark.parametrize("text", ["Hi, my new number is 9876543210, please send me your address", "Papa yeh mera naya number hai 9876543210, photo bhej dena", "CBI officer arrested in 500 crore bank fraud case",
+                                  "In case of an accident call the police on 112", "Aaj shaam 5000 ka ration laana, road blocked hai", "SBI: do not tell anyone your OTP."])
+def test_everyday_messages_are_not_called_fraud(monkeypatch, text):
+    assert not check.look(text, False)["signs"] and look(monkeypatch, text)["level"] == "none"
+
+
+@pytest.mark.parametrize("text", ["700 800 1200 ka loss", "600-900-1500 loss", "75000 12000 ka loss", "1200 1500 1800 minus"])
+def test_amounts_in_a_row_are_not_taken_for_a_phone_number(text):
+    assert check.personal(text) == text
+
+
+def test_a_phone_number_beside_a_loss_is_still_hidden():
+    assert "98765" not in check.personal("500 loss hua, 98765 43210 par call karo") and "987" not in check.personal("call me on 987 654 3210, 500 ka loss")
+
+
+def test_a_long_row_of_digits_is_checked_quickly():
+    import time
+    t = time.time(); check.look("9" * 2000, False)
+    assert time.time() - t < 1.5
+
+
+@pytest.mark.parametrize("text", ["I was never suicidal until today", "never suicidal before but now I am"])
+def test_a_denial_about_the_past_is_not_a_denial_about_now(text):
+    assert talk.is_distress(text)
+
+
+def test_despair_is_answered_before_any_model_is_asked(monkeypatch):
+    from apna_circuit import before
+    def never(*a, **k): raise AssertionError("a model was asked first")
+    monkeypatch.setattr(before, "judge", never)
+    assert told.take("I want to end my life", True, never)["care"] and before.take("I want to end my life", True)["care"]
+
+
+def test_yesterdays_loss_is_not_counted_without_sarvam():
+    assert told.guess("kal 500 loss, aaj 700 fayda")[0] == [] and told.guess("500 loss, limit 2000 loss")[0] == []
+
+
+def test_a_correction_that_reaches_the_limit_is_not_trading_past_it(real):
+    for x in ("500", "-300", "-200", "200"): real("/api/trade", result=x)
+    v = real("/api/undo", which=3, to=-500)["view"]
+    assert v["state"] == "locked" and v["fixed"]
+
+
+def test_a_part_that_comes_late_puts_the_result_right(dummy):
+    dummy("/api/promise", "Agar 3 loss hue, kyunki ghar", plain=1, losses=3, why="ghar"); dummy("/api/confirm")
+    day = dummy.clock.at.date().isoformat(); f = lambda o, i, at, side, q, p: Fill(o, i, f"{day}T{at}", "X", ("X",), side, Decimal(q), Decimal(p))
+    dummy.book[:] = [f("1", "1", "10:00:00", "BUY", 65, 100), f("2", "2", "10:01:00", "SELL", 65, 90)]
+    assert int(dummy("/api/sync")["hisaab"]["result"]) == -650
+    dummy.book[:] = [f("1", "1", "10:00:00", "BUY", 65, 100), f("1", "9", "10:00:00", "BUY", 65, 100), f("2", "2", "10:01:00", "SELL", 65, 90), f("3", "3", "10:05:00", "SELL", 65, 50)]
+    v = dummy("/api/sync")
+    assert int(v["hisaab"]["result"]) == -3900 and v["hisaab"]["losses"] == 1

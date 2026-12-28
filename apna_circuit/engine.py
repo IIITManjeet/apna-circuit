@@ -130,7 +130,10 @@ NEEDED = {"symbol", "trade_type", "quantity", "price", "order_execution_time"}
 
 def _number(text: str) -> Decimal:
     """A plain number from a file. "9e999999" is also a Decimal, and adding it up would take minutes."""
-    if not re.fullmatch(r"\d{1,9}(\.\d{1,8})?", text := text.strip()):
+    text = text.strip()
+    if re.fullmatch(r"\d{1,3}(,\d{2,3})+(\.\d{1,8})?", text):                 # 1,200 or 1,20,000
+        text = text.replace(",", "")
+    if not re.fullmatch(r"\d{1,9}(\.\d{1,8})?", text):
         raise ValueError("not a plain number")
     return Decimal(text)
 
@@ -141,7 +144,7 @@ def _time(text: str) -> datetime:
     try:
         return datetime.fromisoformat(text)
     except ValueError:
-        for form in ("%d-%m-%Y %H:%M:%S", "%d-%m-%Y %H:%M", "%d/%m/%Y %H:%M:%S", "%d/%m/%Y %H:%M"):
+        for form in ("%d-%m-%Y %H:%M:%S", "%d-%m-%Y %H:%M", "%d/%m/%Y %H:%M:%S", "%d/%m/%Y %H:%M", "%d-%m-%y %H:%M:%S", "%d-%m-%y %H:%M", "%d/%m/%y %H:%M"):
             try:
                 return datetime.strptime(text, form)
             except ValueError:

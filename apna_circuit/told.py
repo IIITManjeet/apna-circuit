@@ -102,7 +102,7 @@ def guess(text: str) -> tuple[list[int], int, str]:
     if len(n) == 1 and loss != gain and not odd and 0 < n[0] <= MOST:
         return [-n[0] if loss else n[0]], 0, ""
     parts = [x for x in PIECES.split(text) if x.strip()]
-    if 1 < len(parts) <= 20:                                             # "600 lost, then 900 profit": each piece has one amount and one plain word, or nothing is guessed
+    if 1 < len(parts) <= 20 and not PRICE.search(text):                                             # "600 lost, then 900 profit": each piece has one amount and one plain word, or nothing is guessed
         each = [guess(x) for x in parts]
         if all(len(a) == 1 for a, _, _ in each):
             return [a[0] for a, _, _ in each], 0, ""
@@ -147,6 +147,8 @@ def find(text: str, prompt: str = PROMPT) -> tuple[list[int], int, str]:
 def take(text: str, online: bool, run, any_day: bool = False) -> dict:
     """`run` starts a job in another thread. `any_day`: they may be talking about an earlier day."""
     text, sign, care, vector, down = text.strip()[:500], None, talk.is_distress(text), None, False
+    if care:                                                             # plain words of despair: the helpline must not wait for a model
+        return {"text": text, "trades": guess(text)[0], "missing": 0, "sign": None, "care": True, "vector": None}
     if online:
         sent = check.personal(text)
         found = run(find, sent, ANY_DAY if any_day else PROMPT)

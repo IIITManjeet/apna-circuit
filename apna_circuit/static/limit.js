@@ -7,10 +7,10 @@ function headline(r) {
   const n = r.of, one = !r.days[0].day, stay = r.all - r.after;
   if (!r.late && r.adds) return [t({ e: 'You added to an open trade after the limit', h: 'Limit ke baad aapne khule trade mein aur khareeda' }), t({ e: 'Your file cannot show how much of the result came from that part, so we do not count it.', h: 'File se pata nahi chalta ki us hisse se kitna aaya ya gaya, isliye usse nahi gina.' })];
   if (!r.late) return [t(r.hit ? { e: 'You stopped at this limit', h: 'Aap is limit par ruk gaye the' } : { e: 'This limit was never reached', h: 'Yeh limit kabhi lagi hi nahi' }), t(r.hit ? { e: 'No trade came after it.', h: 'Uske baad koi trade nahi tha.' } : { e: 'Try a smaller one.', h: 'Chhoti limit dekhiye.' })];
-  const where = one || n === 1 ? '' : t({ e: `, on ${r.broken} of ${n} days`, h: `, ${n} mein se ${r.broken} din` });
-  if (r.after < 0) return [money(-r.after), t({ e: `was lost after the limit${where}. Stopping there: ${money(stay)}. Going on: ${money(r.all)}.`, h: `limit ke baad gaya${where}. Wahin rukte toh: ${money(stay)}. Nahi ruke: ${money(r.all)}.` })];
-  if (r.after > 0) return [money(r.after), t({ e: `was won after the limit${where}. This time, stopping would have cost you money. One lucky run is not a plan.`, h: `limit ke baad kamaya${where}. Is baar rukne se nuksaan hota. Ek baar ki kismat plan nahi hoti.` })];
-  return [money(0), t({ e: `is what came after the limit${where}: the wins and losses cancelled out.`, h: `Limit ke baad ke trade${where} barabar rahe.` })];
+  const where = one || n === 1 ? '' : t({ e: `Trades went on after the limit on ${r.broken} of ${n} days. `, h: `${n} mein se ${r.broken} din limit ke baad bhi trade hue. ` }), all = where ? { e: ' in all', h: ' kul milakar' } : { e: '', h: '' };
+  if (r.after < 0) return [money(-r.after), t({ e: `was lost after the limit${all.e}. ${where}Stopping there: ${money(stay)}. Going on: ${money(r.all)}.`, h: `limit ke baad${all.h} gaya. ${where}Wahin rukte toh: ${money(stay)}. Nahi ruke: ${money(r.all)}.` })];
+  if (r.after > 0) return [money(r.after), t({ e: `was won after the limit${all.e}. ${where}This time, stopping would have cost you money. One lucky run is not a plan.`, h: `limit ke baad${all.h} kamaya. ${where}Is baar rukne se nuksaan hota. Ek baar ki kismat plan nahi hoti.` })];
+  return [money(0), t({ e: `is what came after the limit${all.e}: the wins and losses cancelled out. ${where}`.trim(), h: `Limit ke baad ke trade barabar rahe. ${where}`.trim() })];
 }
 const LOSSES = n => t({ e: n === 1 ? '1 loss' : `${n} losses`, h: `${n} loss` });
 function picker(most, title, again) {
@@ -92,12 +92,12 @@ if (FULL) {
       let key = ''; try { key = sessionStorage.sarvamKey || ''; } catch { }
       const r = await fetch('/api/do', { ...limit(), method: 'POST', headers: { 'Content-Type': 'application/json', ...(key && { 'X-Sarvam-Key': key }) }, body: JSON.stringify({ do: '/api/limit', ...body }) }), d = await r.json().catch(() => ({ error: 'Kuch gadbad hui.' })); if (!r.ok) throw new Error(d.error);
       const x = d.result; $('#careBox').hidden = !x.care; if (x.care) { tell(''); $('#careBox').focus({ preventScroll: true }); $('#careBox').scrollIntoView({ block: 'center' }); return; }
-      if (!x.by) { tell(t({ e: 'We found no clear amount. Say each result, like: 600 lost, then 900 profit.', h: 'Koi saaf rakam nahi mili. Har trade ka result boliye, jaise: 600 gaya, phir 900 ka fayda.' })); return; }
+      if (!x.by) { if (!body.amounts) clear(); tell(t({ e: 'We found no clear amount. Say each result, like: 600 lost, then 900 profit.', h: 'Koi saaf rakam nahi mili. Har trade ka result boliye, jaise: 600 gaya, phir 900 ka fayda.' })); return; }
       got = { ...more, ...x, work: d.work }; show(true); tell(x.missing ? t({ e: 'One amount was not clear and is left out. Check the list.', h: 'Ek rakam saaf nahi thi, woh nahi gini. List dekh lijiye.' }) : '');
-    } catch (e) { if (body.csv) clear(); tell(lost(e) ? t({ e: 'We could not connect. Try again.', h: 'Connect nahi ho paaya. Phir koshish kijiye.' }) : english ? SAYS[e.message] || e.message : e.message); }
+    } catch (e) { if (!body.amounts && !lost(e)) clear(); tell(lost(e) ? t({ e: 'We could not connect. Try again.', h: 'Connect nahi ho paaya. Phir koshish kijiye.' }) : english ? SAYS[e.message] || e.message : e.message); }
     finally { buttons().forEach(b => b.disabled = false); }
   };
-  $('#form').onsubmit = e => { e.preventDefault(); const x = $('#text').value.trim(); if (x) send({ text: x }); else { tell(t({ e: 'Write or say your trades first.', h: 'Pehle apne trade likhiye ya boliye.' })); $('#text').focus(); } };
+  $('#form').onsubmit = e => { e.preventDefault(); const x = $('#text').value.trim(); if (x) send({ text: x }); else { clear(); tell(t({ e: 'Write or say your trades first.', h: 'Pehle apne trade likhiye ya boliye.' })); $('#text').focus(); } };
   // Only the five columns that are needed leave this device. Order numbers and the rest stay here.
   const cells = l => (l.match(/("([^"]|"")*"|[^,]*)(,|$)/g) || []).map(x => x.replace(/,$/, '').replace(/^"|"$/g, '').replace(/""/g, '"').trim()), NEED = ['symbol', 'trade_type', 'quantity', 'price', 'order_execution_time'];
   const refuse = m => { clear(); tell(m); };                     // an old result must not stay under a file that was not read

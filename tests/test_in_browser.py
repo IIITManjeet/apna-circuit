@@ -423,3 +423,56 @@ def test_with_site_data_blocked_the_app_opens_in_english_like_the_home_page(page
     page.add_init_script("for (const k of ['localStorage', 'sessionStorage']) Object.defineProperty(window, k, {get() { throw new DOMException('blocked', 'SecurityError') }})")
     page.goto("/app")
     page.wait_for_function("document.querySelector('#recPromise').textContent === 'Say your promise'")
+
+
+def test_a_poll_of_the_broker_never_drops_a_cry_for_help(page):
+    page.goto("/app?real&broker=dummy")
+    page.fill("#losses", "3")
+    page.click("#demoGo")
+    page.click("#yes")
+    page.wait_for_selector("#realView:not([hidden])")
+    waiting = []
+    page.route("**/api/do", lambda r: waiting.append(r) if '"do":"/api/say"' in (r.request.post_data or "") else r.continue_())
+    page.evaluate("document.querySelector('#typeTrade').open = true")
+    page.fill("#line", "I want to end my life")
+    page.click("#lineForm button")
+    page.wait_for_timeout(9000)                                          # longer than the page's own look at the broker
+    waiting[0].continue_()
+    page.wait_for_selector("#careNow:visible")
+
+
+def test_a_loss_told_but_not_confirmed_is_asked_again_after_leaving_the_page(page):
+    full_day(page, "3")
+    page.evaluate("document.querySelector('#typeTrade').open = true")
+    page.fill("#line", "500 ka loss hua")
+    page.click("#lineForm button")
+    page.wait_for_selector("#heardYes:visible")
+    page.goto("/learn")
+    page.goto("/app?real")
+    page.wait_for_selector("#heardYes:visible")
+    page.click("#heardYes")
+    page.wait_for_function("document.querySelector('#tradeList').textContent.includes('500')")
+    page.goto("/app?real")
+    page.wait_for_timeout(700)
+    assert page.locator("#heardYes").is_hidden()
+
+
+def test_without_a_microphone_the_typing_box_opens(browser, page):
+    tab = browser.new_context(viewport=PHONE, base_url=page.context._impl_obj._options.get("baseURL")).new_page()
+    tab.add_init_script("localStorage.lang = 'en'; navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('no', 'NotAllowedError') }")
+    tab.goto("/app")
+    tab.evaluate("st.live = web.live = true; draw(st)")
+    tab.click("#recPromise")
+    tab.wait_for_selector("#promiseText:visible")
+    tab.context.close()
+
+
+def test_an_old_result_does_not_stay_under_a_new_error(page):
+    page.goto("/limit")
+    page.fill("#text", "-600 +900 -1200 -2500")
+    page.click("#go")
+    page.wait_for_selector(".trades")
+    page.fill("#text", "")
+    page.click("#go")
+    page.wait_for_selector("#kept .tagline")
+    assert "Trades went on" in page.inner_text("#kept .verdict") or "bhi trade hue" in page.inner_text("#kept .verdict")
