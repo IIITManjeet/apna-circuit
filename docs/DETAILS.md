@@ -82,7 +82,7 @@ A person can pick one of twelve pictures (Bablu is the default) and one of four 
 
 Choose the language of the call: Hindi/Hinglish, English, Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi,
 Tamil or Telugu. Your own words are quoted exactly as you said them, never translated. With English, the whole page is in English.
-With the others, the buttons stay in Hinglish.
+With the others, only the call changes. The page stays in the language it was in, Hinglish or English.
 The call's sentences are fixed for each language, so no model can change them. They still need review by native speakers.
 
 ## Bring your own Sarvam key

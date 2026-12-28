@@ -36,7 +36,7 @@ SIGNS = {
     "handover": ("asks to let someone else trade in or run the person's account",
                  r"(we|hum|our (team|expert)s?)\W+(\S+\W+){0,3}(trade|manage|handle|chala\w*)\W+(\S+\W+){0,4}(account|id|for you|liye)|account\W+(handling|management)|(demat|login|client) ?(id|account)?\W+(\S+\W+){0,3}(hum chala\w*|de ?do|share|bhej\w*)|profit shar"),
     "person": ("asks to pay a person's UPI ID or a bank account given in the chat, instead of a registered broker",
-               r"(pay|send|transfer|deposit|bhej\w*|jama)\W+(\S+\W+){0,6}(upi|gpay|phone ?pe|paytm|account (number|no)|a/c|qr)\b|(transfer|send|deposit|move|shift)\W+(\S+\W+){0,6}(safe|secret|verification|supervision|government|rbi) (bank )?account|(upi|gpay|phone ?pe|paytm|qr)\W+(\S+\W+){0,5}(pay|send|transfer|deposit|bhej\w*|भेज\S*)"),
+               r"(new|naya|nayi) (number|no)\b[^\n]{0,60}(send|bhej|transfer|urgent)|phone (broke|broken|lost|toot|kharab|kho)\w*\W+(\S+\W+){0,10}(send|bhej|transfer)\w*|(pay|send|transfer|deposit|bhej\w*|jama)\W+(\S+\W+){0,6}(upi|gpay|phone ?pe|paytm|account (number|no)|a/c|qr)\b|(transfer|send|deposit|move|shift)\W+(\S+\W+){0,6}(safe|secret|verification|supervision|government|rbi) (bank )?account|(upi|gpay|phone ?pe|paytm|qr)\W+(\S+\W+){0,5}(pay|send|transfer|deposit|bhej\w*|भेज\S*)"),
     "app": ("asks to install a trading app from a link or file, or to register on an unknown site",
             r"\.apk\b|(download|install)\W+(\S+\W+){0,6}(link|app\b|https?:)|(link|https?:\S+)\W+(\S+\W+){0,5}(download|install|register)|(ऐप|एप)\W+(\S+\W+){0,3}(डाउनलोड|इंस्टॉल)"),
     "proof": ("uses profit screenshots, a SEBI registration, certificate or a SEBI contact to win trust",
@@ -52,6 +52,7 @@ FIND = {k: re.compile(p.replace(r"(\S+\W+)", f"(?:{CH}+[^\\w\u0900-\u0DFF]+)").r
 FIND["secret"] = re.compile(FIND["secret"].pattern.replace("[^\\w\u0900-\u0DFF]+", "[^\\w\u0900-\u0DFF.!?।\n]+"), re.I)     # "Do not tell anyone. Share the OTP." is two sentences
 NEVER = re.compile(r"(\b(never|do not|don'?t|not|no|kabhi|mat|nobody|beware)\b|कभी|मत |नहीं)(?!\s+(miss|wait|worry|delay|think))", re.I)
 WARNS = re.compile(r"\b(never asks?|beware|be careful|fraudsters?|scammers?|saavdhaan|savdhan|cautions?|cautioned|(sebi|rbi|police|nse|bse) warns?|(do not|don\'?t|never) (deal|trust|fall for|believe|engage))\b|सावधान|चेतावनी|धोखेबाज", re.I)
+PIN_TO_GET = re.compile(r"\b(receive|refund|cashback)\b|पाने|मिल", re.I)            # nobody needs a PIN to receive money
 CODES = re.compile(r"\b(otp|pin|password|cvv|code)\b|ओटीपी|पिन", re.I)
 THREAT = re.compile(r"\barrest|\bcbi\b|\bnarcotic|\bwarrant\b|crime branch|गिरफ्तार|अरेस्ट|वारंट", re.I)      # a real officer does not do this on a call
 LURE = re.compile(r"\b(our|hamar[aei]|humar[aei])\W+(\w+\W+){0,3}(upi|qr|vip|group|channel|account)\b", re.I)      # a warning that then sends the reader to its own group is bait
@@ -203,7 +204,7 @@ def decide(seen: dict[str, str], a: dict) -> tuple[list[str], str]:
     if kind == "talk" and signs == ["hurry"] and p("scam") < BACKED:              # "Finish the report today, it is urgent"
         signs = []
     if calm and p("scam") < CALM:                                                 # a bank's own notice: only what the model itself is sure of
-        signs = [k for k in signs if p(k) >= SURE and k != "hurry"]
+        signs = [k for k in signs if p(k) >= SURE and k != "hurry" or k == "secret" and PIN_TO_GET.search(seen.get(k, ""))]
     return signs, level(signs) if signs else "slow" if p("scam") >= (CALM if calm else ALARM) else "none"
 
 
