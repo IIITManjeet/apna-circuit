@@ -1,0 +1,102 @@
+"""A line for the next morning, what the money is for, a limit that moved further away, and trades rushed into after a loss."""
+from datetime import datetime, timedelta
+from decimal import Decimal
+from pathlib import Path
+
+from apna_circuit import limit
+from apna_circuit.engine import Book, Trade
+from test_in_browser import browser, note_loss, page, record_and_seal      # noqa: F401
+
+
+def book(*trades):
+    """(minute opened, minute closed, rupees)"""
+    at = datetime(2026, 12, 14, 10)
+    return Book([Trade("X", at + timedelta(minutes=a), at + timedelta(minutes=b), Decimal(p)) for a, b, p in trades])
+
+
+def test_a_rushed_trade_starts_soon_after_a_loss():
+    got = limit.hurry(book((0, 5, -100), (20, 25, -200), (41, 45, 50), (46, 50, 70)))
+    assert got == {"fast": 1, "fast_sum": -200, "fast_lost": 1, "rest": 3, "rest_sum": 20}       # 15 minutes counts, 16 does not, after a win does not
+
+
+def test_an_open_loss_and_another_day_do_not_count():
+    a = book((0, 60, -500), (10, 20, 100))                    # opened before the loss was closed
+    a.trades.append(Trade("X", datetime(2026, 12, 15, 9, 20), datetime(2026, 12, 15, 9, 30), Decimal(-5)))
+    assert limit.hurry(a)["fast"] == 0
+
+
+def test_the_sample_file_and_a_typed_day():
+    got = limit.from_file((Path(__file__).parents[1] / "sample_trades.csv").read_text())["hurry"]
+    assert got["fast_sum"] == -13875 and got["fast"] + got["rest"] == 20
+    assert "hurry" not in limit.from_amounts("-900,675")      # typed amounts have no times
+
+
+def close_the_day(page):
+    page.click("#enough")
+    if page.locator("#lockTitle").is_hidden():
+        page.click("#enough")
+    page.wait_for_selector("#lockedView:not([hidden])")
+
+
+def test_a_line_for_the_next_morning_is_there_and_goes_when_recordings_are_deleted(page):
+    page.goto("/app?real")
+    record_and_seal(page, "2")
+    page.wait_for_selector("#realView:not([hidden])")
+    close_the_day(page)
+    page.click("#recLetter")
+    page.wait_for_selector("#recLetter.rec")
+    page.wait_for_timeout(700)
+    page.click("#recLetter")
+    page.wait_for_selector("#tryLetter:visible")
+    mine = page.evaluate("localStorage.letter")
+    # the next day: every page clears what belongs to one day, and this line stays
+    page.evaluate("for (const k of Object.keys(localStorage)) if (k.startsWith('real:')) delete localStorage[k]")
+    page.reload()
+    page.wait_for_selector("#letterCard:visible")
+    page.click("#hearLetter")
+    page.wait_for_function("x => heard.includes(x)", arg=mine)
+    page.evaluate("wipeVoice()")
+    assert page.evaluate("localStorage.letter") is None and page.locator("#letterCard").is_hidden()
+
+
+def test_a_limit_that_moved_further_away_is_said_once_before_the_seal(page):
+    page.goto("/app?real")
+    page.evaluate("localStorage.lastLimit = JSON.stringify({day: '2026-01-01', rules: {max_losses: 2}})")
+    page.reload()
+    page.wait_for_selector("#demoGo:visible")
+    for losses, said in (("2", False), ("4", True)):
+        page.fill("#losses", losses)
+        page.click("#demoGo")
+        page.wait_for_selector("#confirm:not([hidden])")
+        assert page.locator("#looser").is_visible() is said
+        if not said:
+            page.click("#again")
+    page.click("#yes")
+    page.wait_for_selector("#realView:not([hidden])")
+    page.wait_for_function("JSON.parse(localStorage.lastLimit).rules.max_losses == 4")
+
+
+def test_one_more_loss_next_to_what_the_money_is_for(page):
+    page.goto("/app?real")
+    page.evaluate("localStorage.goal = JSON.stringify({name: 'Diya ki fees', rs: 10000})")
+    page.reload()
+    record_and_seal(page, "3")
+    page.wait_for_selector("#realView:not([hidden])")
+    assert page.evaluate("goalLine()") == ""                  # no loss yet, so nothing to say
+    note_loss(page, "900")
+    page.wait_for_function("st.trades?.length === 1")
+    assert "9%" in page.evaluate("goalLine()") and "₹900" in page.evaluate("goalLine()")
+
+
+def test_the_answer_about_the_brokers_stop_can_be_changed(page):
+    page.goto("/app?real")
+    record_and_seal(page, "2")
+    page.wait_for_selector("#stopCard:visible")
+    page.select_option("#stopWho", "zerodha")
+    page.click("#stopYes")
+    assert page.evaluate("localStorage['real:brokerStop']") == "each"      # never "set": there is no such stop
+    page.click("#stopAgain")
+    page.select_option("#stopWho", "dhan")
+    page.click("#stopYes")
+    page.wait_for_timeout(1300)
+    assert page.locator("#stopCard").is_hidden() and page.evaluate("localStorage['real:brokerStop']") == "yes"
