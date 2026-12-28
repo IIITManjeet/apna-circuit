@@ -52,6 +52,8 @@ FIND = {k: re.compile(p.replace(r"(\S+\W+)", f"(?:{CH}+[^\\w\u0900-\u0DFF]+)").r
 FIND["secret"] = re.compile(FIND["secret"].pattern.replace("[^\\w\u0900-\u0DFF]+", "[^\\w\u0900-\u0DFF.!?।\n]+"), re.I)     # "Do not tell anyone. Share the OTP." is two sentences
 NEVER = re.compile(r"(\b(never|do not|don'?t|not|no|kabhi|mat|nobody|beware)\b|कभी|मत |नहीं)(?!\s+(miss|wait|worry|delay|think))", re.I)
 WARNS = re.compile(r"\b(never asks?|beware|be careful|fraudsters?|scammers?|saavdhaan|savdhan|cautions?|cautioned|(sebi|rbi|police|nse|bse) warns?|(do not|don\'?t|never) (deal|trust|fall for|believe|engage))\b|सावधान|चेतावनी|धोखेबाज", re.I)
+# "Mummy, this is my new number, send 25,000": the oldest trick on families. The model often takes it for a relative, so our rule alone is enough to say wait.
+NEW_NUMBER = re.compile(r"\b(new|naya|nayi) (number|no)\b[^\n]{0,80}\b(send|bhej\w*|transfer)\b|\bphone (broke|broken|lost|toot|kharab|kho)\w*[^\n]{0,80}\b(send|bhej\w*|transfer)\b", re.I)
 PIN_TO_GET = re.compile(r"\b(receive|refund|cashback)\b|पाने|मिल", re.I)            # nobody needs a PIN to receive money
 CODES = re.compile(r"\b(otp|pin|password|cvv|code)\b|ओटीपी|पिन", re.I)
 THREAT = re.compile(r"\barrest|\bcbi\b|\bnarcotic|\bwarrant\b|crime branch|गिरफ्तार|अरेस्ट|वारंट", re.I)      # a real officer does not do this on a call
@@ -242,6 +244,9 @@ def look(text: str, live: bool) -> dict:
             paid = float(a["paid"]["noul"]) >= (.2 if paid else SURE) and (paid or not YOURS.search(text) and not TO_YOU.search(text))
         except (SarvamError, ValueError, KeyError, TypeError) as e:
             print("Check by rules only:", type(e).__name__)      # never the words
+    if how == "none" and NEW_NUMBER.search(text) and MONEY.search(text):
+        signs, how = ["person"], "slow"
+        words["person"] = NEW_NUMBER.search(text)[0]
     if how != "stop" and "hurry" in signs and THREAT.search(text):
         how = "stop"
     ids = list(dict.fromkeys(m[0] for m in UPI.finditer(text)))[:3]

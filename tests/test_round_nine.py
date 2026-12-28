@@ -188,3 +188,10 @@ def test_refused_turns_do_not_use_up_the_day(monkeypatch):
     monkeypatch.setattr(web, "DAILY", daily); monkeypatch.setattr(web, "METER", hourly); monkeypatch.setenv("SARVAM_API_KEY", "k")
     for _ in range(10): web.Visit(None, "7.7.7.7").spend()
     assert len(daily.seen["7.7.7.7"]) == 2
+
+
+def test_a_relative_with_a_new_number_who_needs_money_means_wait(monkeypatch):
+    d = look(monkeypatch, "Hi Mummy, my phone broke, this is my new number. Please send 25,000 urgently")
+    assert d["level"] == "slow" and d["signs"][0]["sign"] == "person"
+    assert look(monkeypatch, "Mummy ko 2000 bhej dena please, dawai leni hai.")["level"] == "none"
+    assert look(monkeypatch, "This is my new number, call me when free")["level"] == "none"
