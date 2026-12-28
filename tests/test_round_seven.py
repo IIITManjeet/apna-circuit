@@ -98,7 +98,7 @@ def test_saying_no_to_a_stop_loss_is_not_an_exit(text, has):
 def test_a_note_of_despair_is_marked_and_never_quoted_back():
     notes, page = open("apna_circuit/static/notes.js", encoding="utf-8").read(), open("apna_circuit/page.html", encoding="utf-8").read()
     assert "...(care && { care })" in notes and notes.count("!n.care") == 2
-    assert page.count("localStorage.notes") == 2                # one in oldNotes(), one that only asks if any note can be compared
+    assert page.count("localStorage.notes") == 1                # one in oldNotes(), one that only asks if any note can be compared
 
 
 def test_half_a_reply_never_wipes_the_day():

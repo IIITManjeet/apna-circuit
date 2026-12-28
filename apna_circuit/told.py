@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import re
 
-from . import notes, talk
+from . import check, notes, talk
 from .sarvam import SarvamError, _ask, in_english, judge
 
 PROMPT = """A trader tells an app what just happened, in any Indian language or a mix with English. List today's results.
@@ -116,8 +116,9 @@ def take(text: str, online: bool, run) -> dict:
     """`run` starts a job in another thread."""
     text, sign, care, vector = text.strip()[:500], None, talk.is_distress(text), None
     if online:
-        found = run(find, text)
-        seen = run(judge, text, {"danger": {"type": "noul", "instructions": RISK}, **{k: {"type": "noul", "instructions": q} for k, (q, _) in SIGNS.items()}})
+        sent = check.personal(text)
+        found = run(find, sent)
+        seen = run(judge, sent, {"danger": {"type": "noul", "instructions": RISK}, **{k: {"type": "noul", "instructions": q} for k, (q, _) in SIGNS.items()}})
         try:
             trades, missing, gist = found.result()
         except (SarvamError, ValueError, KeyError, TypeError) as e:

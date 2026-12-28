@@ -62,9 +62,10 @@ short=[('lock', 'Lock your own trading for the day.', 'Aaj ke liye apni trading 
  ('exam', 'Learn, then test yourself.', 'Seekhiye, phir khud ko parakhiye.'),
  ('cap', 'Cap the loss before you enter.', 'Trade se pehle hi loss ki seema.'),
  ('help', 'Talk to someone at any hour. It is free.', 'Kisi bhi samay baat kijiye. Free hai.')]
+LINKS={"Comparison of brokers, October 2026":"Brokers ki tulna, October 2026","Lesson: strategies that cap the loss":"Lesson: aisi strategy jinmein loss ki had hoti hai","Call 14416":"14416 par call kijiye"}
 def ex(i):
     (e,h,pe,ph,links),(icon,se,sh)=exist[i],short[i]
-    ls=", ".join(f'<a href="{u}"{"" if u[0] in "/t" else " target=_blank rel=noopener"}>{n}</a>' for n,u in links)
+    ls=", ".join(f'<a href="{u}"{"" if u[0] in "/t" else " target=_blank rel=noopener"}{f' data-h="{LINKS[n]}"' if n in LINKS else ""}>{n}</a>' for n,u in links)
     return f'''<li class="card{" care" if icon=="help" else ""}"><div class="txt"><i class="ic" style="--i:url(/static/i-{icon}.svg)"></i><h3 data-h="{h}">{e}</h3><p data-h="{sh}">{se}</p><details><summary data-h="{"Call kijiye" if icon=="help" else "Kaise kaam karta hai"}">{"Call" if icon=="help" else "How it works"}</summary><p data-h="{ph}">{pe}</p><p>{ls}</p></details></div></li>'''
 yours=[("listen","If you cannot see the screen","Agar aap screen nahi dekh sakte","Every lesson can be read aloud, and it tells you what the picture shows. Buttons, prices and results have names for your screen reader.","Har lesson sun sakte hain, aur tasveer mein kya hai, woh bhi bataya jaata hai. Button, daam aur result screen reader ke liye likhe gaye hain."),
 ("wave","If a chart means nothing to you","Agar chart samajh nahi aata","Press “Hear this chart”. The sound goes up as the price or gain goes up, and down as it falls.","“Chart suniye” dabaiye. Daam ya fayda badhe toh awaaz oonchi hoti hai, gire toh neechi."),
@@ -134,7 +135,7 @@ page("home","Apna Circuit: your own voice calls you before the next bad trade","
 page("check","Check before you pay | Apna Circuit","Paste or say a trading tip or payment request in any Indian language. See which known fraud signs are in it, before you send money.","/check",'''<main>
 <section class="band"><div class="in"><h1 data-h="Paisa bhejne se pehle, check kijiye">Check before you pay</h1>
 <p class="lead" data-h="Kisi ne tip, group ka link ya payment ka message bheja? Yahan paste kijiye, ya apni bhasha mein bataiye.">Did someone send a tip, a group link or a payment request? Paste it here, or tell us in your language.</p>
-<form class="write" id="form"><textarea id="text" aria-label="The message" data-ph="Message yahan paste kijiye"></textarea>
+<form class="write" id="form" onsubmit="return false"><textarea id="text" aria-label="The message" data-ph="Message yahan paste kijiye"></textarea>
 <div class="row"><button class="go" id="go" data-h="Yeh message check kijiye">Check this message</button><button class="plain" type="button" id="mic" data-h="Bol kar bataiye">Say it instead</button><button class="plain" type="button" id="shot" data-h="Screenshot daaliye">Use a screenshot</button><button class="plain" type="button" id="try" data-h="Ek misaal dekhiye">Try an example</button><input type="file" id="file" accept="image/*" hidden></div>
 <p class="src" data-h="Screenshot jaisa hai waisa Sarvam ko jaata hai, aur Sarvam use 45 din tak rakhta hai. Koi private cheez ho, toh pehle kaat dijiye.">A screenshot goes to Sarvam as it is, and Sarvam keeps it for up to 45 days. Crop out anything private first.</p>
 <p id="say" role="status"></p></form>
@@ -169,18 +170,18 @@ page("profile","Your profile | Apna Circuit","Choose your picture and the voice 
 page("learn","Learn options, one question at a time | Apna Circuit","13 short lessons on options, risk, charges and scams for Indian traders. No tips.","/learn",'<main class="in learn"><div class="road" id="road"></div><nav class="steps" id="steps" aria-label="Lessons"></nav><article class="lesson" id="lesson"></article><section class="all13"><h2 data-h="Saare lesson">All lessons</h2><div id="all"></div></section></main>','<script src="/static/figures.js"></script><script src="/static/voices.js"></script><script src="/static/learn.js"></script><script src="/static/account.js"></script>')
 page("notes","My trading mistakes, matched by meaning | Apna Circuit","Write what went wrong in any Indian language and see similar mistakes from before.","/notes",'''<main>
 <section class="band" id="new"><div class="in"><h1 data-h="Aaj kya galat hua?">What went wrong today?</h1>
-<form class="write" id="form"><textarea id="text" maxlength="500" aria-label="What went wrong" data-ph="2 loss ke baad gussa aa gaya, double lot le liya"></textarea>
+<form class="write" id="form" onsubmit="return false"><textarea id="text" maxlength="500" aria-label="What went wrong" data-ph="2 loss ke baad gussa aa gaya, double lot le liya"></textarea>
 <div class="row"><button class="go" id="save" data-h="Note rakhiye">Keep this note</button><button class="plain" type="button" id="mic" data-h="Bol kar bataiye">Say it instead</button><button class="plain" type="button" id="find" data-h="Kya pehle bhi hua hai?">Has this happened before?</button></div>
 <p id="say" role="status"></p>
 <p class="src" data-h="Notes isi browser mein rehti hain. Samajhne ke liye text ya awaaz hamare server se Sarvam ko jaati hai, hum save nahi karte.">Notes stay in this browser. To be understood, your words go through our server to Sarvam. We do not save them.</p></form>
-<div id="careBox" hidden><p data-h="Aap akele nahi hain. Kisi apne se abhi baat kijiye.">You are not alone. Please talk to someone close to you now.</p><p>Tele-MANAS: <a href="tel:14416"><b>14416</b></a></p></div>
+<div id="careBox" tabindex="-1" hidden><p data-h="Aap akele nahi hain. Kisi apne se abhi baat kijiye.">You are not alone. Please talk to someone close to you now.</p><p>Tele-MANAS: <a href="tel:14416"><b>14416</b></a></p></div>
 <div id="found"></div></div></section>
 <section class="band sun" id="mine" hidden><div class="in"><h2 data-h="Aapka pattern">Your pattern</h2><ul id="tally"></ul><div id="list"></div>
 <div class="row" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:24px"><button class="plain" id="out" type="button" data-h="Notes download kijiye">Download my notes</button><button class="plain" id="wipe" type="button" data-h="Sab mita dijiye">Delete all notes</button></div></div></section></main>''','<script src="/static/notes.js"></script>')
 page("community","Tell us what did not work | Apna Circuit","Try Apna Circuit and tell us what confused you. See what others said, and what we changed.","/community",'''<main>
 <section class="band"><div class="in"><h1 data-h="Kya theek nahi laga?">Tell us what did not work</h1>
 <p class="lead" data-h="Pehle app try kijiye. Phir sach bataiye. Sign in ki zaroorat nahi.">Try the app first. Then be honest with us. You do not need to sign in.</p>
-<form class="write" id="form">
+<form class="write" id="form" onsubmit="return false">
 <fieldset class="ask1"><legend data-h="Kya samajh aaya ki yeh app kis liye hai?">Did you understand what this app is for?</legend><div><label><input type="radio" name="clear" value="yes" required><span data-h="Haan">Yes</span></label><label><input type="radio" name="clear" value="partly" required><span data-h="Thoda">A little</span></label><label><input type="radio" name="clear" value="no" required><span data-h="Nahi">No</span></label></div></fieldset><fieldset class="ask1"><legend data-h="Kya aap trading karte hain?">Do you trade?</legend><div><label><input type="radio" name="trades" value="options" required><span data-h="Haan, options">Yes, options</span></label><label><input type="radio" name="trades" value="other" required><span data-h="Haan, kuch aur">Yes, other things</span></label><label><input type="radio" name="trades" value="no" required><span data-h="Nahi">No</span></label></div></fieldset>
 <label class="line" for="trouble" data-h="Kya samajh nahi aaya, ya kaam nahi kiya?">What confused you, or did not work?</label><textarea id="trouble" minlength="3" maxlength="1000" required></textarea>
 <label class="line" for="wish" data-h="Sabse pehle kya theek karein? (zaroori nahi)">What should we fix first? (optional)</label><textarea id="wish" class="short" maxlength="500"></textarea>
