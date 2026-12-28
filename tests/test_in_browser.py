@@ -236,3 +236,18 @@ def test_a_long_status_does_not_push_the_profile_to_a_second_line(page):
         page.evaluate("document.querySelector('#pill').textContent = 'Server se connection nahi ho paya'")
         me, brand = page.locator("#header .me").bounding_box(), page.locator("#header .brand").bounding_box()
         assert abs(me["y"] + me["height"] / 2 - brand["y"] - brand["height"] / 2) < 4 and me["x"] + me["width"] <= width
+
+
+def test_a_closed_real_day_says_so_when_a_new_limit_is_picked(page):
+    full_day(page)
+    note_loss(page, "900")
+    page.wait_for_timeout(800)
+    page.click("#lossBtn")
+    page.click("#pick")
+    page.wait_for_selector("#reply:not([hidden])")
+    page.wait_for_timeout(1100)
+    page.click("#hang")
+    page.wait_for_selector("#lockTitle:visible")
+    assert page.locator("#closedNote").is_hidden()
+    page.goto("/app?real&limit=2")
+    page.wait_for_selector("#closedNote:visible")
