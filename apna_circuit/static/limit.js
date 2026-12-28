@@ -42,7 +42,7 @@ function edit(li, i) {
   f.append(n, s, d); li.replaceChildren(f); n.focus(); n.select();
 }
 function table(r) {
-  const box = el('div', 'daybox scroll'), tb = el('table'), head = el('tr'); for (const x of [{ e: 'Day', h: 'Din' }, { e: 'As it was', h: 'Jo hua' }, { e: 'If you had stopped', h: 'Rukte toh' }]) { const th = el('th', '', t(x)); th.scope = 'col'; head.append(th); } const th = el('thead'); th.append(head); tb.append(th); const b = el('tbody');
+  const box = el('div', 'daybox scroll'), tb = el('table'), head = el('tr'); for (const x of [{ e: 'Day', h: 'Din' }, { e: 'Went on', h: 'Jo hua' }, { e: 'Stopped', h: 'Rukte toh' }]) { const th = el('th', '', t(x)); th.scope = 'col'; head.append(th); } const th = el('thead'); th.append(head); tb.append(th); const b = el('tbody');
   for (const d of r.days.slice(-31)) { const tr = el('tr', d.late ? 'late' : ''), c = (n, k) => el('td', n < 0 ? 'dn' : 'up', money(n)); tr.append(el('td', '', when(d.day)), c(d.all), c(d.all - d.after)); if (d.late) tr.firstChild.append(el('small', '', t(d.late === 1 ? { e: '1 trade after the limit', h: 'limit ke baad 1 trade' } : { e: `${d.late} trades after the limit`, h: `limit ke baad ${d.late} trade` }))); b.append(tr); }
   tb.append(b); box.append(tb); if (r.days.length > 31) box.append(el('p', 'src', t({ e: 'The last 31 days are shown. All days are in the total.', h: 'Pichhle 31 din dikhaye hain. Total mein saare din hain.' }))); return box;
 }

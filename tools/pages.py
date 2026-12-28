@@ -98,7 +98,7 @@ home=f'''<main>
 <div class="ringing" id="ringing"></div>
 </div></section>
 <section class="band sun" id="limit"><div class="in"><h2 data-h="Ek limit kitna bacha sakti thi?">How much could one limit have kept?</h2>
-<p class="lead" data-h="Loss ke baad ke trade aksar sabse mehnge hote hain. Limit badal kar dekhiye.">The costliest trades often come after a loss. Change the limit and see.</p>
+<p class="lead" data-h="Loss ke baad rukna sabse mushkil hota hai. Limit badal kar dekhiye ki uske baad kitna gaya.">Stopping is hardest right after a loss. Change the limit, and see what went after it.</p>
 <div class="keptbox" id="kept" data-sample="{SAMPLE}"></div><p class="sr" id="sayKept" role="status"></p></div></section>
 <div id="story">{scenes}</div>
 <section class="scene6 end6"><div class="in"><div class="say6"><h2 data-h="Aaj ka vaada abhi boliye.">Make today’s promise now.</h2><p class="ways0"><a class="go" href="/app" data-h="Ek minute mein try kijiye">Try it in one minute</a><a href="/app?real" data-h="Asli trading din par istemal kijiye">Use it on your real trading day</a></p><div id="goon"></div></div></div></section>
