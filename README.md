@@ -77,7 +77,7 @@ Without the first four, you have to type, and the app only matches simple words.
 | **Dictate** | Turns a spoken note about a mistake into clean text to keep. The check for distress still reads the words as they were said | [`sarvam.py`](apna_circuit/sarvam.py) |
 | **EmbeddingGemma** on Token Factory | Finds when you are repeating an old mistake, if you have saved notes. Your notes stay in your browser. It matches by meaning on the notes page, and after a loss when you say you want to win it back. In the morning and before a new trade, old notes are picked by the kind of mistake, without it | [`notes.py`](apna_circuit/notes.py) |
 | **Voice Agents** | A live talk of up to 90 seconds after the day has closed, while the urge to trade passes. It knows your promise and your reason, gives no tips and cannot open the lock ([how it is set up](docs/VOICE_AGENT.md)) | [`agent.py`](apna_circuit/agent.py) |
-| **Cowork** | A connector, so an agent that reads your mail can check a tip before you see it. It is live and Cowork has signed in to it. Sarvam's security review has blocked it for now, so a Cowork chat cannot use it yet ([how](docs/COWORK.md)) | [`connector.py`](apna_circuit/connector.py) |
+| **Cowork** | A connector, so an agent that reads your mail can check a tip before you see it. It works in a Cowork chat: on 28 December it found three signs in a made-up scam message ([how](docs/COWORK.md)) | [`connector.py`](apna_circuit/connector.py) |
 
 When a Sarvam model has worked, the app shows **Sarvam at work**: the models that really answered just now, and how long they took.
 
@@ -143,7 +143,7 @@ These sets are small, and an AI helped to write them. Real scams may be harder.
 - The call comes only while this page is on screen. It cannot ring a closed phone, or while you are in your broker's app.
 - Someone who knows how can go back to an older copy of their own day. This is a promise to yourself, not a guard against you.
 - The live talk needs a microphone, and one person can start two an hour. We have tried it with a recorded voice, not yet with many people.
-- Sarvam's security review has blocked the Cowork connector for now.
+- The Cowork connector was tried in one Cowork chat, with a made-up message. Reading a real mailbox with it has not been tried.
 - Not tested yet on Android, or by a real trader.
 - The sentences on the call still need a check by native speakers.
 
