@@ -195,3 +195,42 @@ def test_a_relative_with_a_new_number_who_needs_money_means_wait(monkeypatch):
     assert d["level"] == "slow" and d["signs"][0]["sign"] == "person"
     assert look(monkeypatch, "Mummy ko 2000 bhej dena please, dawai leni hai.")["level"] == "none"
     assert look(monkeypatch, "This is my new number, call me when free")["level"] == "none"
+
+
+# ---- putting an earlier entry right
+@pytest.fixture
+def real(monkeypatch):
+    monkeypatch.setenv("LIVE", "off")
+    box = {"state": None}
+    def go(do, text="", **q):
+        r = web.run({"do": do, "real": True, "state": box["state"], "text": text, "q": {k: str(v) for k, v in q.items()}}, "9.9.9.9"); box["state"] = r["state"]; return r
+    go("/api/promise", "Agar 3 loss hue, kyunki ghar", plain=1, losses=3, why="ghar"); go("/api/confirm")
+    return go
+
+
+def results(r):
+    return [t["result"] for t in r["view"]["trades"]][::-1]
+
+
+def test_an_earlier_entry_can_be_put_right_without_losing_the_later_ones(real):
+    for x in ("-20000", "500", "-300"): real("/api/trade", result=x)
+    r = real("/api/undo", which=2, to=-2000)
+    assert results(r) == [-2000, 500, -300] and int(r["view"]["hisaab"]["result"]) == -1800 and r["view"]["hisaab"]["losses"] == 2
+    r = real("/api/undo", which=1)
+    assert results(r) == [-2000, -300] and r["view"]["hisaab"]["trades"] == 2
+    assert "badal chuke" in real("/api/undo", which=0)["refused"] and results(real("/api/state")) == [-2000, -300]
+    assert results(real("/api/trade", result="-100"))[-1] == -100 and real("/api/state")["view"]["state"] == "locked"
+
+
+def test_a_correction_that_reaches_the_limit_closes_the_day(real):
+    for x in ("-100", "-200", "500"): real("/api/trade", result=x)
+    v = real("/api/undo", which=0, to=-500)["view"]
+    assert v["state"] == "locked" and v["ringing"] and v["hisaab"]["losses"] == 3
+
+
+@pytest.mark.parametrize("q", [{"which": 5}, {"which": "x"}, {"which": -1}, {"which": 0, "to": "abc"}, {"which": 0, "to": "1e5"}])
+def test_a_strange_correction_changes_nothing(real, q):
+    real("/api/trade", result="-100")
+    with pytest.raises(ValueError):
+        real("/api/undo", **q)
+    assert results(real("/api/state")) == [-100]

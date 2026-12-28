@@ -243,16 +243,25 @@ class Visit(app.Practice):
 
     undone, UNDO = 0, 2
 
-    def undo(self) -> None:
-        """Take back the last entry, if it was typed wrongly. Twice a day at most, and not after the limit."""
-        if self.day.tick(self.now()) != "watching" or not self.broker.orders:
+    def undo(self, which: str = "0", to: str | None = None) -> None:
+        """Take one entry back, or put its amount right. 0 is the last one. Twice a day at most, and not after the limit."""
+        orders = self.broker.orders
+        if self.day.tick(self.now()) != "watching" or not orders:
             raise Refused("Ab yeh entry nahi hat sakti.")
+        at = len(orders) - 2 * (int(which) + 1) if re.fullmatch(r"\d{1,3}", which) else -1
+        if at < 0:
+            raise ValueError("Yeh entry nahi mili.")
+        if to is not None and not re.fullmatch(r"0|-?[1-9]\d{0,6}", to):
+            raise ValueError("Rakam poore rupaye mein likhiye, 1 se 99,99,999 tak.")
         if self.undone >= self.UNDO:
-            raise Refused("Aaj do entry hata chuke hain. Ab aur nahi hat sakti.")
+            raise Refused("Aaj do entry badal chuke hain. Ab aur nahi badal sakti.")
         self.undone += 1
-        gone = {f"fill:{len(self.broker.orders) - i}" for i in (0, 1)}
-        self.day.log.rows = [r for r in self.day.log.rows if r[3] not in gone]
-        del self.broker.orders[-2:]
+        if to is None:
+            del orders[at:at + 2]
+        else:
+            orders[at + 1][3] = str(10**8 + int(to))
+        self.day.log.rows = [r for r in self.day.log.rows if not str(r[3]).startswith("fill:")]      # written again from the entries that are left
+        self.day.tick(self.now())
 
     def pause(self, sign: str) -> dict:
         """Their words sounded like chasing. The same fixed sentences as on the call, before the limit. It only suggests."""
@@ -275,7 +284,7 @@ class Visit(app.Practice):
     def do(self, path: str, q: dict) -> bool:
         if not self.real:
             return super().do(path, q)
-        jobs = {"/api/confirm": self.confirm, "/api/trade": lambda: self.told(q.get("result", "")), "/api/undo": self.undo, "/api/stop": self.stop, "/api/forget": self.forget}
+        jobs = {"/api/confirm": self.confirm, "/api/trade": lambda: self.told(q.get("result", "")), "/api/undo": lambda: self.undo(q.get("which", "0"), q.get("to")), "/api/stop": self.stop, "/api/forget": self.forget}
         if self.link:                                             # a test day may be tried again
             jobs |= {"/api/sync": self.sync, "/api/order": self.test_order, "/api/new": lambda: self.start(True)}
             jobs.pop("/api/undo")

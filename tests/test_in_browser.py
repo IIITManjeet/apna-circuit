@@ -392,3 +392,18 @@ def test_the_last_lesson_leads_to_practice(page):
     page.reload()
     page.wait_for_selector(".next a")
     assert page.get_attribute(".next a", "href") == "/app"
+
+
+def test_a_wrong_amount_is_corrected_in_the_list(page):
+    full_day(page, "3")
+    for amount in ("9000", "300"):
+        note_loss(page, amount)
+        page.wait_for_function("x => document.querySelector('#tradeList').textContent.includes(x)", arg=amount if amount == "300" else "9,000")
+    page.click("#tradeList tr:last-child .fixit button")
+    page.click("#tradeList .fix2 button:last-child")                     # left alone: the list is back as it was
+    page.wait_for_selector("#tradeList .fix2", state="detached")
+    page.click("#tradeList tr:last-child .fixit button")
+    page.fill("#tradeList .fix2 input", "900")
+    page.click("#tradeList .fix2 .main")
+    page.wait_for_function("document.querySelector('#tradeList').textContent.includes('900') && !document.querySelector('#tradeList').textContent.includes('9,000')")
+    assert "300" in page.inner_text("#tradeList")
