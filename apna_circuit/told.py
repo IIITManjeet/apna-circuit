@@ -91,6 +91,9 @@ def said(amount: int, text: str) -> bool:
     return bool(re.search(r"each|times|x ?\d|\btrades?\b", text, re.I)) and any(amount == n * g for g in all_ for n in range(2, 11))
 
 
+PIECES = re.compile(r",(?!\d)\s*|;|\n|\s(?:then|phir|fir|and then|uske baad|फिर|उसके बाद)\s", re.I)
+
+
 def guess(text: str) -> tuple[list[int], int, str]:
     """Without Sarvam: only the plainest line, one amount next to one plain word. Anything else is asked for."""
     loss, gain = bool(re.search(LOSS, text, re.I)), bool(re.search(GAIN, text, re.I))
@@ -98,6 +101,11 @@ def guess(text: str) -> tuple[list[int], int, str]:
     n = given(text)
     if len(n) == 1 and loss != gain and not odd and 0 < n[0] <= MOST:
         return [-n[0] if loss else n[0]], 0, ""
+    parts = [x for x in PIECES.split(text) if x.strip()]
+    if 1 < len(parts) <= 20:                                             # "600 lost, then 900 profit": each piece has one amount and one plain word, or nothing is guessed
+        each = [guess(x) for x in parts]
+        if all(len(a) == 1 for a, _, _ in each):
+            return [a[0] for a, _, _ in each], 0, ""
     return [], int(loss or gain), ""
 
 

@@ -186,9 +186,12 @@ class Visit(app.Practice):
         if not self.link:
             raise ValueError("Yeh button yahan nahi hai.")
         k, now = self.link, self.now()
-        if self.day.tick(now) != "watching":
+        state, stop = self.day.state(now), self.day.rules and self.day.rules.stop_time
+        shut = state in ("locked", "close_first", "locking")
+        if state not in ("watching", "not_watching") and not shut or shut and k["kind"] == "sample":
+            self.day.tick(now)
             return
-        broker = brokers.ALL[k["kind"]]
+        broker = brokers.ALL[k["kind"]]                       # read before the clock closes the day: trades made while this page was in the background still count
         try:
             if k["kind"] == "sample":
                 k["step"] = min(k.get("step", -1) + 1, broker.ENDS)
@@ -203,6 +206,7 @@ class Visit(app.Practice):
         except brokers.BrokerError as e:
             print("Broker:", e)
             k["trouble"] = "token" if str(e) == "token" else "quiet"
+            self.day.tick(now)
             return
         k["trouble"], k["at"], k["ended"] = "", f"{now:%H:%M:%S}", k["kind"] == "sample" and k["step"] == broker.ENDS
         if k["kind"] == "dummy" and "seen" not in k:           # their earlier dummy trades today came before this promise
@@ -210,8 +214,14 @@ class Visit(app.Practice):
         seen = k.setdefault("seen", [])
         new = [t for t in done if t["id"] not in seen]
         seen += [t["id"] for t in new]                    # never forgotten: a short reply must not make an old trade new again
-        if new:
-            self._add([(t["name"], t["result"]) for t in new], now)
+        past = not shut and stop and now.time() >= stop
+        early = [t for t in new if not shut and not (past and t["at"][11:16] >= f"{stop:%H:%M}")]
+        if early:                                              # with their own time, if the page came back after the stop time
+            self._add([(t["name"], t["result"]) for t in early], datetime.combine(self.today, stop) - timedelta(minutes=1) if past else now)
+        self.day.tick(now)
+        late = [t for t in new if t not in early]
+        if late:                                               # after the limit. They are not in the day's account, but they are said
+            k["late"], k["late_sum"] = k.get("late", 0) + len(late), k.get("late_sum", 0) + sum(t["result"] for t in late)
 
     def confirm(self) -> None:
         super().confirm()
@@ -304,7 +314,7 @@ class Visit(app.Practice):
             view["orders"] = []
         if self.link:
             b = brokers.ALL[self.link["kind"]]
-            view["broker"] = {**{k: self.link.get(k) for k in ("kind", "open", "skipped", "at", "trouble", "ended")}, "name": b.name, "title": b.title or f"{b.name} Sandbox", "sandbox": not b.made_up, "reads": b.reads, "note": b.note, "ready": b.ready(), "sent": len(self.link.get("mine", [])) // 2}
+            view["broker"] = {**{k: self.link.get(k) for k in ("kind", "open", "skipped", "at", "trouble", "ended", "late", "late_sum")}, "name": b.name, "title": b.title or f"{b.name} Sandbox", "sandbox": not b.made_up, "reads": b.reads, "note": b.note, "ready": b.ready(), "sent": len(self.link.get("mine", [])) // 2}
             for t, s in zip(view["trades"], self.broker.orders[1::2][::-1]):
                 t["name"] = s[0]
         return view
@@ -449,7 +459,11 @@ def _run(req: dict, who: str) -> dict:
     v = Visit(req.get("state"), who, req.get("real") is True, str(req.get("broker") or ""))
     v.see(req.get("prices"))
     v.fills = req.get("fills")
-    v.day.tick(v.now())
+    stop = v.day.rules and v.day.rules.stop_time
+    if v.link and stop and v.now().time() >= stop and not v.day._last("limit_hit"):
+        v.sync()                                                # the stop time passed while the page was away: look at the broker before the day closes
+    else:
+        v.day.tick(v.now())
     said, sound, tidy = clean(req.get("text"))[:500], None, ""
     out = None
     if path in ("/api/promise", "/api/answer", "/api/pick", "/api/note", *(("/api/say", "/api/pause", "/api/why") if v.real else ())):

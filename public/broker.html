@@ -37,7 +37,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}td{padding:7px 0;border
 <section aria-labelledby="ho"><h2 id="ho" data-h="Aaj ke order">Today’s orders</h2><table aria-labelledby="ho"><tbody id="orders"></tbody></table></section>
 </main>
 <script>
-const $=x=>document.getElementById(x),hi=(()=>{try{return (localStorage.lang||'en')!=='en'}catch{return false}})(),say=(e,h)=>hi?h:e,rs=n=>'₹'+Math.abs(Math.floor(n+1e-6)).toLocaleString('en-IN');
+const $=x=>document.getElementById(x),hi=(()=>{try{return (localStorage.page||localStorage.lang||'en')!=='en'}catch{return false}})(),say=(e,h)=>hi?h:e,rs=n=>'₹'+Math.abs(Math.floor(n+1e-6)).toLocaleString('en-IN');
 if(hi){document.documentElement.lang='hi-Latn';document.title='Dummy broker: paisa asli nahi';for(const n of document.querySelectorAll('[data-h]'))n.textContent=n.dataset.h}
 const day=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'}),QTY=65,NAMES=['NIFTY CALL','NIFTY PUT'];
 let box=null;try{box=JSON.parse(localStorage.dummy)}catch{}if(box?.day!==day)box={day,orders:[]};

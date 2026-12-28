@@ -128,7 +128,9 @@ class Broker:
             self.guard.release()
         if isinstance(rows, BrokerError):
             raise BrokerError(str(rows))
-        return [self.read(r) for r in rows if str(r.get(self.order_field)) in orders]
+        if any(r.get(self.order_field) in (None, "") for r in rows):      # we could not tell whose trade it is, so this is trouble and not a calm day
+            raise BrokerError("a trade without an order number")
+        return [self.read(r) for r in rows if str(r[self.order_field]) in orders]
 
     def read(self, row: dict) -> Fill:
         """A row in the broker's words, checked and turned into a Fill."""
@@ -176,16 +178,23 @@ def closed(fills: list[Fill]) -> tuple[list[dict], int, int]:
         if not f.counted:
             skipped += 1
         elif f.qty:
-            use.append(((f.at, int(f.order) if f.order.isdecimal() else 0), uid, f))
+            use.append(((f.at, int(f.order) if f.order.isdecimal() else 0, int(f.id) if str(f.id or "").isdecimal() else 0, uid), uid, f))
     use.sort(key=lambda x: x[0])                                # same second: the smaller order number first
-    held, cash, done = {}, {}, []
+    held, cash, done, began, starts = {}, {}, [], {}, {}
+
+    def begin(key, f):                                         # a trade is known by the order that opened it: later parts, or parts in another order, are the same trade
+        n = starts[key, f.order] = starts.get((key, f.order), 0) + 1
+        began[key] = hashlib.sha256(f"{key}/{f.order}/{n}".encode()).hexdigest()[:12]
     for _, uid, f in use:
         sign, before, key = (1 if f.side == "BUY" else -1), held.get(f.contract, Decimal(0)), f.contract
         closing = min(f.qty, abs(before)) if before * sign < 0 else Decimal(0)
+        if not before:
+            begin(key, f)
         cash[key] = cash.get(key, Decimal(0)) - sign * f.price * (closing or f.qty)
         held[key] = before + sign * (closing or f.qty)
         if closing and not held[key]:
-            done.append({"id": hashlib.sha256(uid.encode()).hexdigest()[:12], "name": f.name[:40], "result": max(-MOST, min(MOST, int(cash.pop(key).to_integral_value(ROUND_FLOOR))))})
+            done.append({"id": began[key], "at": f.at, "name": f.name[:40], "result": max(-MOST, min(MOST, int(cash.pop(key).to_integral_value(ROUND_FLOOR))))})
         if closing and (over := f.qty - closing):              # sold more than was held: the rest opens a new trade the other way
+            begin(key, f)
             held[key], cash[key] = held.get(key, Decimal(0)) + sign * over, cash.get(key, Decimal(0)) - sign * f.price * over
     return done, sum(1 for q in held.values() if q), skipped
