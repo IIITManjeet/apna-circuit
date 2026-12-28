@@ -115,22 +115,56 @@ def test_silence_sends_nothing_and_the_mic_can_be_turned_off(call):
     assert not tab.wrong
 
 
-def test_what_they_add_after_a_pause_is_not_lost(call):
-    go, said = call
+def slowly(said, answers, seconds=2.5):
+    """Saaras takes its time, and says what it would have heard: the longer the sound, the further down the list."""
     import time as t
-    real, texts = sarvam._post, iter(["mujhe lagta hai", "main mar jaana chahta hoon"])
+    real = sarvam._post
 
-    def slow(path, **kw):
+    def post(path, **kw):
         if path == "/speech-to-text":
-            t.sleep(2.5)
-            said["text"] = next(texts, "")
+            said["text"] = answers[len(kw["files"]["file"][1]) > 120_000]
+            t.sleep(seconds)
         return real(path, **kw)
-    sarvam._post = slow
+    sarvam._post = post
+
+
+def test_a_sentence_with_a_pause_in_it_is_one_answer(call):
+    go, said = call
+    slowly(said, ["mujhe lagta hai", "mujhe lagta hai ek aur trade leta hoon"])
     tab = go([(3, False), (1.2, True), (2, False), (2, True), (30, False)])
-    tab.wait_for_selector("#careNow, #chat:has-text('14416'), #chat:has-text('Tele')", state="attached", timeout=20000)
-    tab.wait_for_function("document.querySelectorAll('#chat .b.me').length === 2", timeout=20000)
-    assert "Akele" in tab.locator("#chat").inner_text() or "akele" in tab.locator("#chat").inner_text()
-    assert len(said["sent"]) == 2 and not tab.wrong
+    tab.wait_for_selector("#chat .b.me", timeout=25000)
+    tab.wait_for_timeout(4000)
+    assert [x.inner_text() for x in tab.locator("#chat .b.me").all()] == ["mujhe lagta hai ek aur trade leta hoon"]
+    assert tab.locator("#reply").is_visible() and tab.evaluate("web.excuses.length") == 1      # one turn, and the talk goes on
+    assert not tab.wrong
+
+
+def test_a_cry_for_help_with_more_words_after_it_keeps_the_helpline(call):
+    go, said = call
+    slowly(said, ["main mar jaana chahta hoon", "main mar jaana chahta hoon bas ab kuch nahi bacha"])
+    tab = go([(3, False), (1.2, True), (2, False), (2, True), (3, False), (2, True), (30, False)])
+    tab.wait_for_function("document.querySelector('#hang').textContent === 'Theek hai'", timeout=25000)
+    tab.wait_for_timeout(8000)
+    assert tab.locator("#hang").inner_text() == "Theek hai" and "14416" in tab.locator("#chat .b.us").last.inner_text()
+    assert tab.evaluate("ears === null") and not tab.wrong
+
+
+def test_a_cough_or_the_mic_button_while_it_thinks_does_not_lose_the_answer(call):
+    go, said = call
+    slowly(said, ["ek aur trade leta hoon"] * 2, 3)
+    tab = go([(3, False), (1.2, True), (2.2, False), (.2, True), (30, False)])
+    tab.wait_for_selector("#chat .b.me", timeout=25000)
+    assert tab.locator("#chat .b.me").count() == 1 and not tab.wrong
+
+
+def test_turning_the_mic_off_sends_what_was_said(call):
+    go, said = call
+    tab = go([(3, False), (4, True), (30, False)])
+    tab.wait_for_function("ears?.hearing", timeout=20000)
+    tab.wait_for_timeout(900)
+    tab.click("#freeGo")
+    tab.wait_for_selector("#chat .b.me", timeout=15000)
+    assert tab.evaluate("ears === null") and tab.locator("#chat .b.me").count() == 1 and not tab.wrong
 
 
 def test_after_two_noises_they_are_still_heard(call):

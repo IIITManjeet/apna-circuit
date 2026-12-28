@@ -54,7 +54,7 @@ function show(move) {
   box.append(picker(5, t({ e: 'What if you had stopped after', h: 'Agar aap itne loss ke baad ruk jaate' }), () => { show(); $('#sayKept').textContent = headline(got.by[pickN]).join(' '); }));
   if (got.amounts) box.append(chips(got.amounts)); else box.append(table(r));
   if (got.left_out) box.append(el('p', 'src', t({ e: got.left_out === 1 ? '1 trade was left out: held overnight, or not closed in this file.' : `${got.left_out} trades were left out: held overnight, or not closed in this file.`, h: `${got.left_out} trade nahi gine: raat bhar rakhe the, ya is file mein band nahi hue.` })));
-  if (got.hurry) box.append(rushed(got.hurry));
+  if (got.hurry?.lost) box.append(rushed(got.hurry));
   const row = el('div', 'ways0'), a = el('a', 'go', t({ e: `Make ${LOSSES(pickN)} my limit for today`, h: `Aaj ki limit ${pickN} loss rakhiye` })); a.href = '/app?real&limit=' + pickN; row.append(a); box.append(row);
   box.append(el('p', 'src', t({ e: 'This looks at the past only, before charges. A trade after the limit can also win, and those are counted here too. It is not advice.', h: 'Yeh sirf beeta hua dekhta hai, charges se pehle. Limit ke baad ka trade jeet bhi sakta hai, aur woh bhi yahan gina hai. Yeh salah nahi hai.' })));
   if (got.work) box.append(work(got.work, { saaras: { e: 'Saaras heard you', h: 'Saaras ne suna' }, llm: { e: 'Sarvam-105B found each result', h: 'Sarvam-105B ne har trade ka result dhoondha' }, mayura: { e: 'Mayura helped with the language', h: 'Mayura ne bhasha samjhi' }, prism: { e: 'Prism looked for signs of distress', h: 'Prism ne mushkil ke nishaan dekhe' } }));
@@ -66,7 +66,7 @@ function rushed(h) {
   if (!n) { box.append(el('p', '', t({ e: 'None started within 15 minutes of a losing trade. Good.', h: 'Loss ke 15 minute ke andar koi naya trade nahi liya. Accha hai.' }))); return box; }
   const dl = el('dl', 'two6');
   for (const [k, v, m] of [[{ e: `${n} started within 15 minutes of a loss`, h: `Loss ke 15 minute ke andar: ${n}` }, h.fast_sum], [{ e: `The other ${h.rest}`, h: `Baaki ${h.rest}` }, h.rest_sum]]) { const d = el('div'); d.append(el('dt', '', t(k)), el('dd', v < 0 ? 'dn' : 'up', (v > 0 ? '+' : '') + money(v))); dl.append(d); }
-  box.append(dl, el('p', '', h.fast_sum < 0 ? t({ e: `${h.fast_lost} of these ${n} lost money. Waiting 15 minutes after a loss is a rule you can try.`, h: `In ${n} mein se ${h.fast_lost} mein loss hua. Loss ke baad 15 minute rukna, yeh niyam aazma kar dekhiye.` }) : t({ e: 'In this file, rushing did not cost you money.', h: 'Is file mein jaldbaazi se nuksaan nahi hua.' })));
+  box.append(dl, el('p', '', h.fast_sum < 0 && h.rest && h.fast_sum / n >= h.rest_sum / h.rest ? t({ e: 'The other trades did no better, so rushing was not the main problem in this file.', h: 'Baaki trade bhi behtar nahi rahe, isliye is file mein jaldbaazi asli wajah nahi thi.' }) : h.fast_sum < 0 ? t({ e: `${h.fast_lost} of these ${n} lost money. Waiting 15 minutes after a loss is a rule you can try.`, h: `In ${n} mein se ${h.fast_lost} mein loss hua. Loss ke baad 15 minute rukna, yeh niyam aazma kar dekhiye.` }) : t({ e: 'In this file, rushing did not cost you money.', h: 'Is file mein jaldbaazi se nuksaan nahi hua.' })));
   if (n < 20) box.append(el('p', 'src', t({ e: 'These are few trades, so this may be chance.', h: 'Trade kam hain, isliye yeh ittefaq bhi ho sakta hai.' })));
   return box;
 }

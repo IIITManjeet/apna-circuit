@@ -16,7 +16,7 @@ def book(*trades):
 
 def test_a_rushed_trade_starts_soon_after_a_loss():
     got = limit.hurry(book((0, 5, -100), (20, 25, -200), (41, 45, 50), (46, 50, 70)))
-    assert got == {"fast": 1, "fast_sum": -200, "fast_lost": 1, "rest": 3, "rest_sum": 20}       # 15 minutes counts, 16 does not, after a win does not
+    assert got == {"lost": 2, "fast": 1, "fast_sum": -200, "fast_lost": 1, "rest": 3, "rest_sum": 20}       # 15 minutes counts, 16 does not, after a win does not
 
 
 def test_an_open_loss_and_another_day_do_not_count():
@@ -134,3 +134,41 @@ def test_one_recording_at_a_time_and_the_voice_from_home_is_kept_at_the_seal(pag
     page.click("#sayWhy")
     page.wait_for_selector("#sayWhy.rec")
     assert page.locator("button.rec").count() == 1
+
+
+def test_trades_that_open_and_close_at_the_same_moment_do_not_rush_each_other():
+    assert limit.hurry(book((5, 5, -10), (5, 5, -20)))["fast"] == 0
+
+
+def test_a_limit_that_was_dropped_is_said_too(page):
+    page.goto("/app?real")
+    page.evaluate("localStorage.lastLimit = JSON.stringify({day: '2026-01-01', rules: {max_losses: 2, max_daily_loss: '2000', stop_time: '11:00:00'}})")
+    say = lambda r: page.evaluate("r => looser(r)", r)
+    assert "₹2,000" in say({"max_losses": 2, "stop_time": "11:00:00"})
+    assert say({"max_losses": 2, "max_daily_loss": "2000", "stop_time": "11:00:00"}) == "" and say({"max_losses": 1, "max_daily_loss": 500, "stop_time": "10:00"}) == ""
+    assert "₹5,000" in say({"max_losses": 2, "max_daily_loss": 5000, "stop_time": "11:00:00"}) and "14:00" in say({"max_losses": 2, "max_daily_loss": 2000, "stop_time": "14:00"})
+    assert "nahi hai" in say({"max_losses": 2, "max_daily_loss": 2000})
+
+
+def test_the_main_button_stays_on_the_first_screen_with_a_line_from_last_time(page):
+    page.goto("/app?real")
+    page.evaluate("localStorage.letter = 'data:audio/wav;base64,UklGRg=='; localStorage.notes = JSON.stringify([{text: 'took a double lot after a loss', kind: 'chase', at: 1}])")
+    page.reload()
+    page.wait_for_selector("#letterCard:visible")
+    page.wait_for_timeout(500)
+    b = page.locator("#recPromise").bounding_box()
+    assert b["y"] + b["height"] < page.locator("nav.pages").bounding_box()["y"]
+
+
+def test_deleting_recordings_while_one_is_made_leaves_nothing(page):
+    page.goto("/app?real")
+    record_and_seal(page, "2")
+    page.wait_for_selector("#realView:not([hidden])")
+    close_the_day(page)
+    page.click("#didStop")
+    page.click("#recLetter")
+    page.wait_for_selector("#recLetter.rec")
+    page.wait_for_timeout(600)
+    page.evaluate("wipeVoice()")
+    page.wait_for_timeout(700)
+    assert page.evaluate("localStorage.letter") is None and page.locator("button.rec").count() == 0

@@ -45,12 +45,12 @@ def hurry(book: Book) -> dict:
     closed before it, on the same day, was a loss. Wins are counted too, so rushing can also come out ahead."""
     fast, rest = [], []
     for t in book.trades:
-        before = [x for x in book.trades if x is not t and x.closed <= t.opened and x.closed.date() == t.opened.date()]
+        before = [x for x in book.trades if x is not t and x.closed <= t.opened and (x.opened < t.opened or x.closed < t.opened) and x.closed.date() == t.opened.date()]
         last = max((x.closed for x in before), default=None)
         lost = last is not None and any(x.pnl < 0 for x in before if x.closed == last)
         (fast if lost and t.opened - last <= HURRY else rest).append(t.pnl)
     total = lambda a: round(sum(a, Decimal(0)))
-    return {"fast": len(fast), "fast_sum": total(fast), "fast_lost": sum(x < 0 for x in fast), "rest": len(rest), "rest_sum": total(rest)}
+    return {"lost": sum(t.pnl < 0 for t in book.trades), "fast": len(fast), "fast_sum": total(fast), "fast_lost": sum(x < 0 for x in fast), "rest": len(rest), "rest_sum": total(rest)}
 
 
 def from_amounts(text: str) -> dict:

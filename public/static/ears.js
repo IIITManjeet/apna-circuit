@@ -3,7 +3,7 @@
 (root => {
   // One step is 20 milliseconds of sound, given as its loudness from 0 to 1.
   function Judge({ quiet = 70, most = 1000 } = {}) {
-    let floor = .004, echo = .004, talked = 0, last = [], on = false, loudSteps = 0, still = 0, steps = 0, over = false, line = 0, first = [];
+    let floor = .004, echo = .004, talked = 0, last = [], on = false, loudSteps = 0, still = 0, steps = 0, over = false, line = 0, first = [], top = 0;
     return {
       get on() { return on; },
       reset() { last = []; on = false; talked = 0; },
@@ -13,17 +13,18 @@
           talked = talking ? talked + 1 : 0;
           if (talked === 1) { last = []; echo = Math.max(echo * .7, floor); }
           if (!talking && first && first.push(level) >= 10) { floor = Math.min(.02, Math.max(.003, Math.min(...first))); first = null; }      // how loud this room is when nobody speaks
-          line = talking ? Math.max(.015, floor * 3, echo * 2) : Math.max(.009, floor * 3);
+          line = talking ? Math.max(.015, floor * 2.2, echo * 2) : Math.max(.009, floor * 2.2);
           const learning = talking ? talked <= 20 : !!first, loud = !learning && level > line;
           if (talking) { if (!loud) echo = Math.max(level, echo * .995); }
           else floor = level < floor ? floor * .9 + level * .1 : Math.min(.03, floor * 1.002);
           last.push(loud); if (last.length > 16) last.shift();
           if (last.filter(Boolean).length < (talking ? 12 : 8)) return '';
-          on = true; over = talking; loudSteps = last.filter(Boolean).length; still = 0; steps = 0; last = []; line = Math.max(.009, floor * 3);      // the app is quiet from here on
+          on = true; over = talking; loudSteps = last.filter(Boolean).length; still = 0; steps = 0; last = []; top = level; line = Math.max(.009, floor * 2.2);      // the app is quiet from here on
           return 'start';
         }
-        steps++; floor = level < floor ? floor * .9 + level * .1 : Math.min(.03, floor * 1.002); line = Math.max(line, floor * 3);      // a fan that starts now is not taken for speech for ever
-        if (level > line * .6) { loudSteps++; still = 0; } else still++;
+        steps++; top = Math.max(level, top * .998); floor = level < floor ? floor * .9 + level * .1 : Math.min(.03, floor * 1.002); line = Math.max(line, floor * 2.2);      // a fan that starts now is not taken for speech for ever
+        if (level > Math.max(line * .6, top * .25)) {               // against how loud this person is, so a TV behind them is not them
+          loudSteps++; still = 0; } else still++;
         const small = loudSteps < (over ? 17 : 10);             // a cough, a chair, or a small "haan" while the app talks
         if (small && still >= 25) { on = false; talked = 0; return 'short'; }
         if (still >= quiet || steps >= most) { on = false; talked = 0; return 'end'; }
@@ -53,20 +54,22 @@
     node.port.onmessage = e => step(e.data); from.connect(node); node.connect(ctx.destination);      // it gives out silence; without this some browsers never run it
     return () => { node.port.onmessage = null; from.disconnect(); node.disconnect(); };
   }
-  // Hands-free: start() when they begin, short() if it was nothing, end(sound, over) with what they said.
+  // Hands-free: start() when they begin, short() if it was nothing, end(sound, over) with everything they have said since the last answer.
+  // If they go on speaking before the answer came, the page drops that question and asks again with all of it, as one answer.
   async function open({ ctx, stream, talking, start, short, end, level }) {
-    const judge = Judge(), before = [], said = []; let busy = false;
+    const judge = Judge(), before = [], said = []; let busy = false, kept = [], over = false;
+    const give = () => end(wav(kept, ctx.sampleRate), over);
     const stop = await follow(ctx, stream, x => {
-      if (busy) return;
-      const l = loudness(x); level?.(l);
+      const l = loudness(x); level?.(l); if (busy) return;
       const what = judge.take(l, talking());
       if (judge.on || what) { if (what === 'start') said.push(...before.splice(0)); said.push(x); }
       else { before.push(x); if (before.length > 25) before.shift(); }
       if (what === 'start') start();
       if (what === 'short') { said.length = 0; short(); }
-      if (what === 'end') end(wav(said.splice(0), ctx.sampleRate), judge.over);
+      if (what === 'end') { if (!kept.length) over = judge.over; kept.push(...said.splice(0)); give(); }
     });
-    return { get hearing() { return judge.on; }, wait(yes) { busy = yes; judge.reset(); before.length = said.length = 0; }, close() { stop(); stream.getTracks().forEach(t => t.stop()); } };
+    return { get hearing() { return judge.on; }, get seconds() { return kept.length / 50; }, give, answered() { kept = []; }, wait(yes) { busy = yes; judge.reset(); before.length = said.length = 0; },
+      rest() { kept.push(...said.splice(0)); return kept.length ? { sound: wav(kept, ctx.sampleRate), over } : null; }, close() { stop(); stream.getTracks().forEach(t => t.stop()); } };
   }
   // For a recording started with a tap: shows that the microphone hears them, and says when they have gone quiet.
   async function watch({ ctx, stream, level, quiet, after = 2200 }) {

@@ -62,12 +62,19 @@ def test_only_the_apps_own_words_are_an_echo():
     assert talk.is_echo("यह समझ आता है कल सुबह खुद से", last)
     assert not talk.is_echo("नहीं मुझे एक trade और लेना है", last)
     assert not talk.is_echo("yeh ghar ka paisa hai", "पर सुबह आपने खुद कहा था: “yeh ghar ka paisa hai”.")
+    assert talk.is_echo("पर सुबह आपने खुद कहा था yeh ghar ka paisa hai", "पर सुबह आपने खुद कहा था: “yeh ghar ka paisa hai”.")
     assert not talk.is_echo("बस एक और", "बस एक और, छोटा लगता है।") and not talk.is_echo("just one more", "“Just one more” feels small.")
     assert not talk.is_echo("haan", last) and not talk.is_echo("", last) and not talk.is_echo("kuch bhi", "")
     assert not talk.is_echo("मैं मर जाऊंगा", "मैं मर जाऊंगा")       # a cry for help is never thrown away
 
 
+def test_a_tv_behind_them_does_not_keep_the_sentence_open():
+    got = listen((.02, 50, False), (.1, 100, False), (.02, 400, False))
+    assert names(got)[:2] == ["start", "end"] and got[1][1] < 260
+
+
 def test_a_soft_voice_and_a_noisy_room():
+    assert names(listen((.01, 50, False), (.034, 100, False), (.01, 100, False))) == ["start", "end"]
     assert names(listen((.003, 50, False), (.013, 100, False), (.003, 100, False))) == ["start", "end"]
     assert names(listen((.02, 400, False))) == []              # a fan that was on from the beginning
     assert names(listen((.02, 60, False), (.12, 60, False), (.02, 100, False))) == ["start", "end"]
