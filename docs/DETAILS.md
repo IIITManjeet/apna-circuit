@@ -55,7 +55,7 @@ Paste a message, add a screenshot of it, or say it (after signing in) at `/check
 
 **Privacy.** A screenshot is sent to Sarvam as it is, and Sarvam keeps it for up to 45 days. The page says so beside the button. In typed messages, phone numbers, account numbers and UPI names that we recognise are covered before the text leaves our server. Screenshots and recordings are not covered. An unusual way of writing one can still slip through. No check is stored unless a person signs in and turns saving on. Saved checks are locked on their device first (AES-256-GCM, `static/vault.js`) with a private code that we never receive, so new checks are stored only as locked text. Checks saved before this existed are locked the next time that person opens the page. If they lose the code, nobody can open them. Sarvam and our server still see a message while it is being checked: that part cannot be locked, because it has to be read. Signing in stores the Google account details, such as the email, the picture and voice they chose, and how many checks they used today. Addresses are kept in the server's memory for the free limits. Feedback is stored when someone sends it. The database rules are in `db/schema.sql`.
 
-**Sign-in.** Anyone can check ten typed messages and three screenshots a day with Sarvam. People on the same internet connection share this. After signing in with Google it is 20 checks a day, ten of them screenshots, and voice too. All visitors together share 300 checks and 60 screenshots a day. With your own key there is no limit. "I have already sent money" and the 1930 steps never need an account. If Supabase does not answer, people are treated as guests. If Sarvam does not answer, only the fixed rules run, and the page says so.
+**Sign-in.** Anyone can check ten typed messages and three screenshots a day with Sarvam. People on the same internet connection share this. After signing in with Google it is 20 checks a day, ten of them screenshots, and voice too. On each running server, guests together share 300 checks and 60 screenshots a day. People who signed in share another 400 turns and 60 screenshots. A restart clears these counts. A screenshot with more than 2,000 letters is read at the start and at the end, and the page says so. With your own key there is no limit. "I have already sent money" and the 1930 steps never need an account. If Supabase does not answer, people are treated as guests. If Sarvam does not answer, only the fixed rules run, and the page says so.
 
 ## Profile
 
@@ -87,7 +87,7 @@ The call's sentences are fixed for each language, so no model can change them. T
 
 ## Bring your own Sarvam key
 
-The live site gives each visitor 8 free voice turns a day when practising, about one round, and 30 on a real day. After that, open "Apni Sarvam key lagaiye" and paste your own key,
+The live site gives 8 free voice turns for each practice day, about one round, and 30 on a real day. One internet address can use 64 in an hour and 160 in a day. After that, open "Apni Sarvam key lagaiye" and paste your own key,
 or go on in typed demo mode. With your key the app runs on your credits, without our caps. Set `LIVE=off` to need a key from the start.
 The key stays in that browser tab, passes through our server to Sarvam with each request, and is not saved or logged.
 

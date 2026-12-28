@@ -99,7 +99,7 @@ def test_a_new_day_and_an_ended_call_leave_nothing_behind():
 def test_the_screen_state_is_used_where_it_matters():
     page = (HERE / "page.html").read_text("utf-8")
     body = lambda start: page[page.index(start):].split("\n")[0]
-    assert "if(!s.promise&&st?.promise){nextLook=0;ui.newDay()}" in body("let since=TODAY();function draw")
+    assert "if(!s.promise&&st?.promise){nextLook=0;ui.newDay();morningNote()}" in body("let since=TODAY();function draw")
     assert "if(ui.busy||st.state!=='watching')return" in body("async function suggest").split("ui.set({pause:true})")[0]      # nothing speaks over a ringing bell
     assert "ui.set({call:'ring',pause:false,heard:null})" in page[page.index("function ring()"):page.index("const SCRIPT")]
     assert "},'ringBox');" in page[page.index("const pick=act("):page.index("$('pick').onclick")]                               # picking up never waits for something else
