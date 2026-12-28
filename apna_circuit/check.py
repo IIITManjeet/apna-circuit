@@ -43,7 +43,7 @@ SIGNS = {
               r"(profit|p&l|pnl|payment)\W+(\S+\W+){0,2}(screen ?shots?|proof)|sebi\W+(\S+\W+){0,2}(registered|approved|certif\w+|verified|officer)|सेबी\W+(\S+\W+){0,2}(रजिस्टर्ड|से मान्य)"),
     "group": ("invites the person to a private or VIP WhatsApp or Telegram group, or offers free tips",
               r"(vip|premium|private|join)\W+(\S+\W+){0,4}(group|channel|whats ?app|telegram)|t\.me/|chat\.whatsapp\.com|wa\.me/|free (stock |trading |option |intraday )?(tips?|calls?|recommend\w+)|(ग्रुप|टेलीग्राम)\W+(\S+\W+){0,3}(जॉइन|जुड़\S*)"),
-    "hurry": ("frightens or rushes the person (police, arrest, a court case, an account, phone or power being cut off, a relative in trouble), or asks them to keep it private",
+    "hurry": ("pushes the person to act now or keep it private",
               r"(only|sirf|bas|last)\W+(\S+\W+){0,2}(seats?|slots?|few hours|today|aaj|minutes?|ghant\w+)|\b(hurry|urgent\w*|jaldi|limited (seats?|slots?|time))\b|(don'?t|do not|mat|kisi ko)\W+(\S+\W+){0,3}(tell|bata\w*)|जल्दी|आज ही|(under|in|put on) digital arrest|digital arrest (mein|me|kiya|kar)|डिजिटल अरेस्ट (में|कि|हो|कर)|(case|parcel|warrant)\W+(\S+\W+){0,8}(police|arrest\w*|cbi|narcotics|drugs|video call)|(cbi|customs|police|crime branch)\W+(officer|department|se bol|bol rah)|(गिरफ्तार\S*|अरेस्ट|वारंट)\W+(\S+\W+){0,4}(होगी|होगा|हो|करेंगे|किया|निकला)|(video call|वीडियो कॉल)\W+(\S+\W+){0,3}(band mat|mat kaat\w*|par rahe\w*|पर रहें|मत काट\S*|बंद मत)|किसी को\W+(\S+\W+){0,2}(न|ना|मत)\W+बता\S*|(disconnected|band ho jay\w+|blocked|कट जाएगी|बंद हो जाएग\S*)\W+(\S+\W+){0,6}(tonight|today|aaj|immediately|call|number|link|https?|कॉल|नंबर|लिंक)|(aaj|today|tonight|आज)\W+(\S+\W+){0,6}(disconnected|band ho jay\w+|blocked|कट जाएगी|बंद हो जाएग\S*)"),
 }
 # Indian vowel signs are not "word" characters to Python, so the gap between two words is spelled out. This also keeps matching fast.
@@ -91,7 +91,11 @@ QUESTIONS["kind"] = {"type": "choice", "instructions": "What is this message?", 
     "talk": "Everyday talk, news, a question, or a friend or relative"}}
 QUESTIONS["scam"] = {"type": "noul", "instructions": "Does this message look like an attempt at investment fraud or at stealing money or account access, so that a careful person should stop and check first?"}
 QUESTIONS["paid"] = {"type": "noul", "instructions": "Does the person say that they have already sent money?"}
-KEPT = Kept(json.dumps(QUESTIONS, sort_keys=True))          # answers already paid for
+# Asked beside the marked set above, so that the recorded replies for the other questions stay valid.
+ASKED = {**QUESTIONS, "threat": {"type": "noul", "instructions": "Does the sender try to frighten the reader into calling, paying, staying on a call or keeping quiet? For example: police, CBI, customs or a court, an arrest or a case, a parcel with drugs, "
+                                 "leaking photos, power, phone or an account being cut off within hours, or a relative in sudden trouble who needs money now.",
+                                 "criteria": {"true": "The sender uses fear or an emergency to make the reader act at once", "false": "No fear is used, or it is an ordinary notice, a bill with a normal due date, news, or advice against fraud"}}}
+KEPT = Kept(json.dumps(ASKED, sort_keys=True))          # answers already paid for
 # Chosen on 100 marked messages, then tested once on 50 new ones: see tools/bench_check.py.
 SURE, BACKED, ALARM = .7, .3, .8         # a sign counts alone; a sign our rules saw too; the whole message looks like fraud
 
@@ -193,6 +197,8 @@ def decide(seen: dict[str, str], a: dict) -> tuple[list[str], str]:
     calm = (a.get("kind") or {}).get("choice") in ("warning", "service")
     # Asking for a PIN, or for money before a withdrawal, is too costly to miss: one calm answer from the model does not take our own rule away.
     signs = [k for k in SIGNS if p(k) >= SURE or k in seen and (p(k) >= BACKED or k in ("secret", "unlock") and not calm)]
+    if float((a.get("threat") or {}).get("noul", 0)) >= SURE:
+        return [*(k for k in signs if k != "hurry"), "hurry"], "stop"
     if calm and signs == ["hurry"] and p("scam") < ALARM:
         signs = []
     return signs, level(signs) if signs else "slow" if p("scam") >= ALARM else "none"
@@ -215,7 +221,7 @@ def look(text: str, live: bool) -> dict:
         try:
             a = KEPT.get(cover)
             if a is None:
-                a = judge(cover, QUESTIONS)
+                a = judge(cover, ASKED)
                 picked, _ = decide(seen, a)
                 try:
                     a["at"] = places(cover, [k for k in picked if k not in seen])
