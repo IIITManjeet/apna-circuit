@@ -5,6 +5,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parent.parent))
 from apna_circuit import limit
 R=Path(__file__).resolve().parent.parent/"apna_circuit"
 SAMPLE=html.escape(json.dumps(limit.from_file((R.parent/"sample_trades.csv").read_text(encoding="utf-8")),separators=(",",":")))        # worked out by the same engine, when the pages are built
+ONE_DAY=html.escape(json.dumps(limit.from_amounts("-900,675,-1050,-2250"),separators=(",",":")))        # 21 December in the same file
 def page(name,title,desc,cur,body,scripts):
     nav="".join(f'<a href="{u}"{" aria-current=page" if u==cur else ""} data-h="{h}">{e}</a>' for u,e,h in (("/learn","Learn","Seekhiye"),("/app","Practise","Practice"),("/notes","Mistakes","Galtiyan"),("/check","Check","Check")))
     body=body.replace('<main','<main id="main"',1)
@@ -98,9 +99,9 @@ home=f'''<main>
 <div class="tongues" id="tongues" role="group" aria-label="Language of the call">{"".join(f'<button type="button" data-l="{k}" lang="{"or" if k=="od" else k}">{v}</button>' for k,v in LANGS)}</div><p class="src" id="callIn" role="status"></p></div>
 <div class="ringing" id="ringing"></div>
 </div></section>
-<section class="band sun" id="limit"><div class="in"><h2 data-h="Ek limit kitna bacha sakti thi?">How much could one limit have kept?</h2>
-<p class="lead" data-h="Loss ke baad rukna sabse mushkil hota hai. Limit badal kar dekhiye ki uske baad kitna gaya.">Stopping is hardest right after a loss. Change the limit, and see what went after it.</p>
-<div class="keptbox" id="kept" data-sample="{SAMPLE}"></div><p class="sr" id="sayKept" role="status"></p></div></section>
+<section class="band sun" id="limit"><div class="in"><h2 data-h="Ruk jaate, toh kitna bachta?">What do you save if you stop in time?</h2>
+<p class="lead" data-h="Yeh ek banaya hua trading din hai, trade dar trade. Chuniye ki aap kab rukenge.">Here is one made-up trading day, trade by trade. Choose when you stop.</p>
+<div class="keptbox" id="kept" data-sample="{ONE_DAY}"></div><p class="sr" id="sayKept" role="status"></p></div></section>
 <div id="story">{scenes}</div>
 <section class="scene6 end6"><div class="in"><div class="say6"><h2 data-h="Aaj ka vaada abhi boliye.">Make today’s promise now.</h2><p class="ways0"><a class="go" href="/app" data-h="Ek minute mein try kijiye">Try it in one minute</a><a href="/app?real" data-h="Asli trading din par istemal kijiye">Use it on your real trading day</a></p><div id="goon"></div></div></div></section>
 

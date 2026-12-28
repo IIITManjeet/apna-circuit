@@ -251,3 +251,17 @@ def test_a_closed_real_day_says_so_when_a_new_limit_is_picked(page):
     assert page.locator("#closedNote").is_hidden()
     page.goto("/app?real&limit=2")
     page.wait_for_selector("#closedNote:visible")
+
+
+def test_the_home_page_shows_one_day_and_the_money_that_stays(page):
+    page.goto("/")
+    page.locator("#kept").scroll_into_view_if_needed()
+    for n, saved, struck in ((1, "2,625", 3), (3, "₹0", 0), (2, "2,250", 1)):
+        page.check(f'#kept input[value="{n}"]', force=True)
+        page.wait_for_function("x => document.querySelector('.saved .rupees').textContent.includes(x)", arg=saved)
+        assert page.locator(".walk .not").count() == struck
+    for wait in (3000, 5600, 300):                                    # played again in the middle of the count: the amount is still right
+        page.evaluate("play()")
+        page.wait_for_timeout(wait)
+    page.wait_for_function("document.querySelector('.saved .rupees').textContent === '₹2,250'")
+    assert page.get_attribute("#kept .ways0 a:nth-child(2)", "href") == "/app?real&limit=2"

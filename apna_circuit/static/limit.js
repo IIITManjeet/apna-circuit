@@ -12,16 +12,49 @@ function headline(r) {
   if (r.after > 0) return [money(r.after), t({ e: `was won after the limit${where}. This time, stopping would have cost you money. One lucky run is not a plan.`, h: `limit ke baad kamaya${where}. Is baar rukne se nuksaan hota. Ek baar ki kismat plan nahi hoti.` })];
   return [money(0), t({ e: `is what came after the limit${where}: the wins and losses cancelled out.`, h: `Limit ke baad ke trade${where} barabar rahe.` })];
 }
+const LOSSES = n => t({ e: n === 1 ? '1 loss' : `${n} losses`, h: `${n} loss` });
+function picker(most, title, again) {
+  const f = el('fieldset', 'limits'); f.append(el('legend', '', title));
+  for (let n = 1; n <= most; n++) { const l = el('label'), i = el('input'); i.type = 'radio'; i.name = 'n'; i.value = n; i.checked = n === pickN; i.onchange = () => { pickN = n; again(); $(`#kept input[value="${n}"]`).focus({ preventScroll: true }); }; l.append(i, el('span', '', LOSSES(n))); f.append(l); }
+  return f;
+}
+// The day plays out once when it comes into view, and again when asked. Everything is on the page already, so nothing is lost without it.
+const STILL = matchMedia('(prefers-reduced-motion:reduce)').matches || !Element.prototype.animate; let counting = 0;
+function play() {
+  if (STILL) return; const rows = [...document.querySelectorAll('#kept .walk > li')], sum = $('#kept .saved'), big = $('#kept .saved .rupees'), all = Number(big.dataset.all), end = money(all), me = ++counting; let at = 0;
+  const come = (x, delay, more = {}) => x.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards', ...more });
+  for (const li of rows) {
+    come(li, at);
+    if (li.className === 'here6') { li.firstChild.animate(Array.from({ length: 13 }, (_, i) => ({ transform: `rotate(${i % 12 ? (i % 2 ? 9 : -9) : 0}deg)` })), { duration: 1100, delay: at + 300 }); at += 1700; }
+    else { if (li.className === 'not') for (const x of li.querySelectorAll('span,b')) x.animate([{ textDecorationColor: 'transparent' }, { textDecorationColor: 'currentColor' }], { duration: 300, delay: at + 350, fill: 'backwards' }); at += 750; }
+  }
+  come(sum, at); const from = performance.now() + at + 150; big.textContent = money(0);
+  const tick = now => { if (me !== counting) return; const k = Math.min(1, Math.max(0, (now - from) / 900)); big.textContent = k < 1 ? money(Math.round(all * (1 - (1 - k) ** 3))) : end; if (k < 1) requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+}
+// The home page: one day, one line where you stop, and the money that stays.
+function oneDay() {
+  const box = $('#kept'), r = got.by[pickN], stay = r.all - r.after, ol = el('ol', 'walk'); let lost = 0, over = false; box.replaceChildren();
+  got.amounts.forEach((x, i) => {
+    const li = el('li', over ? 'not' : ''), nth = t({ e: `Trade ${i + 1}`, h: `Trade ${i + 1}` }); li.append(el('span', '', nth), el('b', x < 0 ? 'dn' : 'up', (x > 0 ? '+' : '') + money(x)));
+    if (over) li.append(el('small', '', t({ e: 'not taken, you have stopped', h: 'nahi liya, aap ruk chuke hain' }))); ol.append(li);
+    if (x < 0 && !over && ++lost >= pickN) { over = true; const stop = el('li', 'here6'), pic = el('img'); pic.src = '/static/call.webp'; pic.alt = ''; pic.width = pic.height = 48; stop.append(pic, el('span', '', t({ e: 'You stop here. Your own voice calls you.', h: 'Aap yahan rukte hain. Aapki apni awaaz ka call aata hai.' }))); ol.append(stop); }
+  });
+  const sum = el('div', 'saved'), big = el('p', 'rupees', money(Math.max(0, -r.after))), say = r.after < 0 ? t({ e: 'stays with you', h: 'aapke paas bachta hai' }) : t({ e: 'saved. This limit came after the last trade, too late to help.', h: 'bacha. Yeh limit aakhri trade ke baad lagi, tab tak der ho gayi.' }), two = el('dl', 'two6');
+  for (const [k, v] of [[{ e: 'If you stop', h: 'Ruke toh' }, stay], [{ e: 'If you go on', h: 'Nahi ruke toh' }, r.all]]) { const d = el('div'); d.append(el('dt', '', t(k)), el('dd', 'dn', money(v))); two.append(d); }
+  big.dataset.all = Math.max(0, -r.after); sum.append(big, el('p', '', say), two);
+  const again = el('button', 'plain', t({ e: 'Play it again', h: 'Phir se dekhiye' })); again.type = 'button'; again.onclick = play;
+  const row = el('div', 'ways0'), a = el('a', 'go', t({ e: 'See this for your own trades', h: 'Apne trade par dekhiye' })), b = el('a', '', t({ e: `Make ${LOSSES(pickN)} my limit today`, h: `Aaj ki limit ${pickN} loss rakhiye` })); a.href = '/limit'; b.href = '/app?real&limit=' + pickN; row.append(a, b, ...(STILL ? [] : [again]));
+  box.append(picker(3, t({ e: 'I stop after', h: 'Main rukunga, itne loss ke baad' }), () => { oneDay(); $('#sayKept').textContent = $('#kept .saved').innerText; play(); }), ol, sum, row,
+    el('p', 'src', t({ e: 'Before charges. On some days the next trade wins, and stopping costs you. A limit is for the days when it does not.', h: 'Charges se pehle. Kabhi agla trade jeet bhi jaata hai, aur rukne se nuksaan hota hai. Limit un dinon ke liye hai jab aisa nahi hota.' })));
+}
 function show(move) {
   const box = $('#kept'); box.replaceChildren(); const r = got.by[pickN];
   if (got.sample) box.append(el('p', 'tagline', t({ e: `Made-up example: ${got.trades} trades on ${r.of} days`, h: `Banayi hui misaal: ${r.of} din ke ${got.trades} trade` })));
   const top = el('div', 'verdict ' + (r.after < 0 ? 'stop' : '')), [big, line] = headline(r), h = el('h3', 'rupees', big); h.tabIndex = -1; top.append(h, el('p', '', line)); box.append(top);
-  const f = el('fieldset', 'limits'); f.append(el('legend', '', t({ e: 'Stop after how many losing trades?', h: 'Kitne loss ke baad rukna tha?' })));
-  for (const n of [1, 2, 3, 4, 5]) { const l = el('label'), i = el('input'); i.type = 'radio'; i.name = 'n'; i.value = n; i.checked = n === pickN; i.onchange = () => { pickN = n; show(); $(`#kept input[value="${n}"]`).focus({ preventScroll: true }); $('#sayKept').textContent = headline(got.by[n]).join(' '); }; l.append(i, el('span', '', n)); f.append(l); } box.append(f);
-  if (got.amounts) box.append(chips(got.amounts)); else if (FULL || !got.sample) box.append(table(r));
+  box.append(picker(5, t({ e: 'What if you had stopped after', h: 'Agar aap itne loss ke baad ruk jaate' }), () => { show(); $('#sayKept').textContent = headline(got.by[pickN]).join(' '); }));
+  if (got.amounts) box.append(chips(got.amounts)); else box.append(table(r));
   if (got.left_out) box.append(el('p', 'src', t({ e: got.left_out === 1 ? '1 trade was left out: held overnight, or not closed in this file.' : `${got.left_out} trades were left out: held overnight, or not closed in this file.`, h: `${got.left_out} trade nahi gine: raat bhar rakhe the, ya is file mein band nahi hue.` })));
-  const row = el('div', 'ways0'), a = el('a', 'go', t({ e: `Make ${pickN} my limit for today`, h: `Aaj ki limit ${pickN} loss rakhiye` })); a.href = '/app?real&limit=' + pickN; row.append(a);
-  if (!FULL) { const b = el('a', '', t({ e: 'Check your own trades', h: 'Apne trade dekhiye' })); b.href = '/limit'; row.append(b); } box.append(row);
+  const row = el('div', 'ways0'), a = el('a', 'go', t({ e: `Make ${LOSSES(pickN)} my limit for today`, h: `Aaj ki limit ${pickN} loss rakhiye` })); a.href = '/app?real&limit=' + pickN; row.append(a); box.append(row);
   box.append(el('p', 'src', t({ e: 'This looks at the past only, before charges. A trade after the limit can also win, and those are counted here too. It is not advice.', h: 'Yeh sirf beeta hua dekhta hai, charges se pehle. Limit ke baad ka trade jeet bhi sakta hai, aur woh bhi yahan gina hai. Yeh salah nahi hai.' })));
   if (got.work) box.append(work(got.work, { saaras: { e: 'Saaras heard you', h: 'Saaras ne suna' }, llm: { e: 'Sarvam-105B found each result', h: 'Sarvam-105B ne har trade ka result dhoondha' }, mayura: { e: 'Mayura helped with the language', h: 'Mayura ne bhasha samjhi' }, prism: { e: 'Prism looked for signs of distress', h: 'Prism ne mushkil ke nishaan dekhe' } }));
   if (move) { h.focus({ preventScroll: true }); top.scrollIntoView({ block: 'center' }); }
@@ -49,7 +82,7 @@ function table(r) {
 }
 const tell = m => { if ($('#say')) $('#say').textContent = m || ''; };
 const clear = () => { got = { ...LIMIT_SAMPLE, sample: true }; tell(''); show(); };
-drawn.push(show);
+drawn.push(FULL ? show : oneDay);
 if (FULL) {
   const SAYS = { 'Ek din ke 40 trade tak likhiye.': 'Write up to 40 trades for one day.', 'Abhi awaaz aur shabd nahi samajh paaye. Rakam aise likhiye: -600 +900 -1200': 'We could not read words just now. Write the amounts like this: -600 +900 -1200', 'Yeh file nahi padhi gayi. Zerodha Console ki tradebook CSV daaliye.': 'This file could not be read. Use the tradebook CSV from Zerodha Console.', 'Yeh file bahut badi hai. Ek mahine ki tradebook daaliye.': 'This file is too big. Use one month of trades.', 'Is file mein ek hi din mein khule aur band hue trade nahi mile.': 'This file has no trade that was opened and closed on the same day.', 'Kuch sunai nahi diya. Phir boliye, ya rakam likhiye.': 'We heard nothing. Say it again, or write the amounts.', 'Rakam poore rupaye mein likhiye, 1 se 99,99,999 tak.': 'Write whole rupees, from 1 to 99,99,999.', 'Awaaz samajh nahi aayi. Phir se boliye ya likhiye.': 'We could not read that. Try again, or write the amounts.', 'Recording bahut badi hai.': 'That is too long.', 'Kuch gadbad hui.': 'Something went wrong. Try again.' };
   const buttons = () => ['#go', '#mic', '#pickfile'].map($);
@@ -81,4 +114,5 @@ if (FULL) {
   };
   drawn.push(() => { $('#text').placeholder = english ? '600 lost, then 900 profit, then 1,200 lost, then 2,500 lost' : $('#text').dataset.ph; });
 }
-FULL ? speakLang() : show();
+FULL ? speakLang() : oneDay();
+if (!FULL && !STILL && 'IntersectionObserver' in window) { const seen = new IntersectionObserver(x => { if (x.some(e => e.isIntersecting)) { seen.disconnect(); play(); } }, { rootMargin: '0px 0px -25% 0px' }); seen.observe($('#kept')); }
