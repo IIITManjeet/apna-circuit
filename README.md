@@ -6,11 +6,25 @@
 
 In the morning, you say your limit aloud. When you hit it, the open page rings, and it is you, from that morning. Trading then stays closed for the day.
 
-It is a New Year resolution you can keep: **save more money, by stopping at your own limit.** And if you never trade, [Check](https://apna-circuit-tau.vercel.app/check) looks for signs of fraud in a "sure profit" message before you pay anyone.
+It is a New Year resolution you can keep: **save more money, by stopping at your own limit.**
 
-**[Try it live](https://apna-circuit-tau.vercel.app)** (pretend money, no sign-in to start) | **[Watch the 2-minute demo](https://youtu.be/dDgh9YZICLs)** | **[Set it up](#run-it-yourself)** | **[Details](docs/DETAILS.md)** | Built solo for the Sarvam Year-End Hackathon
+> **What one limit can keep:** in our made-up sample of 20 trades on 6 days, **₹8,400** was lost after the second loss of the day. Stopping there: −₹4,050. Going on: −₹12,450. [See it with your own past trades](https://apna-circuit-tau.vercel.app/limit): say them, type them, or add a file.
+
+If you never trade, [Check](https://apna-circuit-tau.vercel.app/check) looks for signs of fraud in a "sure profit" message before you pay anyone.
+
+**[Try it live](https://apna-circuit-tau.vercel.app)** (pretend money, no sign-in to start) | **[Watch the 2-minute demo](https://youtu.be/gvij_P6XruE)** | **[Set it up](#run-it-yourself)** | **[Details](docs/DETAILS.md)** | Built solo for the Sarvam Year-End Hackathon
 
 ![The morning promise, the call, and a checked scam message](assets/screens.jpg)
+
+## For judges: where to look
+
+| Question | Look here |
+|---|---|
+| Does it work? | [Practise](https://apna-circuit-tau.vercel.app/app): four taps to the call, no sign-in and no microphone. [What we tested, and what went wrong](#5-what-we-tested-and-what-we-found) |
+| Is Sarvam at the heart? | Without Saaras, Sarvam-105B, Prism and Bulbul there is no spoken promise, no understood reason and no reply on the call. [All eleven products, each with its code](#3-how-sarvam-does-the-work) |
+| Is it useful? | [What would your limit have kept?](https://apna-circuit-tau.vercel.app/limit) answers in rupees, from your own trades. It also says so when stopping would have cost you money |
+| Is it a fresh idea? | The one who stops you is you, from this morning. [Next to a reminder and a broker's lock](#2-what-is-different) |
+| Is it easy to use? | Hindi and English pages, calls in 11 languages. It works by voice, by typing and by keyboard |
 
 ## 1. Try it in one minute
 
@@ -24,6 +38,7 @@ No sign-in, no microphone needed:
 
 | Do this | You will see |
 |---|---|
+| Open [What would your limit have kept?](https://apna-circuit-tau.vercel.app/limit) and type `600 lost, then 900 profit, then 1,200 lost, then 2,500 lost` | The rupees that came after your limit, trade by trade. Tap an amount to correct it, or change the limit |
 | Open the [dummy broker day](https://apna-circuit-tau.vercel.app/app?real&broker=dummy), say your promise, then buy and sell in the dummy broker | Your own pretend trades are counted without typing, and the call comes at your limit |
 | Open the [sample broker](https://apna-circuit-tau.vercel.app/app?real&sample) and only say your promise | Made-up trades arrive by themselves, are counted without typing, and the call comes at your limit |
 | Open [Check](https://apna-circuit-tau.vercel.app/check) and tap **Try an example**, or **Use a screenshot** | The signs of fraud, each with the exact words that show it |
@@ -32,7 +47,7 @@ No sign-in, no microphone needed:
 
 There are 8 free turns with Sarvam in each practice day and 30 in a real day. A promise, picking up the call and each answer use one turn each. There is also a limit for each internet address and a daily total for everyone. After that, typed words are matched by simple rules, or you can add your own Sarvam key.
 
-**637 automated tests** run on every change. When Sarvam cannot be reached, you can still set a limit by hand. The lock and the 1930 fraud helpline steps still work, and a check says that it was not done properly.
+**665 automated tests** run on every change. When Sarvam cannot be reached, you can still set a limit by hand. The lock and the 1930 fraud helpline steps still work, and a check says that it was not done properly.
 
 ## 2. What is different
 
@@ -67,8 +82,8 @@ Without the first four, you have to type, and the app only matches simple words.
 
 | Sarvam product | What it does here | Code |
 |---|---|---|
-| **Saaras v4** | Hears the promise and every answer, even when Hindi and English are mixed | [`sarvam.py`](apna_circuit/sarvam.py) |
-| **Sarvam-105B** | Finds the limit and the exact reason, and what an excuse really means | [`sarvam.py`](apna_circuit/sarvam.py) |
+| **Saaras v4** | Hears the promise, every answer and your past trades, even when Hindi and English are mixed | [`sarvam.py`](apna_circuit/sarvam.py) |
+| **Sarvam-105B** | Finds the limit and the exact reason, what an excuse really means, and each result when you tell it your past trades | [`sarvam.py`](apna_circuit/sarvam.py) |
 | **Sarvam Prism** | Before a trade: finds five warning signs in your reason (a tip, winning back a loss, a big size, a rush, feeling certain). Also eleven signs of fraud in a message, and distress on the call | [`before.py`](apna_circuit/before.py) |
 | **Bulbul v4 Flash** | Speaks on the call in four voices, and reads all 13 lessons | [`talk.py`](apna_circuit/talk.py) |
 | **Sarvam Vision** (Document AI) | Reads a screenshot of a message | [`sarvam.py`](apna_circuit/sarvam.py) |
@@ -95,6 +110,8 @@ Apna Circuit adds a pause at the three moments when the money goes:
 2. **After a loss.** The next BUY asks: how much is gone, and will the next trade win it back?
 3. **Before you pay a stranger.** Paste a "sure profit" message or add a screenshot. After signing in, you can also say it aloud.
 
+**Before you promise.** [What would your limit have kept?](https://apna-circuit-tau.vercel.app/limit) takes one day in your own words, or a tradebook file with many days. Sarvam only finds the amounts. The sums are plain code ([`limit.py`](apna_circuit/limit.py), [`engine.py`](apna_circuit/engine.py)), and wins after the limit are counted too. Then one tap makes that number today's limit.
+
 **On a real trading day.** [Real day mode](https://apna-circuit-tau.vercel.app/app?real) works beside any broker, with no key and no connection. After each trade, you say one line:
 
 > *"Paanch sau gaya, ab recover karta hoon."* (I lost five hundred, I will recover it now.)
@@ -117,6 +134,7 @@ The pause is only a suggestion. Your own limit is what closes the day, and then 
 |---|---|
 | 50 messages we wrote after its thresholds were fixed | 30 of 30 scams caught, 3 of 20 ordinary ones flagged |
 | [40 messages](tools/messages40.json) by an AI tester that had not seen the checker | 19 of 20 scams caught, 3 of 20 ordinary ones flagged |
+| 12 lines about past trades: 5 languages and Hinglish, number words, an open trade, a plan, and a line that tries to give orders. Then 5 of them spoken by AI voices | 17 of 17 right. We wrote them ourselves |
 | 26 answers in 6 languages, sorted by Sarvam-105B | 26 of 26 right |
 | Seven longer replies in a cloned voice, in 4 languages, using AI voices as the people | All seven had the right words, and each was closest to the right person. Very short Hindi lines went wrong in 7 of 8 tries, so Bulbul says those |
 | [60 sentences](tools/told60.json) about a trade, in 10 languages, by an AI tester that had not seen our prompts | First run: 54 of 60 trades right, 3 wrong amounts shown (you confirm before it counts), 20 of 20 warning signs noticed, 0 of 40 calm ones flagged. After fixes on the same set: 55 to 56 trades right |
@@ -126,7 +144,7 @@ The pause is only a suggestion. Your own limit is what closes the day, and then 
 | [24 lines of despair and 16 ordinary bad-day lines](tools/despair.json). We tuned on these | Help shown for all 24, and for none of the 16. Outside Hindi and English, native speakers still have to check the words |
 | 16 of those 40 spoken aloud by AI voices | 15 fully right, about 1.3 seconds after the person stops |
 | Six sample chat screenshots | All read correctly. Five of five scams caught, the family chat was not flagged |
-| Thirty-eight AI testers, in seven rounds, told to break the app and our claims | They found real bugs, and some claims here that were too strong. We fixed the serious ones and corrected the claims ([#9](https://github.com/IIITManjeet/apna-circuit/pull/9), [#10](https://github.com/IIITManjeet/apna-circuit/pull/10), [#11](https://github.com/IIITManjeet/apna-circuit/pull/11), [#16](https://github.com/IIITManjeet/apna-circuit/pull/16), [#30](https://github.com/IIITManjeet/apna-circuit/pull/30)) |
+| Forty-four AI testers, in eight rounds, told to break the app and our claims | They found real bugs, and some claims here that were too strong. We fixed the serious ones and corrected the claims ([#9](https://github.com/IIITManjeet/apna-circuit/pull/9), [#10](https://github.com/IIITManjeet/apna-circuit/pull/10), [#11](https://github.com/IIITManjeet/apna-circuit/pull/11), [#16](https://github.com/IIITManjeet/apna-circuit/pull/16), [#30](https://github.com/IIITManjeet/apna-circuit/pull/30), [#34](https://github.com/IIITManjeet/apna-circuit/pull/34)) |
 
 These sets are small, and an AI helped to write them. Real scams may be harder.
 
@@ -144,6 +162,7 @@ These sets are small, and an AI helped to write them. Real scams may be harder.
 - Someone who knows how can go back to an older copy of their own day. This is a promise to yourself, not a guard against you.
 - The live talk needs a microphone, and one person can start two an hour. We have tried it with a recorded voice, not yet with many people.
 - The Cowork connector was tried in one Cowork chat, with a made-up message. Reading a real mailbox with it has not been tried.
+- The past-trades page reads only the tradebook file of Zerodha Console. We have tried it with a made-up file in that format, not yet with a real person's.
 - Not tested yet on Android, or by a real trader.
 - The sentences on the call still need a check by native speakers.
 

@@ -127,10 +127,10 @@ class Book:
 NEEDED = {"symbol", "trade_type", "quantity", "price", "order_execution_time"}
 
 
-def read_tradebook(path) -> list[Fill]:
-    """Read a tradebook CSV with Zerodha Console column names."""
+def read_tradebook(source) -> list[Fill]:
+    """Read a tradebook CSV with Zerodha Console column names, from a path or an open text file."""
     fills = []
-    with open(path, newline="", encoding="utf-8-sig") as f:
+    with source if hasattr(source, "read") else open(source, newline="", encoding="utf-8-sig") as f:
         reader = csv.DictReader(f)
         missing = NEEDED - set(reader.fieldnames or [])
         if missing:

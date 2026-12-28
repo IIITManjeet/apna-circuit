@@ -1,0 +1,77 @@
+"""What would my own limit have kept? Past trades in, rupees out.
+
+Trades are said, typed, or read from a tradebook file. Sarvam only turns speech and words into amounts.
+Every number shown comes from engine.py. Wins after the limit are counted too, so the answer can also be that stopping would have cost money.
+"""
+from __future__ import annotations
+
+import io
+import re
+from datetime import date, datetime, time, timedelta
+from decimal import Decimal
+
+from . import check, told
+from .engine import Book, Rules, Trade, build_trades, read_tradebook, replay
+
+LIMITS = (1, 2, 3, 4, 5)
+MOST, DAYS = 5000, 260                                    # rows in one file, and trading days shown
+SIGNED = re.compile(r"[+\-\u2212]\s?₹?\s?\d+(?:,\d{2,3})*(?!\d|[,.]\d)")
+BAD_FILE = "Yeh file nahi padhi gayi. Zerodha Console ki tradebook CSV daaliye."
+
+
+def _day(amounts: list[int]) -> Book:
+    """One day from amounts in the order they happened."""
+    start = datetime.combine(date(2026, 1, 1), time(9, 20))
+    return Book([Trade("", start + timedelta(minutes=10 * i), start + timedelta(minutes=10 * i + 5), Decimal(a)) for i, a in enumerate(amounts)])
+
+
+def result(book: Book, dated: bool = True) -> dict:
+    """For each limit of 1 to 5 losing trades: every day as it was, and what came after the limit."""
+    by = {}
+    for n in LIMITS:
+        days = replay(book, Rules(max_losses=n))
+        by[n] = {"days": [{"day": str(d.day) if dated else "", "all": round(d.actual), "after": round(d.after_stop_pnl), "late": len(d.after_stop), "hit": d.stopped_at is not None} for d in days[-DAYS:]],
+                 "all": round(sum((d.actual for d in days), Decimal(0))), "after": round(sum((d.after_stop_pnl for d in days), Decimal(0))),
+                 "late": sum(len(d.after_stop) for d in days), "broken": sum(bool(d.after_stop) for d in days), "hit": sum(d.stopped_at is not None for d in days), "of": len(days)}
+    return {"by": by, "trades": len(book.trades), "left_out": len(book.overnight) + len(book.still_open)}
+
+
+def from_amounts(text: str) -> dict:
+    each = [x for x in text.split(",") if x]
+    if not 1 <= len(each) <= 40 or not all(re.fullmatch(r"0|-?[1-9]\d{0,6}", a) for a in each):
+        raise ValueError("Rakam poore rupaye mein likhiye, 1 se 99,99,999 tak.")
+    amounts = [int(a) for a in each]
+    return {"amounts": amounts, "missing": 0, **result(_day(amounts), dated=False)}
+
+
+def signed(text: str) -> list[int]:
+    """"-600 +900 -1,200": already clear, so no AI is asked."""
+    found = SIGNED.findall(text)
+    if not found or SIGNED.sub("", text).strip(" ,;.\n₹"):
+        return []
+    return [int(re.sub(r"[^\d]", "", x)) * (1 if x[0] == "+" else -1) for x in found][:40]
+
+
+def from_words(text: str, online: bool, run) -> dict:
+    """Amounts from one spoken or typed line. They are shown first, so the person can correct them."""
+    plain = signed(text)
+    if plain:
+        return {"said": text, "ai": False, **from_amounts(",".join(map(str, plain)))}
+    d = told.take(text, online, run, any_day=True)
+    if d["care"]:
+        return {"care": True, "ai": online}
+    out = {"said": check.personal(text), "ai": online, "amounts": d["trades"], "missing": d["missing"]}
+    return {**out, **result(_day(d["trades"]), dated=False)} if d["trades"] else out
+
+
+def from_file(text: str) -> dict:
+    if len(text) > 900_000 or text.count("\n") > MOST + 1:
+        raise ValueError("Yeh file bahut badi hai. Ek mahine ki tradebook daaliye.")
+    try:
+        book = build_trades(read_tradebook(io.StringIO(text)))
+    except (ValueError, KeyError) as e:
+        print("Tradebook:", type(e).__name__)              # never a line from the file
+        raise ValueError(BAD_FILE) from None
+    if not book.trades:
+        raise ValueError("Is file mein ek hi din mein khule aur band hue trade nahi mile.")
+    return result(book)

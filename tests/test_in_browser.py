@@ -183,3 +183,21 @@ def test_the_helpline_is_focused_when_a_note_is_heavy(page):
     page.fill("#text", "I do not want to live anymore")
     page.click("#save")
     page.wait_for_function("document.activeElement.id === 'careBox'")
+
+
+def test_the_limit_page_shows_rupees_at_once_and_carries_the_limit_over(page):
+    page.goto("/limit")
+    assert "8,400" in page.inner_text("#kept .verdict")
+    page.fill("#text", "-600 +900 -1200 -2500")
+    page.click("#go")
+    page.wait_for_selector(".trades .cut")
+    assert "2,500" in page.inner_text("#kept .verdict")
+    page.click(".trades li:last-child button")
+    page.fill(".fix input", "+700")
+    page.click(".fix .go")
+    page.wait_for_function("document.querySelector('#kept .verdict').textContent.includes('700')")
+    page.set_input_files("#file", str(PUBLIC.parent / "sample_trades.csv"))
+    page.wait_for_function("document.querySelector('#kept .verdict').textContent.includes('8,400') && !document.querySelector('#kept .tagline')")
+    page.click("#kept .go")
+    page.wait_for_url("**/app?real&limit=2")
+    assert page.input_value("#losses") == "2"
