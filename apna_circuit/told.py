@@ -60,6 +60,9 @@ def results(content: str, text: str) -> tuple[list[int], int, str]:
             out.append(-abs(n) if t["outcome"] == "loss" else abs(n))
     if len(out) == 1 and not missing and re.search(OPEN, text, re.I) and len(given(text)) < 2:       # the only amount is on a position still open
         out = []
+    each = [n for n in given(text) if n >= 50]
+    if len(out) == 1 and not missing and len(each) > 1 and abs(out[0]) == sum(each) and not PRICE.search(text):      # "500, 700 aur 900 ka nuksaan" was added up: they are three losses
+        out = [n if out[0] > 0 else -n for n in each]
     many = MANY.search(text)
     if many and len(out) == 1 and not missing and TOTAL.search(text):      # "do trade, kul 900 ka loss": each trade must count, so the total is shared out
         n = COUNTS.get(many[1].lower()) or int(many[1])
