@@ -322,7 +322,7 @@ class Visit(app.Practice):
     def spend(self) -> None:
         """Called once before a request that uses Sarvam. Over the limit, the day goes on in typed mode."""
         if self.live() and not OWN_KEY.get():
-            if DAILY.allow(self.who) and METER.allow(self.who):
+            if METER.allow(self.who) and DAILY.allow(self.who):
                 self.turns += 1
                 self.spent = True                              # this request is paid for, even if it was the last free one
             else:
@@ -420,9 +420,9 @@ def past_trades(req: dict, who: str) -> dict:
     said = clean(req.get("text"))[:500]
     if said and limit.signed(said):
         return {"result": limit.from_words(said, False, app.with_key)}
-    live = app.live() and os.environ.get("LIVE", "on") != "off" and (bool(OWN_KEY.get()) or DAILY.allow(who) and METER.allow("limit:" + who))
+    live = app.live() and os.environ.get("LIVE", "on") != "off" and (bool(OWN_KEY.get()) or METER.allow("limit:" + who) and DAILY.allow(who))
     if not live and not talk.is_distress(said):
-        raise ValueError("Abhi awaaz aur shabd nahi samajh paaye. Rakam aise likhiye: -600 +900 -1200")
+        raise ValueError(limit.WORDS_DOWN)
     if req.get("audio"):
         said = hear_bytes(*sound_of(req))[:500]
     if not said:
@@ -599,7 +599,7 @@ class handler(BaseHTTPRequestHandler):
             if isinstance(e, SarvamError):
                 print("Sarvam:", str(e)[:200])
         except (ValueError, KeyError, TypeError, zlib.error) as e:
-            safe = str(e) if isinstance(e, ValueError) and type(e) is ValueError and "\\" not in str(e) and len(str(e)) < 90 else "Kuch gadbad hui."
+            safe = str(e) if isinstance(e, ValueError) and type(e) is ValueError and "\\" not in str(e) and len(str(e)) < 90 and str(e).endswith((".", "?", "!")) else "Kuch gadbad hui."
             self.reply({"error": safe}, 400)
         except Exception as e:                                   # whatever arrives, the person gets an answer
             print("Unexpected:", type(e).__name__)

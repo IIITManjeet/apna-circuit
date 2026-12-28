@@ -332,3 +332,19 @@ def test_a_recording_deleted_in_one_tab_is_gone_from_the_other(page):
     other.evaluate("wipeVoice()")
     page.wait_for_function("!sessionStorage.voice && !myVoice")
     other.close()
+
+
+def test_a_slow_answer_about_words_does_not_hold_up_the_bell(page):
+    full_day(page)
+    def slow(route):
+        if '"do":"/api/why"' in (route.request.post_data or ""):
+            return                                                       # never answered
+        route.continue_()
+    page.route("**/api/do", slow)
+    page.fill("#whyText", "telegram par tip aayi hai")
+    page.click("#whyForm button")
+    page.wait_for_timeout(300)
+    note_loss(page, "900")
+    page.wait_for_timeout(800)
+    page.click("#lossBtn")
+    page.wait_for_selector("#pick:visible", timeout=5000)

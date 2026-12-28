@@ -154,3 +154,37 @@ def test_a_wrong_key_on_your_own_computer_goes_on_without_sarvam(monkeypatch):
     assert not app.live()
     app.REFUSED.clear(); monkeypatch.setenv("LIVE", "off")
     assert not app.live()
+
+
+# ---- things going wrong
+HEAD = "symbol,trade_type,quantity,price,order_execution_time\n"
+
+
+@pytest.mark.parametrize("bad", ["9e999999", "1e9", "NaN", "-5", "1" * 40])
+def test_a_giant_number_in_a_file_cannot_hold_up_the_server(bad):
+    from apna_circuit import limit
+    with pytest.raises(ValueError):
+        limit.from_file(HEAD + f"A,buy,1,{bad},2026-12-01T09:20:00\nA,sell,1,100,2026-12-01T09:30:00\n")
+
+
+def test_a_tradebook_saved_again_in_excel_is_read():
+    from apna_circuit import limit
+    r = limit.from_file(HEAD + "A,buy,10,100,05-01-2026 09:20\nA,sell,10,90,05-01-2026 09:30\n,,,,\n")
+    assert r["trades"] == 1 and r["by"][1]["days"][0]["day"] == "2026-01-05" and r["by"][1]["all"] == -100
+
+
+def test_when_sarvam_is_down_the_limit_page_does_not_blame_the_words(monkeypatch):
+    from apna_circuit import app, limit
+    from apna_circuit.sarvam import SarvamError
+    def down(*a, **k): raise SarvamError("down")
+    monkeypatch.setattr(told, "_ask", down); monkeypatch.setattr(told, "judge", down)
+    with pytest.raises(ValueError, match="-600"):
+        limit.from_words("subah do baar nuksaan hua hazaar aur paanch sau", True, app.with_key)
+    assert limit.from_words("600 lost, then 900 profit, then 1,200 lost", True, app.with_key)["amounts"] == [-600, 900, -1200]
+
+
+def test_refused_turns_do_not_use_up_the_day(monkeypatch):
+    daily, hourly = web.Meter(160, 10**9, 86400), web.Meter(2, 400)
+    monkeypatch.setattr(web, "DAILY", daily); monkeypatch.setattr(web, "METER", hourly); monkeypatch.setenv("SARVAM_API_KEY", "k")
+    for _ in range(10): web.Visit(None, "7.7.7.7").spend()
+    assert len(daily.seen["7.7.7.7"]) == 2

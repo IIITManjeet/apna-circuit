@@ -64,8 +64,8 @@ def understand(text: str) -> tuple[str, str | None]:
     kind, gist = sort_note(text)
     try:
         return kind, vector(f"{KINDS[kind][0]}. {gist}" if gist else text)
-    except SarvamError as e:
-        print("Note vector skipped:", e)
+    except (SarvamError, ValueError, TypeError, KeyError, IndexError) as e:      # the note is still worth keeping without it
+        print("Note vector skipped:", type(e).__name__)
         return kind, None
 
 
