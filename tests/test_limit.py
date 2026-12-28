@@ -119,3 +119,9 @@ def test_adding_to_an_open_trade_after_the_limit_is_said():
     file = HEAD + row("A", "buy", 10, 100, "05") + row("B", "buy", 10, 100, "06") + row("A", "sell", 10, 90, "10") + row("B", "buy", 10, 80, "20") + row("B", "sell", 20, 85, "30")
     one = limit.from_file(file)["by"][1]
     assert one["late"] == 0 and one["adds"] == 1
+
+
+def test_a_broken_reply_is_asked_for_once_more(monkeypatch):
+    answers = ['{"trades": [', json.dumps({"trades": [{"outcome": "loss", "rupees": 600}], "gist": ""})]
+    monkeypatch.setattr(told, "_ask", lambda *a, **k: answers.pop(0))
+    assert told.find("600 gaya")[0] == [-600]

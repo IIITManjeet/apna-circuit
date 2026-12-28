@@ -117,7 +117,10 @@ def dropped(trades: list[int], text: str) -> list[int]:
 
 def find(text: str, prompt: str = PROMPT) -> tuple[list[int], int, str]:
     """Sarvam-105B first. If it finds nothing, one more look with an English copy from Mayura. Still nothing, but a loss or profit was named: ask."""
-    trades, missing, gist = results(_ask(prompt, text, "told", SCHEMA), text)
+    try:
+        trades, missing, gist = results(_ask(prompt, text, "told", SCHEMA), text)
+    except ValueError:                                                   # now and then the reply is cut or broken: ask once more
+        trades, missing, gist = results(_ask(prompt, text, "told", SCHEMA), text)
     if trades and not missing and dropped(trades, text):                 # an amount they wrote is not in the answer: one more look, and the fuller one stays
         try:
             again = results(_ask(prompt, text, "told", SCHEMA), text)
