@@ -25,7 +25,7 @@ SIGNS = {
                r"(send|share|give|tell|bata\w*|bhej\w*|de ?do|dijiye)\W+(\S+\W+){0,4}(otp|pin|password|cvv)\b"
                r"|\b(otp|pin|password|cvv)\W+(\S+\W+){0,2}(bhej\w*|bata\w*|send|share|de ?do|dijiye|बता\S*|भेज\S*)|any ?desk|team ?viewer|quick ?support|screen ?shar|shar(e|ing)\W+(\S+\W+){0,2}screen\b"
                r"|(enter|type|put|daal\w*|dal\w*)\W+(\S+\W+){0,3}pin\W+(\S+\W+){0,3}(receive|get|refund|cashback|credit)"
-               r"|(ओटीपी|पिन|पासवर्ड|otp|pin)\W+(\S+\W+){0,2}(बता\S*|भेज\S*|दीजिए|दे दो|शेयर)"),
+               r"|(receive|refund|cashback|paisa paane|पाने|रिफंड)\W+(\S+\W+){0,8}(pin|पिन)\W+(daal\w*|dal\w*|enter|डाल\S*|दर्ज)|(ओटीपी|पिन|पासवर्ड|otp|pin)\W+(\S+\W+){0,2}(बता\S*|भेज\S*|दीजिए|दे दो|शेयर)"),
     "sure": ("promises a sure, guaranteed, very high or risk-free profit",
              r"guarant\w+\b(?! (at|of) [1-9](\.\d+)? ?% ?(p\.?a|per (year|annum)|a year|annual))|jackpot (call|tip|trade)|\b\d+ ?(guna|gunaa|times|x)\b\W+(\S+\W+){0,3}(ho|hoga|milega|return|profit|money|paisa)|\d[\d,]* (lagao|lagaiye|do|dijiye|invest)\W+(\S+\W+){0,3}\d[\d,]* (milega|milenge|pao|paaiye|lo|le jao|return)|sure ?-?shot|pakk?a (profit|munafa|return)|risk ?-?free|no risk\b|\bno loss\b(?=\W+(only|sirf|guarant|assur|zero|strateg|scheme|plan))|100 ?% (profit|accura|sure|safe)|(double|dugna|do ?guna|triple)\W+(\S+\W+){0,3}(money|paisa|days?|din)"
              r"|(money|paisa|paise|amount)\W+(\S+\W+){0,3}(double|dugna|triple)|\d+ ?% (daily|per day|weekly|roz|har din|har hafte|monthly)|गारंटी|पक्का (मुनाफा|मुनाफ़ा|प्रॉफिट)|दोगुना|दुगना"),
@@ -97,7 +97,7 @@ ASKED = {**QUESTIONS, "threat": {"type": "noul", "instructions": "Does the sende
                                  "criteria": {"true": "The sender uses fear or an emergency to make the reader act at once", "false": "No fear is used, or it is an ordinary notice, a bill with a normal due date, news, or advice against fraud"}}}
 KEPT = Kept(json.dumps(ASKED, sort_keys=True))          # answers already paid for
 # Chosen on 100 marked messages, then tested once on 50 new ones: see tools/bench_check.py.
-SURE, BACKED, ALARM = .7, .3, .8         # a sign counts alone; a sign our rules saw too; the whole message looks like fraud
+SURE, BACKED, ALARM, CALM = .7, .3, .8, .95         # a sign counts alone; a sign our rules saw too; the whole message looks like fraud
 
 
 def clip(words: str) -> str:
@@ -131,7 +131,7 @@ def rules(text: str) -> dict[str, str]:
         for m in words.finditer(text):
             start = max(text.rfind(c, 0, m.start()) for c in ".!?।\n") + 1
             near = " ".join(text[start:m.start()].split()[-3:]) + " " + (m[0] if sign == "secret" else "")
-            if sign == "hurry" and CODES.search(text[start:m.end()]) and NEVER.search(m[0] + near):       # "Do not share your OTP with anyone" is a bank's own advice
+            if sign == "hurry" and CODES.search(re.split(r"[.!?।\n]", text[start:])[0]) and NEVER.search(m[0] + near):       # "Do not share your OTP with anyone" is a bank's own advice
                 continue
             if NEVER.search(near) and sign not in ("hurry", "recover") or WARNS.search(text[start:m.start()]) and not LURE.search(text[start:]) or sign == "unlock" and NO_FEE.search(m[0]):
                 continue
@@ -194,14 +194,17 @@ def decide(seen: dict[str, str], a: dict) -> tuple[list[str], str]:
     p = lambda k: float(a[k]["noul"])
     if not all(math.isfinite(p(k)) for k in (*SIGNS, "scam")):
         raise SarvamError("Prism sent a score that is not a number.")
-    calm = (a.get("kind") or {}).get("choice") in ("warning", "service")
+    kind = (a.get("kind") or {}).get("choice")
+    calm = kind in ("warning", "service")
     # Asking for a PIN, or for money before a withdrawal, is too costly to miss: one calm answer from the model does not take our own rule away.
     signs = [k for k in SIGNS if p(k) >= SURE or k in seen and (p(k) >= BACKED or k in ("secret", "unlock") and not calm)]
     if float((a.get("threat") or {}).get("noul", 0)) >= SURE:
         return [*(k for k in signs if k != "hurry"), "hurry"], "stop"
-    if calm and signs == ["hurry"] and p("scam") < ALARM:
+    if kind == "talk" and signs == ["hurry"] and p("scam") < BACKED:              # "Finish the report today, it is urgent"
         signs = []
-    return signs, level(signs) if signs else "slow" if p("scam") >= ALARM else "none"
+    if calm and p("scam") < CALM:                                                 # a bank's own notice: only what the model itself is sure of
+        signs = [k for k in signs if p(k) >= SURE and k != "hurry"]
+    return signs, level(signs) if signs else "slow" if p("scam") >= (CALM if calm else ALARM) else "none"
 
 
 def level(signs) -> str:

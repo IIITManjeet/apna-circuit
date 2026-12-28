@@ -7,9 +7,6 @@ from pathlib import Path
 
 GROUPS = {
     "Sarvam (needed now)": ["SARVAM_API_KEY"],
-    "Upstox (real lock)": ["UPSTOX_API_KEY", "UPSTOX_API_SECRET", "UPSTOX_REDIRECT_URI"],
-    "Backup phone call (optional)": ["SARVAM_AGENT_API_KEY", "SARVAM_ORG_ID", "SARVAM_WORKSPACE_ID", "SARVAM_APP_ID",
-                                     "SARVAM_APP_VERSION", "SARVAM_CONNECTION_ID", "SARVAM_AGENT_PHONE", "MY_PHONE"],
 }
 
 

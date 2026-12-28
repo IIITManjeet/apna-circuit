@@ -4,6 +4,7 @@ The Sarvam key never reaches the browser. Nothing the call hears can change the 
 """
 from __future__ import annotations
 
+import os
 import base64
 import contextvars
 import json
@@ -32,8 +33,11 @@ KIND_OF = {"webm": "webm", "mp4": "m4a", "ogg": "ogg", "wav": "wav"}
 KINDS = {"webm": "audio/webm", "m4a": "audio/mp4", "ogg": "audio/ogg", "wav": "audio/wav"}
 
 
+REFUSED = []                                                    # on your own computer: Sarvam did not accept the key, so the app goes on without it
+
+
 def live() -> bool:
-    return bool(api_key())
+    return bool(api_key()) and os.environ.get("LIVE", "on") != "off" and not REFUSED
 
 
 POOL = ThreadPoolExecutor(max_workers=16, thread_name_prefix="sarvam")     # shared, so no request waits for threads to start
@@ -400,6 +404,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"error": "Not found"}, 404)
             self.send_json(a.view())
         except (SarvamError, Refused, ValueError) as e:
+            if getattr(e, "status", 0) in (401, 402, 403):
+                REFUSED.append(e.status)
+                e = "Sarvam ne key nahi maani. .env mein key dekhiye. Ab app bina Sarvam ke chal raha hai: limit likh kar aage badhiye."
             self.send_json({"error": str(e)}, 400)
 
     def log_message(self, *args) -> None:
