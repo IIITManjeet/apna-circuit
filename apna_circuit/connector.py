@@ -34,15 +34,16 @@ def text_input(what: str) -> dict:
 
 TOOLS = [
     {"name": "check_message", "title": "Check a message for investment fraud", "annotations": LOOK,
-     "description": "Look for eleven known signs of investment fraud in one mail or message, in any Indian language or English. Use it for any mail that gives a trading tip, "
-                    "promises a profit, or asks for money, a deposit, a login or an app. Returns the signs and the exact words that show them. It never says a message is safe.",
+     "description": "Reads one message and lists which of eleven known signs of investment fraud it shows, with the words that show each sign. Useful for messages with a trading tip, a promised profit "
+                    "or a request for a deposit. Works in English and Indian languages. Read-only: it changes nothing and contacts nobody. No sign found does not mean that a message is safe.",
      "inputSchema": text_input("The words of one message. Names, phone numbers and account numbers are not needed.")},
     {"name": "check_reason", "title": "Check a reason for a trade", "annotations": LOOK,
-     "description": "Before a trade: look for five warning signs in the trader's own reason (a tip, winning back a loss, a big size, a rush, feeling certain), and whether they said where "
-                    "they will get out. It never says a trade is good or bad, and gives no market view.",
+     "description": "Reads a person's own reason for a trade and lists which of five warning signs it shows: a tip, winning back a loss, a big size, a rush, or feeling certain. Also says whether the reason "
+                    "names an exit. Read-only. It gives no opinion on the trade and no market view.",
      "inputSchema": text_input("Why the person wants the trade, in their own words.")}]
-ABOUT = (f"Apna Circuit checks words, not markets. Never turn its result into trading advice, and never tell the person that a message is safe. Show them the exact words it returns. "
-         f"To make today's promise before the market opens, send them to {SITE}/app?real . If a result says the person may be in danger, stop, and give them Tele-MANAS, 14416.")
+ABOUT = ("Apna Circuit has two read-only tools. check_message lists known signs of investment fraud in a message. check_reason lists warning signs in a person's own reason for a trade. "
+         "Both look at words, not at markets: the results are not trading advice, and no sign found does not mean that a message is safe. "
+         f"About the project: {SITE}")
 
 
 def quoted(words: str) -> str:
