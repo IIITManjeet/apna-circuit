@@ -201,3 +201,53 @@ def test_the_limit_page_shows_rupees_at_once_and_carries_the_limit_over(page):
     page.click("#kept .go")
     page.wait_for_url("**/app?real&limit=2")
     assert page.input_value("#losses") == "2"
+
+
+def test_a_practice_day_ends_with_the_rupee_page_and_a_real_day_one_tap_away(page):
+    page.goto("/app")
+    record_and_seal(page, "1")
+    page.click("#skip")
+    page.click("#pick")
+    page.wait_for_selector("#reply:not([hidden])")
+    page.wait_for_timeout(1100)
+    page.click("#hang")
+    page.wait_for_selector("#lockTitle:visible")
+    assert page.get_attribute("#keptCard", "href") == "/limit" and page.locator("#weekCard .realGo").is_visible()
+    page.click("#keptCard")
+    page.wait_for_selector("#kept .verdict")
+
+
+def test_every_page_has_the_same_header(page):
+    look = """() => { const h = document.querySelector('body > header'), b = h.querySelector('.brand').getBoundingClientRect(), r = h.getBoundingClientRect();
+        return [getComputedStyle(h).backgroundColor, Math.round(r.height), Math.round(b.left)].join() }"""
+    for width in (375, 1280):
+        page.set_viewport_size({"width": width, "height": 800})
+        seen = set()
+        for name in ("/", "/app", "/learn", "/notes", "/check", "/limit"):
+            page.goto(name)
+            seen.add(page.evaluate(look))
+        assert len(seen) == 1, seen
+
+
+def test_a_long_status_does_not_push_the_profile_to_a_second_line(page):
+    page.goto("/app")
+    for width in (320, 360):
+        page.set_viewport_size({"width": width, "height": 740})
+        page.evaluate("document.querySelector('#pill').textContent = 'Server se connection nahi ho paya'")
+        me, brand = page.locator("#header .me").bounding_box(), page.locator("#header .brand").bounding_box()
+        assert abs(me["y"] + me["height"] / 2 - brand["y"] - brand["height"] / 2) < 4 and me["x"] + me["width"] <= width
+
+
+def test_a_closed_real_day_says_so_when_a_new_limit_is_picked(page):
+    full_day(page)
+    note_loss(page, "900")
+    page.wait_for_timeout(800)
+    page.click("#lossBtn")
+    page.click("#pick")
+    page.wait_for_selector("#reply:not([hidden])")
+    page.wait_for_timeout(1100)
+    page.click("#hang")
+    page.wait_for_selector("#lockTitle:visible")
+    assert page.locator("#closedNote").is_hidden()
+    page.goto("/app?real&limit=2")
+    page.wait_for_selector("#closedNote:visible")

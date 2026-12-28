@@ -5,11 +5,12 @@ const money = n => (n < 0 ? '\u2212' : '') + '₹' + Math.abs(n).toLocaleString(
 const when = d => new Date(d + 'T00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 function headline(r) {
   const n = r.of, one = !r.days[0].day, stay = r.all - r.after;
+  if (!r.late && r.adds) return [t({ e: 'You added to an open trade after the limit', h: 'Limit ke baad aapne khule trade mein aur khareeda' }), t({ e: 'Your file cannot show how much of the result came from that part, so we do not count it.', h: 'File se pata nahi chalta ki us hisse se kitna aaya ya gaya, isliye usse nahi gina.' })];
   if (!r.late) return [t(r.hit ? { e: 'You stopped at this limit', h: 'Aap is limit par ruk gaye the' } : { e: 'This limit was never reached', h: 'Yeh limit kabhi lagi hi nahi' }), t(r.hit ? { e: 'No trade came after it.', h: 'Uske baad koi trade nahi tha.' } : { e: 'Try a smaller one.', h: 'Chhoti limit dekhiye.' })];
-  const where = one ? '' : t({ e: `, on ${r.broken} of ${n} days`, h: `, ${n} mein se ${r.broken} din` });
+  const where = one || n === 1 ? '' : t({ e: `, on ${r.broken} of ${n} days`, h: `, ${n} mein se ${r.broken} din` });
   if (r.after < 0) return [money(-r.after), t({ e: `was lost after the limit${where}. Stopping there: ${money(stay)}. Going on: ${money(r.all)}.`, h: `limit ke baad gaya${where}. Wahin rukte toh: ${money(stay)}. Nahi ruke: ${money(r.all)}.` })];
   if (r.after > 0) return [money(r.after), t({ e: `was won after the limit${where}. This time, stopping would have cost you money. One lucky run is not a plan.`, h: `limit ke baad kamaya${where}. Is baar rukne se nuksaan hota. Ek baar ki kismat plan nahi hoti.` })];
-  return [money(0), t({ e: `The trades after the limit${where} ended even.`, h: `Limit ke baad ke trade${where} barabar rahe.` })];
+  return [money(0), t({ e: `is what came after the limit${where}: the wins and losses cancelled out.`, h: `Limit ke baad ke trade${where} barabar rahe.` })];
 }
 function show(move) {
   const box = $('#kept'); box.replaceChildren(); const r = got.by[pickN];
@@ -18,7 +19,7 @@ function show(move) {
   const f = el('fieldset', 'limits'); f.append(el('legend', '', t({ e: 'Stop after how many losing trades?', h: 'Kitne loss ke baad rukna tha?' })));
   for (const n of [1, 2, 3, 4, 5]) { const l = el('label'), i = el('input'); i.type = 'radio'; i.name = 'n'; i.value = n; i.checked = n === pickN; i.onchange = () => { pickN = n; show(); $(`#kept input[value="${n}"]`).focus({ preventScroll: true }); $('#sayKept').textContent = headline(got.by[n]).join(' '); }; l.append(i, el('span', '', n)); f.append(l); } box.append(f);
   if (got.amounts) box.append(chips(got.amounts)); else if (FULL || !got.sample) box.append(table(r));
-  if (got.left_out) box.append(el('p', 'src', t({ e: `${got.left_out} trades were left out: held overnight, or not closed in this file.`, h: `${got.left_out} trade nahi gine: raat bhar rakhe the, ya is file mein band nahi hue.` })));
+  if (got.left_out) box.append(el('p', 'src', t({ e: got.left_out === 1 ? '1 trade was left out: held overnight, or not closed in this file.' : `${got.left_out} trades were left out: held overnight, or not closed in this file.`, h: `${got.left_out} trade nahi gine: raat bhar rakhe the, ya is file mein band nahi hue.` })));
   const row = el('div', 'ways0'), a = el('a', 'go', t({ e: `Make ${pickN} my limit for today`, h: `Aaj ki limit ${pickN} loss rakhiye` })); a.href = '/app?real&limit=' + pickN; row.append(a);
   if (!FULL) { const b = el('a', '', t({ e: 'Check your own trades', h: 'Apne trade dekhiye' })); b.href = '/limit'; row.append(b); } box.append(row);
   box.append(el('p', 'src', t({ e: 'This looks at the past only, before charges. A trade after the limit can also win, and those are counted here too. It is not advice.', h: 'Yeh sirf beeta hua dekhta hai, charges se pehle. Limit ke baad ka trade jeet bhi sakta hai, aur woh bhi yahan gina hai. Yeh salah nahi hai.' })));
@@ -38,7 +39,7 @@ function chips(list) {
 function edit(li, i) {
   const f = el('form', 'fix'), n = el('input'), s = el('button', 'go', t({ e: 'Save', h: 'Theek hai' })), d = el('button', 'plain', t({ e: 'Remove', h: 'Hataiye' })); n.inputMode = 'text'; n.value = got.amounts[i]; n.setAttribute('aria-label', t({ e: 'Amount, with minus for a loss', h: 'Rakam, loss ke liye minus' })); d.type = 'button';
   const save = a => { if (!a.length) { clear(); return; } send({ amounts: a.join(',') }, { said: got.said }); };
-  f.onsubmit = e => { e.preventDefault(); const v = Number(n.value.replace(/[₹,\s]/g, '').replace('−', '-')); if (!Number.isInteger(v) || Math.abs(v) > 9999999) { tell(t({ e: 'Write a whole amount, like -600 or 900.', h: 'Poori rakam likhiye, jaise -600 ya 900.' })); n.focus(); return; } save(got.amounts.map((x, k) => k === i ? v : x)); }; d.onclick = () => save(got.amounts.filter((_, k) => k !== i));
+  f.onsubmit = e => { e.preventDefault(); const v = Number(n.value.replace(/[₹,\s]/g, '').replace('−', '-')); if (!n.value.trim() || !Number.isInteger(v) || Math.abs(v) > 9999999) { tell(t({ e: 'Write a whole amount, like -600 or 900.', h: 'Poori rakam likhiye, jaise -600 ya 900.' })); n.focus(); return; } save(got.amounts.map((x, k) => k === i ? v : x)); }; d.onclick = () => save(got.amounts.filter((_, k) => k !== i));
   f.append(n, s, d); li.replaceChildren(f); n.focus(); n.select();
 }
 function table(r) {
@@ -50,7 +51,7 @@ const tell = m => { if ($('#say')) $('#say').textContent = m || ''; };
 const clear = () => { got = { ...LIMIT_SAMPLE, sample: true }; tell(''); show(); };
 drawn.push(show);
 if (FULL) {
-  const SAYS = { 'Abhi awaaz aur shabd nahi samajh paaye. Rakam aise likhiye: -600 +900 -1200': 'We could not read words just now. Write the amounts like this: -600 +900 -1200', 'Yeh file nahi padhi gayi. Zerodha Console ki tradebook CSV daaliye.': 'This file could not be read. Use the tradebook CSV from Zerodha Console.', 'Yeh file bahut badi hai. Ek mahine ki tradebook daaliye.': 'This file is too big. Use one month of trades.', 'Is file mein ek hi din mein khule aur band hue trade nahi mile.': 'This file has no trade that was opened and closed on the same day.', 'Kuch sunai nahi diya. Phir boliye, ya rakam likhiye.': 'We heard nothing. Say it again, or write the amounts.', 'Rakam poore rupaye mein likhiye, 1 se 99,99,999 tak.': 'Write whole rupees, from 1 to 99,99,999.', 'Awaaz samajh nahi aayi. Phir se boliye ya likhiye.': 'We could not read that. Try again, or write the amounts.', 'Recording bahut badi hai.': 'That is too long.', 'Kuch gadbad hui.': 'Something went wrong. Try again.' };
+  const SAYS = { 'Ek din ke 40 trade tak likhiye.': 'Write up to 40 trades for one day.', 'Abhi awaaz aur shabd nahi samajh paaye. Rakam aise likhiye: -600 +900 -1200': 'We could not read words just now. Write the amounts like this: -600 +900 -1200', 'Yeh file nahi padhi gayi. Zerodha Console ki tradebook CSV daaliye.': 'This file could not be read. Use the tradebook CSV from Zerodha Console.', 'Yeh file bahut badi hai. Ek mahine ki tradebook daaliye.': 'This file is too big. Use one month of trades.', 'Is file mein ek hi din mein khule aur band hue trade nahi mile.': 'This file has no trade that was opened and closed on the same day.', 'Kuch sunai nahi diya. Phir boliye, ya rakam likhiye.': 'We heard nothing. Say it again, or write the amounts.', 'Rakam poore rupaye mein likhiye, 1 se 99,99,999 tak.': 'Write whole rupees, from 1 to 99,99,999.', 'Awaaz samajh nahi aayi. Phir se boliye ya likhiye.': 'We could not read that. Try again, or write the amounts.', 'Recording bahut badi hai.': 'That is too long.', 'Kuch gadbad hui.': 'Something went wrong. Try again.' };
   const buttons = () => ['#go', '#mic', '#pickfile'].map($);
   window.send = async (body, more = {}) => {
     buttons().forEach(b => b.disabled = true); tell(t(body.csv ? { e: 'Reading the file', h: 'File padh rahe hain' } : { e: 'Working it out', h: 'Hisaab laga rahe hain' }));
