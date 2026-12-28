@@ -119,7 +119,10 @@ def find(text: str, prompt: str = PROMPT) -> tuple[list[int], int, str]:
     """Sarvam-105B first. If it finds nothing, one more look with an English copy from Mayura. Still nothing, but a loss or profit was named: ask."""
     trades, missing, gist = results(_ask(prompt, text, "told", SCHEMA), text)
     if trades and not missing and dropped(trades, text):                 # an amount they wrote is not in the answer: one more look, and the fuller one stays
-        again = results(_ask(prompt, text, "told", SCHEMA), text)
+        try:
+            again = results(_ask(prompt, text, "told", SCHEMA), text)
+        except (SarvamError, ValueError, KeyError, TypeError):
+            again = ([], 0, "")                                          # the first answer still stands
         if again[0] and len(dropped(again[0], text)) < len(dropped(trades, text)):
             trades, missing, gist = again
     if not trades and not missing and not re.search(OPEN, text, re.I) and (english := in_english(text, "auto")):

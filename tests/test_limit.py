@@ -82,6 +82,8 @@ def test_a_written_amount_that_goes_missing_gets_a_second_look(monkeypatch):
     assert told.find(line)[0] == [-500, -700, -900, 400] and not answers
     answers[:] = [item(400), item(400)]
     assert told.find(line)[0] == [400]                                   # still the person's to correct: never a third call
+    answers[:] = [item(400), "not json"]
+    assert told.find(line)[0] == [400]                                   # a failed second look does not lose the first
 
 
 def test_prices_and_totals_do_not_cost_a_second_look():
