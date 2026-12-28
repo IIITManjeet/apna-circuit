@@ -146,7 +146,7 @@ def find(text: str, prompt: str = PROMPT) -> tuple[list[int], int, str]:
 
 def take(text: str, online: bool, run, any_day: bool = False) -> dict:
     """`run` starts a job in another thread. `any_day`: they may be talking about an earlier day."""
-    text, sign, care, vector = text.strip()[:500], None, talk.is_distress(text), None
+    text, sign, care, vector, down = text.strip()[:500], None, talk.is_distress(text), None, False
     if online:
         sent = check.personal(text)
         found = run(find, sent, ANY_DAY if any_day else PROMPT)
@@ -156,6 +156,7 @@ def take(text: str, online: bool, run, any_day: bool = False) -> dict:
         except (SarvamError, ValueError, KeyError, TypeError) as e:
             print("Trades skipped:", type(e).__name__, e)
             trades, missing, gist = guess(text)
+            down = True
         try:
             p = {k: float(v["noul"]) for k, v in seen.result().items()}
             care = care or p["danger"] >= DANGER
@@ -172,4 +173,4 @@ def take(text: str, online: bool, run, any_day: bool = False) -> dict:
         trades, missing, gist = guess(text)
         meant = talk.guess(text)["excuse"]
         sign = meant if meant in SIGNS else None
-    return {"text": text, "trades": trades, "missing": missing, "sign": None if care else sign, "care": care, "vector": vector}
+    return {"text": text, "trades": trades, "missing": missing, "sign": None if care else sign, "care": care, "vector": vector, **({"down": True} if down else {})}
