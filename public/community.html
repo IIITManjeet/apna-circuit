@@ -13,7 +13,7 @@
 <main id="main">
 <section class="band"><div class="in"><h1 data-h="Kya theek nahi laga?">Tell us what did not work</h1>
 <p class="lead" data-h="Pehle app try kijiye. Phir sach bataiye. Sign in ki zaroorat nahi.">Try the app first. Then be honest with us. You do not need to sign in.</p>
-<form class="write" id="form">
+<form class="write" id="form" onsubmit="return false">
 <fieldset class="ask1"><legend data-h="Kya samajh aaya ki yeh app kis liye hai?">Did you understand what this app is for?</legend><div><label><input type="radio" name="clear" value="yes" required><span data-h="Haan">Yes</span></label><label><input type="radio" name="clear" value="partly" required><span data-h="Thoda">A little</span></label><label><input type="radio" name="clear" value="no" required><span data-h="Nahi">No</span></label></div></fieldset><fieldset class="ask1"><legend data-h="Kya aap trading karte hain?">Do you trade?</legend><div><label><input type="radio" name="trades" value="options" required><span data-h="Haan, options">Yes, options</span></label><label><input type="radio" name="trades" value="other" required><span data-h="Haan, kuch aur">Yes, other things</span></label><label><input type="radio" name="trades" value="no" required><span data-h="Nahi">No</span></label></div></fieldset>
 <label class="line" for="trouble" data-h="Kya samajh nahi aaya, ya kaam nahi kiya?">What confused you, or did not work?</label><textarea id="trouble" minlength="3" maxlength="1000" required></textarea>
 <label class="line" for="wish" data-h="Sabse pehle kya theek karein? (zaroori nahi)">What should we fix first? (optional)</label><textarea id="wish" class="short" maxlength="500"></textarea>

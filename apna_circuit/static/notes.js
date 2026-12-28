@@ -40,7 +40,7 @@ async function send(body, find) {
     try { if (state && d.state) sessionStorage.day = d.state; } catch { }
     const { care, ...rest } = d.result, note = { ...rest, ...(care && { care }), at: Date.now() }; $('#careBox').hidden = !care;
     if (!find) { if (!keep.set('notes', [...read(), note].slice(-300))) throw new Error(t({ e: 'This browser did not let us keep the note. Copy it somewhere safe.', h: 'Browser ne note rakhne nahi di. Kahin aur copy kar lijiye.' })); $('#text').value = ''; } else $('#text').value = note.text;
-    last = { note: { ...note, care }, find, work: d.work }; tell(''); mine(); show(); const h = $('#found h2'); if (h) { h.tabIndex = -1; h.style.outline = 'none'; h.focus({ preventScroll: true }); h.scrollIntoView({ block: 'center' }); }
+    last = { note: { ...note, care }, find, work: d.work }; tell(''); mine(); show(); const h = care ? $('#careBox') : $('#found h2'); if (h) { h.tabIndex = -1; h.style.outline = 'none'; h.focus({ preventScroll: true }); h.scrollIntoView({ block: 'center' }); }
   } catch (e) { tell(lost(e) ? t({ e: 'We could not connect. Your note is still here. Try again.', h: 'Connect nahi ho paaya. Aapki note yahin hai. Phir koshish kijiye.' }) : SAYS[e.message] ? t(SAYS[e.message]) : e.message);
     if (body.audio) { const r = el('button', 'plain', t({ e: 'Send my recording again', h: 'Meri recording phir bhejiye' })); r.type = 'button'; r.style.marginLeft = '12px'; r.onclick = () => send(body, find); $('#say').append(' ', r); }      // what was said is kept until it goes
   } b.forEach(x => x.disabled = false);

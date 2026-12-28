@@ -382,7 +382,7 @@ def rules_from_json(content: str) -> Rules:
         return Rules(max_daily_loss=None if loss is None else Decimal(str(loss)),
                      stop_time=None if stop is None else time.fromisoformat(stop), **whole)
     except (TypeError, ValueError, InvalidOperation) as e:
-        raise SarvamError(f"Could not understand the rule ({e}). Please say it again.") from e
+        raise SarvamError("Could not understand the rule. Please say it again.") from e      # e can hold their own words, and this line is logged
 
 
 def speak(text: str, out: Path) -> Path:

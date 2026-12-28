@@ -3,7 +3,9 @@ const $ = q => document.querySelector(q), all = q => [...document.querySelectorA
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const keep = { get(k, d) { try { return JSON.parse(localStorage[k]) ?? d; } catch { return d; } }, set(k, v) { try { localStorage[k] = JSON.stringify(v); return true; } catch { return false; } } };
 // A real trading day ends with the day. Its recording is removed even if that page is never opened again.
-try{const d=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});if(localStorage['real:day']&&(localStorage['real:date']??=d)!==d)for(const k of Object.keys(localStorage))if(k.startsWith('real:'))delete localStorage[k]}catch{}
+try { const day = x => new Date(x).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }), was = localStorage['real:date'], drop = () => { for (const k of Object.keys(localStorage)) if (k.startsWith('real:')) delete localStorage[k]; };
+  // The phone's own date may be wrong, so the server's is asked before anything is removed.
+  if (localStorage['real:day'] && was && was !== day(Date.now())) fetch(location.pathname, { method: 'HEAD', cache: 'no-store' }).then(r => { const now = r.headers.get('date'); if (now && day(now) > was) drop(); }).catch(() => { }); } catch { }
 try { for (const k of ['lang', 'callLang']) if (localStorage[k] === 'or') localStorage[k] = 'od'; } catch { }
 let english = true; try { english = (localStorage.page || localStorage.lang || 'en') === 'en'; } catch { }
 const t = x => typeof x === 'string' ? x : english ? x.e : x.h;

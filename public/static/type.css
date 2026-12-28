@@ -4,11 +4,14 @@
 @font-face{font-family:Anek;src:url(/static/anek-devanagari-devanagari-wght-normal.woff2);font-weight:100 800;font-display:swap;unicode-range:U+900-97F,U+200C-200D}
 /* One type scale for every page. Six sizes, two weights, one typeface. Rozha is only for the name and for paper: the promise, the day's account, the stamp.
    s1 notes and labels · s2 reading and controls · s3 card titles, main buttons · s4 brand and small headings · s5 headings, big numbers · s6 page title */
-:root{--s1:13px;--s2:15px;--s3:17px;--s4:20px;--s5:24px;--s6:30px;--lead:16px;--w:400;--b:600}
-@media(min-width:900px){:root{--s1:14px;--s2:16px;--s3:18px;--s4:22px;--s5:32px;--s6:46px;--lead:18px}}
-@media(max-width:350px){:root{--s4:19px;--s5:22px;--s6:27px}}
+:root{--s1:.8125rem;--s2:.9375rem;--s3:1.0625rem;--s4:1.25rem;--s5:1.5rem;--s6:1.875rem;--lead:1rem;--w:400;--b:600}
+@media(min-width:900px){:root{--s1:.875rem;--s2:1rem;--s3:1.125rem;--s4:1.375rem;--s5:2rem;--s6:2.875rem;--lead:1.125rem}}
+@media(max-width:350px){:root{--s4:1.1875rem;--s5:1.375rem;--s6:1.6875rem}}
 /* An iPhone zooms the page when a field has smaller letters than this. */
-input:not([type=range]):not([type=radio]):not([type=checkbox]),textarea,select{font-size:16px!important}
+input:not([type=range]):not([type=radio]):not([type=checkbox]),textarea,select{font-size:max(16px,1rem)!important}
 b,strong,th,h3{font-weight:var(--b)}small{font-size:var(--s1)}p,li,small,label{text-wrap:pretty}
 :root{--name:Rozha,Anek,serif;--text:Mona,Anek,system-ui,sans-serif;--disp:var(--text);--dw:600;--track:-.022em;
 --brand:#0f4a39;--on:#fff6db;--paper:#fffaec;--tint:#f3e9cf;--tint2:#eee1c0;--ink:#0d3328;--soft:#4d5f56;--rule:#d9c793;--gold:#b8902f;--sun:#e2b04a;--edge:0 1px 0 rgba(255,255,255,.7) inset,0 10px 24px -16px rgba(60,45,10,.5)}
+
+/* A help number must be easy to tap. The space around it does not move the words. */
+a[href^="tel:"]{display:inline-block;padding:12px 8px;margin:-12px -8px}

@@ -165,12 +165,12 @@ class Practice:
     def hear_promise(self, said: str, sound: tuple[bytes, str] | None, losses: int, typed_why: str = "", lang: str = "hi", voice: str = "shubh") -> dict:
         self.voice = voice if voice in VOICES else "shubh"
         self.lang = lang if lang in LANGS else "hi"
-        care = {"care": True, "said": said, **self.tell(talk.CARE[0], [(talk.CARE[1], "")])} if talk.is_distress(f"{said} {typed_why}") else None
-        if care:                                                # never a promise, and never quoted back
-            return care
+        heavy = talk.is_distress(f"{said} {typed_why}")
+        if heavy and not talk.is_unsure(f"{said} {typed_why}"):  # never a promise, and never quoted back
+            return {"care": True, "said": said, **self.tell(talk.CARE[0], [(talk.CARE[1], "")])}
         if self.live():
             try:
-                rules, why = understand(said, self.lang, with_key)
+                rules, why = understand(check.personal(said), self.lang, with_key)
             except Despair:
                 return {"care": True, "said": said, **self.tell(talk.CARE[0], [(talk.CARE[1], "")])}
         else:                                                   # demo mode cannot understand speech
@@ -179,9 +179,11 @@ class Practice:
             said = said or f"Agar {losses} loss hue, toh main band karunga" + (f", kyunki {why}" if why else "")
         if rules.stop_time and rules.stop_time <= self.now().time():      # a time misheard must not cost the whole day
             raise ValueError("Yeh samay nikal chuka hai. Aage ka samay boliye.")
+        if heavy:                                               # the limit still protects them. Their heavy words are not kept or played back
+            said, why, sound = rules.spoken(), "", None
         with self.guard:
             self.pending = (rules, said, why, sound)
-        return {"said": said, "why": why, "rules": to_json(rules),
+        return {"said": said, "why": why, "rules": to_json(rules), **({"help": True} if heavy else {}),
                 **self.tell(rules.spoken(), rules.numbers())}
 
     def confirm(self) -> None:
@@ -245,7 +247,8 @@ class Practice:
         return True
 
     # ---- the call
-    def pick(self) -> dict:
+    def pick(self, typed: bool = False) -> dict:
+        """`typed`: there is no recording of the morning, so their own reason is read out before the question."""
         with self.guard:
             events = self.day.log.read(self.today)
             hit, p = self.day._last("limit_hit"), self.day._last("promise")
@@ -255,7 +258,7 @@ class Practice:
                 self.day.log.add(self.today, self.now(), "picked")
             self.said, self.answers = [], 0
             return {"at": hit[2]["hit_at"][11:16], "why": hit[2]["why"], "said": p[2]["said"], "reason": p[2]["why"],
-                    "recording": bool(self.recording()), "ask": self.tell(talk.ASK[0], [(talk.ASK[1], "")])}
+                    "recording": bool(self.recording()), "ask": self.tell(talk.ASK[0], ([(talk.MORNING[1], p[2]["why"])] if typed and p[2]["why"] else []) + [(talk.ASK[1], "")])}
 
     def answer(self, said: str) -> dict:
         hit, p = self.day._last("limit_hit"), self.day._last("promise")
@@ -265,13 +268,13 @@ class Practice:
         if talk.is_distress(said):
             meant = {"kind": "distress", "excuse": "other", "words": ""}
         elif self.live():
-            meant = look_closer(said, before, self.lang)
+            meant = look_closer(check.personal(said), before, self.lang)
         else:
             meant = talk.guess(said)
             if self.lang not in ("hi", "en"):                   # our word lists cannot read it well, so it is not repeated back
                 meant = {**meant, "words": ""}
         with self.guard:
-            self.said.append(said)
+            self.said.append(check.personal(said))
             self.answers += 1
             self.day.log.add(self.today, self.now(), "answer", meant=meant["kind"], excuse=meant["excuse"])  # not the words
             out = talk.answer(meant, self.day.state(self.now()), p[2]["why"], hit[2]["hit_at"][11:16], self.answers)
@@ -374,7 +377,7 @@ class Handler(BaseHTTPRequestHandler):
                     said = hear_bytes(base64.b64decode(str(req["audio"])), "voice." + ext)
                 if not said:
                     raise ValueError("Kuch sunai nahi diya. Likh kar bhejiye.")
-                return self.send_json({"result": check.look(said, live()) if req["do"] == "/api/check" else notes.take(said[:500], live(), with_key)})
+                return self.send_json({"result": check.look(said, live()) if req["do"] == "/api/check" else notes.take(check.hidden(said[:500]), live(), with_key) | {"text": said[:500]}})
             if url.path == "/api/promise":
                 said, sound = self.words()
                 if live() and not said:

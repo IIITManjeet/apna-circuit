@@ -1,0 +1,185 @@
+"""The promise of the app, in a real browser: what a person says in the morning is what plays on the call.
+
+Needs Playwright with Chromium. Without them these tests are skipped; every pull request runs them. Sarvam is a stand-in here.
+"""
+import mimetypes
+import threading
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+
+import pytest
+
+from apna_circuit import web
+from apna_circuit.web import Meter
+
+sync = pytest.importorskip("playwright.sync_api")
+PUBLIC = Path(__file__).parents[1] / "public"
+PHONE = {"width": 360, "height": 740}
+
+
+class Site(web.handler):
+    """The published pages and the hosted API, on this computer."""
+    def do_GET(self):
+        name = self.path.split("?")[0].lstrip("/") or "index.html"
+        page = PUBLIC / name if Path(name).suffix else PUBLIC / f"{name}.html"
+        if name.startswith("api/") or not page.is_file():
+            return self.send_error(404)
+        data = page.read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", mimetypes.guess_type(page.name)[0] or "font/woff2")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+
+@pytest.fixture(scope="module")
+def browser():
+    with sync.sync_playwright() as p:
+        try:
+            b = p.chromium.launch(args=["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--autoplay-policy=no-user-gesture-required"])
+        except sync.Error as e:
+            pytest.skip(f"no Chromium here: {str(e)[:60]}")
+        yield b
+        b.close()
+
+
+@pytest.fixture
+def page(browser, monkeypatch):
+    monkeypatch.setenv("LIVE", "off")
+    for name in ("METER", "GUESTS"):
+        monkeypatch.setattr(web, name, Meter(10**6, 10**6))
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Site)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    tab = browser.new_context(viewport=PHONE, permissions=["microphone"], base_url=f"http://127.0.0.1:{server.server_port}").new_page()
+    # Every sound the page starts is written down, so a test can say which recording was heard.
+    tab.add_init_script("localStorage.lang ??= 'hi'; window.heard = []; const go = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { heard.push(this.src); return go.call(this); };")
+    tab.wrong = []
+    tab.on("pageerror", lambda e: tab.wrong.append(str(e)))
+    yield tab
+    assert not tab.wrong
+    tab.context.close()
+    server.shutdown()
+
+
+def record_and_seal(page, losses: str) -> str:
+    page.click("#recPromise")
+    page.wait_for_selector("#recPromise.rec")
+    page.wait_for_timeout(700)
+    page.click("#recPromise")
+    page.wait_for_selector("#gotVoice:not([hidden])")
+    page.fill("#losses", losses)
+    page.fill("#demoWhy", "yeh ghar ka paisa hai")
+    page.click("#demoGo")
+    page.wait_for_selector("#confirm:not([hidden])")
+    page.click("#yes")
+    page.wait_for_function("!!(sessionStorage.voice || localStorage['real:voice'])")
+    return page.evaluate("sessionStorage.voice || localStorage['real:voice']")
+
+
+def note_loss(page, amount: str) -> None:
+    page.evaluate("document.querySelector('#typeTrade').open = true")
+    page.fill("#amount", amount)
+    page.click("#lossBtn")
+
+
+def test_the_mornings_own_recording_plays_on_the_call_and_the_day_is_closed(page):
+    page.goto("/app?real")
+    mine = record_and_seal(page, "1")
+    page.wait_for_selector("#realView:not([hidden])")
+    note_loss(page, "900")
+    page.wait_for_timeout(800)                                # two taps in one go count as one
+    page.click("#lossBtn:has-text('Haan')")
+    page.wait_for_selector("#pick:visible")
+    assert mine not in page.evaluate("heard")                 # not before it is picked up
+    page.click("#pick")
+    page.wait_for_function("x => heard.includes(x)", arg=mine)
+    page.reload()
+    page.wait_for_function("document.querySelector('#pill').textContent.includes('Band') || !document.querySelector('#call').hidden")
+    assert page.locator("#recPromise").is_hidden() and page.locator("#lossBtn").is_hidden()
+
+
+def test_at_the_limit_the_question_and_its_answer_are_both_on_a_small_screen(page):
+    page.goto("/app?real")
+    record_and_seal(page, "1")
+    page.wait_for_selector("#realView:not([hidden])")
+    note_loss(page, "900")
+    page.wait_for_selector("#amountSay:not([hidden])")
+    bar = page.locator("nav.pages").bounding_box()["y"]
+    for part in ("#amountSay", "#lossBtn"):
+        box = page.locator(part).bounding_box()
+        assert box["y"] >= 0 and box["y"] + box["height"] <= bar, part
+    page.wait_for_timeout(9000)                               # a slow reader is still asked only once
+    page.click("#lossBtn")
+    page.wait_for_selector("#pick:visible")
+
+
+def test_a_finished_loss_typed_in_the_wrong_box_is_not_lost(page):
+    page.goto("/app?real")
+    record_and_seal(page, "2")
+    page.wait_for_selector("#realView:not([hidden])")
+    page.fill("#whyText", "1200 ka loss ho gaya")
+    page.click("#whyForm button")
+    page.click("#wasYes")
+    page.click("#heardYes")
+    page.wait_for_function("document.querySelector('#count').getAttribute('aria-label').startsWith('1')")
+
+
+def test_practice_left_open_since_yesterday_starts_again(page):
+    page.goto("/app")
+    record_and_seal(page, "2")
+    page.evaluate("sessionStorage.pdate = '2026-01-01'")
+    page.goto("/app")
+    page.wait_for_selector("#recPromise:visible")
+    assert page.evaluate("sessionStorage.voice") is None
+
+
+def full_day(page, losses="1"):
+    page.goto("/app?real")
+    record_and_seal(page, losses)
+    page.wait_for_selector("#realView:not([hidden])")
+
+
+def test_the_call_comes_even_without_internet_and_the_trade_is_sent_later(page):
+    full_day(page)
+    page.context.set_offline(True)
+    note_loss(page, "900")
+    page.wait_for_timeout(800)
+    page.click("#lossBtn")
+    page.wait_for_selector("#pick:visible")
+    page.click("#pick")
+    page.wait_for_function("heard.some(x => x.startsWith('data:audio'))")
+    page.wait_for_selector("#reply:not([hidden])")
+    page.wait_for_timeout(1100)
+    page.click("#hang")
+    page.wait_for_function("document.querySelector('#realForm').inert")      # no more trades while this one waits
+    page.context.set_offline(False)
+    page.wait_for_selector("#lockTitle:visible", timeout=15000)
+    assert page.evaluate("localStorage['real:unsent']") is None and "900" in page.inner_text("#hisaab")
+
+
+def test_a_missed_pick_up_does_not_silence_the_next_days_call(page):
+    page.goto("/app")
+    page.evaluate("owed = true; ui.newDay()")
+    assert page.evaluate("owed") is False
+
+
+def test_a_trade_after_the_limit_is_not_called_keeping_the_promise(page):
+    page.goto("/app?real")
+    past = lambda *results: page.evaluate("x => wentPast({promise: {rules: {max_losses: 2}}, trades: x.map(result => ({result})).reverse()})", list(results))
+    assert past(-100, -200, 5000) and not past(-100, 300, -200) and not past(-100)
+
+
+def test_a_phone_with_a_wrong_date_does_not_open_a_closed_day_again(page):
+    full_day(page)
+    saved = page.evaluate("localStorage['real:day']")
+    page.clock.set_fixed_time("2030-01-01T06:00:00Z")
+    page.goto("/")
+    page.wait_for_timeout(600)
+    assert page.evaluate("localStorage['real:day']") == saved
+
+
+def test_the_helpline_is_focused_when_a_note_is_heavy(page):
+    page.goto("/notes")
+    page.fill("#text", "I do not want to live anymore")
+    page.click("#save")
+    page.wait_for_function("document.activeElement.id === 'careBox'")

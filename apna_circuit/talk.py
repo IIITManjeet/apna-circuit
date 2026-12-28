@@ -9,7 +9,7 @@ import re
 
 from . import languages
 
-# Checked before any AI, so a failed call cannot miss it. A false alarm only shows a helpline.
+# Checked before any AI, so a failed call cannot miss it. A false alarm shows the helpline in place of the usual answer.
 DISTRESS = re.compile(
     r"suicid|kh?ud ?kh?ushi|a+t+ma ?hat+ya|\b[zj](eh|a+h)[ae]r (kha|pee|pi)|\b(ph|f)aa?nsi\b(?! (hu[iy]|gay|thi|hai))|\bpha+n?da lag|\bjee nahi pa|\blatak ja|\bnas ka+t|\bchh?at se (kood|gir)"
     r"|\bkill(ing)? myself\b|\bkill me\b|\bend(ing)? my life\b|\bend(ing)? it all\b(?!\W+(close|exit|square|position|trade))|\bwant to be alive\b|\bnothing (left )?to live for|\blife is over\b|\btired of living|\bbetter (off )?without me|\bjump (off|from) (the |a |my )?(roof|building|bridge|balcony|terrace)|\b(want|wanna|going) (to )?die\b|\bhang(ing)? (myself|me)\b|\bbetter off dead|\bwish i (was|were) dead"
@@ -24,6 +24,13 @@ DISTRESS = re.compile(
     r"|தற்கொலை|சாக(ணும்|வேண்டும்|ப் ?போ)|செத்து(ப்|டு)|வாழ (பிடிக்க|விருப்பம்)|ఆత్మహత్య|చనిపో(వాల|తా)|చచ్చిపో|చావాల|బతకాలని లేదు|আত্মহত্যা|মরে যা|মরতে চা|বাঁচতে চাই না|মরে যেতে"
     r"|मरायच|जगायच[ंे]? नाही|जीव दे(णार|ईन|तो|ते)|આત્મહત્યા|મરી જ|મરવું છે|જીવવું નથી|ಆತ್ಮಹತ್ಯೆ?|ಸಾಯ(ಬೇಕ|ುತ್ತೇನೆ)|ಬದುಕಲು ಇಷ್ಟವಿಲ್ಲ|ആത്മഹത്യ|മരിക്ക(ണം|ാൻ)|ജീവിക്കാൻ (വയ്യ|ഇഷ്ടമില്ല)"
     r"|ਆਤਮ ?ਹੱਤਿਆ|ਖ਼?ੁ?ਦਕੁਸ਼ੀ|ਮਰਨਾ ਚਾਹੁੰ|ਮਰ ਜਾ(ਵਾਂ|ਣਾ)|ਜੀਣਾ ਨਹੀਂ|ଆତ୍ମହତ୍ୟା|ମରିଯିବି|ମରିବାକୁ|ବଞ୍ଚିବାକୁ ଇଚ୍ଛା ନାହିଁ|\bmore jabo\b|\bmorte chai\b", re.I)
+# Trading talk that only sounds like despair. It is taken out first; anything else in the same words still counts.
+USUAL = re.compile(
+    r"\b(do not|don'?t|dont|cannot|can'?t|cant) (want to |wanna )?(go on|carry on) (losing|wasting|with (this|the|my|such an?|that) (strateg|plan|method|system|loss|trad|posi|order))"
+    r"|\b(nifty|sensex|bank ?nifty|market|index|stocks?|shares?|premium|rally|phone|battery|this trade|the trade) (is|are|was|were) going to die\b"
+    r"|\bsab (kuch )?kh?atam ho gaya (tha|thi)\b|\bsab (kuch )?kh?atam ho gaya(?=\W+(saar[eia]|sab|all) (position|trade|order))", re.I)
+# These words may be about money or about life. A limit still gets set for someone who says them, with the helpline beside it.
+MAYBE = re.compile(r"\b(go on|carry on)\b|\b(main|mai|zindagi|sab kuch|life) barba+d (ho|hu)|\bsab (kuch )?kh?atam ho|(मैं|सब) बर्बाद हो|सब (कुछ )?खत्म हो", re.I)
 STOP = re.compile(
     r"\W*(haan?|theek hai|ok|okay|हां|हाँ|ठीक है)?\W*(stop|band( kar ?(o|do|dein|te hain|ta hoon))?"
     r"|ruk(ta| jata) (hoon|hu|hun)|बंद( कर ?(ो|दो|ें))?|रुकता (हूं|हूँ)|theek hai|ठीक है)\W*", re.I)
@@ -53,7 +60,16 @@ END = {"locked": ("Aaj ke liye band hai. Kal milte hain.", "आज के लि
 
 
 def is_distress(text: str) -> bool:
-    return bool(DISTRESS.search(text.replace("\u2019", "'").replace("\u093c", "").replace("\u095b", "ज").replace("\u0959", "ख")))
+    return bool(DISTRESS.search(USUAL.sub(" ", _same(text))))
+
+
+def _same(text: str) -> str:
+    return text.replace("\u2019", "'").replace("\u093c", "").replace("\u095b", "ज").replace("\u0959", "ख")
+
+
+def is_unsure(text: str) -> bool:
+    """Only words that may be about money are there, and nothing plainer."""
+    return is_distress(text) and not is_distress(MAYBE.sub(" ", _same(text)))
 
 
 def guess(text: str) -> dict:
