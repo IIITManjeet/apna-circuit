@@ -37,6 +37,22 @@ def result(book: Book, dated: bool = True) -> dict:
     return {"by": by, "trades": len(book.trades), "left_out": len(book.overnight) + len(book.still_open)}
 
 
+HURRY = timedelta(minutes=15)
+
+
+def hurry(book: Book) -> dict:
+    """Trades opened within 15 minutes of a losing trade being closed, next to all the others. A trade counts as rushed only if the last one
+    closed before it, on the same day, was a loss. Wins are counted too, so rushing can also come out ahead."""
+    fast, rest = [], []
+    for t in book.trades:
+        before = [x for x in book.trades if x is not t and x.closed <= t.opened and (x.opened < t.opened or x.closed < t.opened) and x.closed.date() == t.opened.date()]
+        last = max((x.closed for x in before), default=None)
+        lost = last is not None and any(x.pnl < 0 for x in before if x.closed == last)
+        (fast if lost and t.opened - last <= HURRY else rest).append(t.pnl)
+    total = lambda a: round(sum(a, Decimal(0)))
+    return {"lost": sum(t.pnl < 0 for t in book.trades), "fast": len(fast), "fast_sum": total(fast), "fast_lost": sum(x < 0 for x in fast), "rest": len(rest), "rest_sum": total(rest)}
+
+
 def from_amounts(text: str) -> dict:
     each = [x for x in text.split(",") if x]
     if len(each) > 40:
@@ -79,4 +95,4 @@ def from_file(text: str) -> dict:
         raise ValueError(BAD_FILE) from None
     if not book.trades:
         raise ValueError("Is file mein ek hi din mein khule aur band hue trade nahi mile.")
-    return result(book)
+    return {**result(book), "hurry": hurry(book)}

@@ -91,7 +91,8 @@ def test_a_voice_from_home_never_leaves_the_browser():
     page = (HERE / "page.html").read_text("utf-8")
     call = page[page.index("function webCall("):page.index("function move(")]
     assert "homeClip" not in call.replace("box.set('home',homeClip=null)", "").replace("homeClip=box.get('home')||null", "")
-    assert "(voice|own|home)$" in page                   # deleting recordings deletes it too
+    assert "letter" not in call and "goal" not in call        # nor the line for the next morning, nor what the money is for
+    assert "(voice|own|home|letter)$" in page                   # deleting recordings deletes it too
 
 
 def test_lessons_start_where_the_person_left():

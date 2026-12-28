@@ -45,13 +45,14 @@ No sign-in, no microphone needed:
 | Open [What would your limit have kept?](https://apna-circuit-tau.vercel.app/limit) and type `600 lost, then 900 profit, then 1,200 lost, then 2,500 lost` | The rupees that came after your limit, trade by trade. Tap an amount to correct it, or change the limit |
 | Open the [dummy broker day](https://apna-circuit-tau.vercel.app/app?real&broker=dummy), say your promise, then buy and sell in the dummy broker | Your own pretend trades are counted without typing, and the call comes at your limit |
 | Open the [sample broker](https://apna-circuit-tau.vercel.app/app?real&sample) and only say your promise | Made-up trades arrive by themselves, are counted without typing, and the call comes at your limit |
+| Look below the table on [the same page](https://apna-circuit-tau.vercel.app/limit) | What came of trades started within 15 minutes of a loss, next to all the others. In our made-up file: −₹13,875 from 7, and +₹1,425 from the other 13 |
 | Open [Check](https://apna-circuit-tau.vercel.app/check) and tap **Try an example**, or **Use a screenshot** | The signs of fraud, each with the exact words that show it |
 
 </details>
 
 There are 8 free turns with Sarvam in each practice day and 30 in a real day. A promise, picking up the call and each answer use one turn each. There is also a limit for each internet address and a daily total for everyone. After that, typed words are matched by simple rules, or you can add your own Sarvam key.
 
-**780+ automated tests** run on every change. When Sarvam cannot be reached, you can still set a limit by hand. The lock and the 1930 fraud helpline steps still work, and a check says that it was not done properly.
+**800+ automated tests** run on every change. When Sarvam cannot be reached, you can still set a limit by hand. The lock and the 1930 fraud helpline steps still work, and a check says that it was not done properly.
 
 ## 2. What is different
 
@@ -60,7 +61,7 @@ There are 8 free turns with Sarvam in each practice day and 30 in a real day. A 
 | Who stops you | A notification | A rule | **You**, from this morning, in your own voice |
 | Your own reason | No | No | Quoted back, word for word |
 | A limit on the number of losses | No | Not that we found | Yes |
-| Closes positions by itself | No | Yes, at several brokers | No. Use both |
+| Closes positions by itself | No | Yes, at several brokers | No. Use both: on a real day, the first step is setting your broker's own stop |
 
 - The voice that stops you is **yours**, with **your** reason. It is not a warning from an app.
 - The app quotes you and never argues, so there is nothing to win against.
@@ -86,7 +87,7 @@ Without the first four, you have to type, and the app only matches simple words.
 
 | Sarvam product | What it does here | Code |
 |---|---|---|
-| **Saaras v4** | Hears the promise, every answer and your past trades, even when Hindi and English are mixed | [`sarvam.py`](apna_circuit/sarvam.py) |
+| **Saaras v4** | Hears the promise, every answer and your past trades, even when Hindi and English are mixed. On the call you can speak without a button and cut in while it is talking. It is told 31 trading words to expect, and it wrote 52 of 56 of them exactly, against 48 without | [`sarvam.py`](apna_circuit/sarvam.py) |
 | **Sarvam-105B** | Finds the limit and the exact reason, what an excuse really means, and each result when you tell it your past trades | [`sarvam.py`](apna_circuit/sarvam.py) |
 | **Sarvam Prism** | Before a trade: finds five warning signs in your reason (a tip, winning back a loss, a big size, a rush, feeling certain). Also eleven signs of fraud in a message, and distress on the call | [`before.py`](apna_circuit/before.py) |
 | **Bulbul v4 Flash** | Speaks on the call in four voices, and reads all 13 lessons | [`talk.py`](apna_circuit/talk.py) |
@@ -165,6 +166,7 @@ These sets are small, and an AI helped to write them. Real scams may be harder.
 - The practice day lives in one browser tab. A new tab, or "Demo only: start again", gives a new day. A real broker's lock would not work like that.
 - The call comes only while this page is on screen. It cannot ring a closed phone, or while you are in your broker's app.
 - Someone who knows how can go back to an older copy of their own day. This is a promise to yourself, not a guard against you.
+- Cutting in on the call is tested with sound files as the microphone and with real Sarvam, not yet on many phones. On a loud speaker the app may hear itself. It then compares the words with its own, and goes on. You can turn the open microphone off.
 - The live talk needs a microphone, and one person can start two an hour. We have tried it with a recorded voice, not yet with many people.
 - The Cowork connector was tried in one Cowork chat, with a made-up message. Reading a real mailbox with it has not been tried.
 - The past-trades page reads only the tradebook file of Zerodha Console. We have tried it with a made-up file in that format, not yet with a real person's.
