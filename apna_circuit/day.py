@@ -203,8 +203,10 @@ class Day:
                 raise Refused("Limit lag chuki hai. Ab promise nahi badlega.")
             if rules.stop_time and not MARKET_OPEN < rules.stop_time < self.close:
                 raise Refused("Rukne ka time 9:15 aur 3:30 ke beech hona chahiye." if self.close == MARKET_CLOSE else "Rukne ka time subah 9:15 ke baad ka hona chahiye.")
+            if rules.stop_time and rules.stop_time <= now.time():
+                raise Refused("Yeh samay nikal chuka hai. Aage ka samay boliye.")
             old = self.rules
-            if old and now.time() >= MARKET_OPEN and loosened(old, rules):
+            if old and (now.time() >= MARKET_OPEN or getattr(self.broker, "orders", None)) and loosened(old, rules):
                 raise Refused("Market khulne ke baad limit sirf kam ho sakti hai, zyada nahi.")
             self.log.add(self.day, now, "promise", rules=to_json(rules), said=said, why=why, recording=recording)
 

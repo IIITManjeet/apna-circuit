@@ -1,11 +1,11 @@
 const NEAR = .94;                                             // from 23 marked notes in 7 languages, see tools/bench_notes.py
-const read = () => keep.get('notes', []);
+const read = () => { const n = keep.get('notes', []); return Array.isArray(n) ? n.filter(x => x && typeof x.text === 'string') : []; };
 const nums = v => Int8Array.from(atob(v), c => c.charCodeAt(0));
 const close = (a, b) => { let d = 0, x = 0, y = 0; for (let i = 0; i < a.length; i++) { d += a[i] * b[i]; x += a[i] * a[i]; y += b[i] * b[i]; } return d / Math.sqrt(x * y); };
 // Similar in meaning by vector. Without vectors (typed demo mode), the same kind of mistake counts as similar.
 function similar(note, notes) {
-  if (note.vector) { const v = nums(note.vector); return notes.filter(n => n.vector && n.at !== note.at).map(n => ({ ...n, near: close(v, nums(n.vector)) })).filter(n => n.near >= NEAR).sort((a, b) => b.near - a.near).slice(0, 3); }
-  return notes.filter(n => n.at !== note.at && n.kind === note.kind && n.kind !== 'other').slice(-3).reverse();
+  if (note.vector && notes.some(n => n.vector && n.at !== note.at)) { const v = nums(note.vector); return notes.filter(n => n.vector && !n.care && n.at !== note.at).map(n => ({ ...n, near: close(v, nums(n.vector)) })).filter(n => n.near >= NEAR).sort((a, b) => b.near - a.near).slice(0, 3); }
+  return notes.filter(n => !n.care && n.at !== note.at && n.kind === note.kind && n.kind !== 'other').slice(-3).reverse();
 }
 const day = at => new Date(at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 function memo(n, old, del) {
@@ -19,9 +19,10 @@ function mine() {
   $('#tally').replaceChildren(...Object.entries(c).sort((a, b) => b[1] - a[1]).map(([k, n]) => { const li = el('li'); li.append(el('span', '', t(KINDS[k]?.[0] || KINDS.other[0])), el('b', '', t(n === 1 ? { e: 'once', h: '1 baar' } : { e: n + ' times', h: n + ' baar' }))); return li; }));
   $('#list').replaceChildren(...[...notes].reverse().map(n => memo(n, false, true)));
 }
+const SAYS = { 'Kuch gadbad hui.': { e: 'Something went wrong. Your note is still here. Try again.', h: 'Kuch gadbad hui. Aapki note yahin hai. Phir koshish kijiye.' }, 'The server did not answer.': { e: 'The server did not answer. Your note is still here.', h: 'Server ne jawab nahi diya. Aapki note yahin hai.' }, 'Kuch sunai nahi diya. Likh kar bhejiye.': { e: 'We heard nothing. Type it instead.', h: 'Kuch sunai nahi diya. Likh kar bhejiye.' }, 'Awaaz samajh nahi aayi. Phir se boliye ya likhiye.': { e: 'We could not understand that. Say it again, or type it.', h: 'Awaaz samajh nahi aayi. Phir se boliye ya likhiye.' } };
 let last = null;
 function show() {
-  if (!last) return; const { note, find } = last, hits = similar(note, read()), box = $('#found'); box.replaceChildren();
+  if (!last) return; const { note, find } = last, hits = note.care ? [] : similar(note, read()), box = $('#found'); box.replaceChildren();
   if (hits.length) box.append(el('h2', 'ask', t({ e: 'Yes, this looks like something from before', h: 'Haan, yeh pehle jaisa lag raha hai' })), ...hits.map(n => memo(n, true)));
   else box.append(el('h2', 'ask', find ? t({ e: 'Nothing similar in your notes yet', h: 'Aapki notes mein aisa abhi kuch nahi' }) : t({ e: 'Kept. Nothing similar before this', h: 'Rakh liya. Pehle aisa kuch nahi tha' })));
   if (last.work) box.append(work(last.work, { saaras: { e: 'Saaras heard you', h: 'Saaras ne suna' }, dictate: { e: 'Dictate turned your words into a clean note', h: 'Dictate ne aapki baat se saaf note banaya' }, llm: { e: 'Sarvam-105B named the pattern', h: 'Sarvam-105B ne galti pehchaani' }, gemma: { e: 'EmbeddingGemma made your note comparable', h: 'EmbeddingGemma ne note ko milane layak banaya' }, prism: { e: 'Prism checked for distress', h: 'Prism ne mushkil ke nishaan dekhe' } }));
@@ -37,10 +38,10 @@ async function send(body, find) {
     const r = await fetch('/api/do', { ...limit(), method: 'POST', headers: { 'Content-Type': 'application/json', ...(key && { 'X-Sarvam-Key': key }) }, body: JSON.stringify({ do: '/api/note', q: find ? { find: '1' } : {}, state, ...body }) });
     const d = await r.json().catch(() => ({ error: 'The server did not answer.' })); if (!r.ok) throw new Error(d.error);
     try { if (state && d.state) sessionStorage.day = d.state; } catch { }
-    const { care, ...rest } = d.result, note = { ...rest, at: Date.now() }; $('#careBox').hidden = !care;
+    const { care, ...rest } = d.result, note = { ...rest, ...(care && { care }), at: Date.now() }; $('#careBox').hidden = !care;
     if (!find) { if (!keep.set('notes', [...read(), note].slice(-300))) throw new Error(t({ e: 'This browser did not let us keep the note. Copy it somewhere safe.', h: 'Browser ne note rakhne nahi di. Kahin aur copy kar lijiye.' })); $('#text').value = ''; } else $('#text').value = note.text;
     last = { note: { ...note, care }, find, work: d.work }; tell(''); mine(); show(); const h = $('#found h2'); if (h) { h.tabIndex = -1; h.style.outline = 'none'; h.focus({ preventScroll: true }); h.scrollIntoView({ block: 'center' }); }
-  } catch (e) { tell(lost(e) ? t({ e: 'We could not connect. Your note is still here. Try again.', h: 'Connect nahi ho paaya. Aapki note yahin hai. Phir koshish kijiye.' }) : e.message);
+  } catch (e) { tell(lost(e) ? t({ e: 'We could not connect. Your note is still here. Try again.', h: 'Connect nahi ho paaya. Aapki note yahin hai. Phir koshish kijiye.' }) : SAYS[e.message] ? t(SAYS[e.message]) : e.message);
     if (body.audio) { const r = el('button', 'plain', t({ e: 'Send my recording again', h: 'Meri recording phir bhejiye' })); r.type = 'button'; r.style.marginLeft = '12px'; r.onclick = () => send(body, find); $('#say').append(' ', r); }      // what was said is kept until it goes
   } b.forEach(x => x.disabled = false);
 }

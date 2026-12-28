@@ -29,7 +29,7 @@ function help(open) { $('#help').hidden = !open; $('#paid').setAttribute('aria-e
 $('#paid').onclick = () => help($('#help').hidden);
 // The message itself, with the signs marked in it.
 function marked(text, signs) {
-  const p = el('p', 'msg'), low = text.toLowerCase(), cuts = signs.filter(s => s.words).map(s => { const w = s.words.replace(/…$/, '').toLowerCase(), at = low.indexOf(w); return [at, at + w.length]; }).filter(c => c[0] >= 0).sort((a, b) => a[0] - b[0]); let at = 0;
+  const p = el('p', 'msg'), low = text.toLowerCase(), cuts = signs.filter(s => s.words).map(s => { const m = low.match(new RegExp(s.words.replace(/…$/, '').toLowerCase().trim().split(/\s+/).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s+'))); return m ? [m.index, m.index + m[0].length] : [-1, -1]; }).filter(c => c[0] >= 0).sort((a, b) => a[0] - b[0]); let at = 0;
   for (const [a, b] of cuts) { if (b <= at) continue; p.append(text.slice(at, Math.max(at, a)), el('mark', '', text.slice(Math.max(at, a), b))); at = b; } p.append(text.slice(at)); return p;
 }
 let last = null, talking = false;
@@ -46,6 +46,7 @@ function show(move) {
   if (n) top.append(el('p', '', t(n === 1 ? { e: '1 known sign of fraud is in this message.', h: 'Is message mein fraud ka 1 jaana hua nishaan hai.' } : { e: `${n} known signs of fraud are in this message.`, h: `Is message mein fraud ke ${n} jaane hue nishaan hain.` })));
   else if (d.level === 'unsure') top.append(el('p', '', t({ e: 'Sarvam did not read this message, and our simple rules miss most scams. Do not pay on this result. ', h: 'Sarvam ne yeh message nahi padha, aur hamare simple niyam zyadatar fraud chhod dete hain. Is result par paisa mat dijiye. ' }) + t(NEED[d.need] || NEED.later)));
   else top.append(el('p', '', t({ e: 'New tricks keep appearing. Before paying anyone, check them on SEBI Check.', h: 'Naye tareeke aate rehte hain. Kisi ko paisa dene se pehle SEBI Check par dekhiye.' })));
+  if (d.cut) top.append(el('p', '', t({ e: 'This screenshot has a lot of text. We read the start and the end, not the middle. Check the middle too.', h: 'Is screenshot mein bahut text hai. Humne shuru aur aakhri hissa padha, beech ka nahi. Beech ka bhi check kijiye.' })));
   const row = el('div', 'row'); if (window.speechSynthesis) { const b = el('button', 'plain', t({ e: 'Listen', h: 'Suniye' })); b.type = 'button'; b.onclick = () => aloud(d, b); row.append(b); }
   if (d.text) { const b = el('button', 'plain', t({ e: 'Show this to someone I trust', h: 'Kisi apne ko dikhaiye' })); b.type = 'button'; b.onclick = async () => { const text = `${t({ e: 'I got this message. Can you look before I pay?', h: 'Mujhe yeh message aaya hai. Paisa dene se pehle ek baar dekh loge?' })}\n\n“${d.text}”\n\n${d.signs.map(s => '- ' + t(SIGN[s.sign].t)).join('\n')}\n${location.origin}/check`; try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); tell(''); b.textContent = t({ e: 'Copied. Paste it in a chat', h: 'Copy ho gaya. Chat mein paste kijiye' }); } } catch { } }; row.append(b); }
   top.append(row); box.append(top);
@@ -62,6 +63,7 @@ drawn.push(() => { hush(); show(); $('#text').placeholder = english ? 'Paste the
 // What the server says when it cannot check, in English.
 const ENGLISH = {
   'Yeh photo khul nahi payi. Doosra screenshot lijiye.': 'That picture could not be opened. Try another screenshot.', 'Aaj ke free screenshot khatam. Message likh kar check kijiye.': 'Today’s free screenshots are used up. Type the message instead.',
+  'Yeh 2,000 akshar se lamba hai. Do hisson mein check kijiye.': 'This is longer than 2,000 letters. Check it in two parts.',
   'Is photo mein shabd nahi mile. Message likhiye.': 'No words were found in that picture. Type the message instead.', 'Bol kar check karne ke liye pehle sign in kijiye. Ya message likhiye.': 'Sign in below to say it aloud, or type the message.',
   'Abhi awaaz nahi sun paaye. Message likhiye.': 'We could not listen just now. Type the message instead.', 'Kuch sunai nahi diya. Message likhiye ya paste kijiye.': 'We heard nothing. Type or paste the message.',
   'Awaaz samajh nahi aayi. Phir se boliye ya likhiye.': 'We could not read that. Try again, or type the message.', 'Recording bahut badi hai.': 'That file is too big.', 'Kuch gadbad hui.': 'Something went wrong. Until it works, do not pay.',
@@ -69,14 +71,15 @@ const ENGLISH = {
 const seen = new Map();                                          // checked already on this page: no request at all
 async function send(body) {
   if (body.text && seen.has(body.text)) { last = seen.get(body.text); tell(''); show(true); return; }
-  last = null; show();                                         // an old result must never stand under a new message
+  if (!$('#help').hidden) help(false); const typed = $('#text').value; last = null; show();                                         // an old result must never stand under a new message
   const b = [$('#go'), $('#mic'), $('#shot'), $('#try')]; b.forEach(x => x.disabled = true); hush(); tell(t(body.image ? { e: 'Reading the screenshot. This takes about three seconds.', h: 'Screenshot padh rahe hain. Kareeb teen second lagenge.' } : { e: 'Reading the message', h: 'Message padh rahe hain' }));
   try {
     let key = ''; try { key = sessionStorage.sarvamKey || ''; } catch { } const pass = await account.token();
     const r = await fetch('/api/do', { ...limit(), method: 'POST', headers: { 'Content-Type': 'application/json', ...(key && { 'X-Sarvam-Key': key }), ...(pass && { Authorization: 'Bearer ' + pass }) }, body: JSON.stringify({ do: '/api/check', ...body }) });
     const d = await r.json().catch(() => ({ error: t({ e: 'The server did not answer. Until it does, do not pay.', h: 'Server ne jawab nahi diya. Tab tak paisa mat dijiye.' }) })); if (!r.ok || !d.result) throw new Error(d.error);
+    if (body.text && $('#text').value !== typed) return tell(t({ e: 'The message changed. Check it again.', h: 'Message badal gaya. Phir se check kijiye.' }));      // never an old answer over new words
     last = { ...d.result, work: d.work }; if (last.ai) { seen.set(last.text, last); keepCheck(last); } $('#text').value = last.text; tell(''); show(true); if (last.paid) help(true);
-  } catch (e) { tell(lost(e) ? t({ e: 'We could not connect. Until this works, do not pay.', h: 'Connect nahi ho paaya. Tab tak paisa mat dijiye.' }) : english ? ENGLISH[e.message] || e.message : e.message); } const lostFocus = document.activeElement === document.body; b.forEach(x => x.disabled = false); if (lostFocus) $('#go').focus({ preventScroll: true });
+  } catch (e) { tell(lost(e) ? t({ e: 'We could not connect. Until this works, do not pay.', h: 'Connect nahi ho paaya. Tab tak paisa mat dijiye.' }) : english ? ENGLISH[e.message] || e.message : e.message); } finally { const lostFocus = document.activeElement === document.body; b.forEach(x => x.disabled = false); if (lostFocus) $('#go').focus({ preventScroll: true }); }
 }
 const LONG = 2000;                                               // what the server reads. A longer one is never cut quietly: the end may hold the demand for money
 $('#text').addEventListener('input', () => { if (last && $('#text').value.trim() !== last.text) { last = null; hush(); show(); } tell($('#text').value.trim().length > LONG ? TOO() : ''); });

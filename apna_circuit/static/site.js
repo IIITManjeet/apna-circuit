@@ -5,7 +5,7 @@ const keep = { get(k, d) { try { return JSON.parse(localStorage[k]) ?? d; } catc
 // A real trading day ends with the day. Its recording is removed even if that page is never opened again.
 try{const d=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});if(localStorage['real:day']&&(localStorage['real:date']??=d)!==d)for(const k of Object.keys(localStorage))if(k.startsWith('real:'))delete localStorage[k]}catch{}
 try { for (const k of ['lang', 'callLang']) if (localStorage[k] === 'or') localStorage[k] = 'od'; } catch { }
-let english = true; try { english = (localStorage.lang || 'en') === 'en'; } catch { }
+let english = true; try { english = (localStorage.page || localStorage.lang || 'en') === 'en'; } catch { }
 const t = x => typeof x === 'string' ? x : english ? x.e : x.h;
 const mine1 = () => { const p = keep.get('profile', {}); return { avatar: 'bablu', voice: 'shubh', ...(p.who && p) }; };      // what this account chose; nothing is anyone's until they sign in
 const face = () => { const i = document.querySelector('#me img'); const m = mine1(); if (i) i.src = m.who && /^[a-z-]+$/.test(m.avatar) ? `/static/a-${m.avatar}.svg` : '/static/i-person.svg'; };
@@ -20,7 +20,7 @@ function speakLang() {
   all('[data-h]').forEach(e => { e.dataset.e ??= e.textContent; e.textContent = english ? e.dataset.e : e.dataset.h; });
   $('#tongue').textContent = english ? 'Hinglish' : 'English'; drawn.forEach(f => f());
 }
-$('#tongue').onclick = () => { english = !english; try { if (english) { localStorage.callLang = localStorage.lang || 'hi'; localStorage.lang = 'en'; } else localStorage.lang = localStorage.callLang || 'hi'; } catch { } speakLang(); };      // the language of the call is not lost by looking at the page in English
+$('#tongue').onclick = () => { english = !english; try { localStorage.page = english ? 'en' : 'hi'; const l = localStorage.lang || 'en'; if (english && l === 'hi') { localStorage.callLang = 'hi'; localStorage.lang = 'en'; } else if (!english && l === 'en') localStorage.lang = localStorage.callLang || 'hi'; } catch { } speakLang(); };      // the language of the call is not lost by looking at the page in English
 try { if (localStorage['real:on']) { all('nav a[href="/app"]').forEach(a => { a.href = '/app?real'; a.dataset.e = 'Today'; a.dataset.h = 'Aaj'; }); const b = $('#go1'), c = $('#go2'); if (b) { b.href = '/app?real'; b.dataset.e = 'Open today’s day'; b.dataset.h = 'Aaj ka din kholiye'; c.href = '/app'; c.dataset.e = 'Try it with pretend money'; c.dataset.h = 'Pretend paise se try kijiye'; } } } catch { }        // back to the day they are in
 all('a[href^="/app"]').forEach(a => a.addEventListener('click', () => { try { localStorage.lang ??= 'en'; } catch { } }));
 // A question with one right answer. A wrong pick explains itself and lets you try again.

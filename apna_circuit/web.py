@@ -84,6 +84,13 @@ class Meter:
             self.total += 1
             return True
 
+    def back(self, who: str) -> None:
+        """Gives a turn back when the thing it was taken for did not happen."""
+        with self.guard:
+            if self.seen.get(who):
+                self.seen[who].pop()
+                self.total -= 1
+
 
 METER = Meter()
 ORDERS = Meter(20, 200)                                # test orders sent to the brokers' test servers
@@ -342,6 +349,10 @@ def run(req: dict, who: str, key: str = "", token: str = "") -> dict:
         OWN_KEY.reset(mark); WORKED.reset(seen)
 
 
+def clean(text) -> str:
+    return re.sub("[\ud800-\udfff]", "", str(text or "")).strip()      # half an emoji cannot be sent on
+
+
 def sound_of(req: dict) -> tuple[bytes, str]:
     data = base64.b64decode(str(req["audio"]), validate=True)
     if len(data) > MAX_SOUND:
@@ -353,7 +364,9 @@ def check_message(req: dict, token: str, who: str = "") -> dict:
     """Typed messages: ten a day for anyone, so a person in a hurry need not sign in first. Twenty a day after signing in,
     and voice too. No limit with their own key. A message we have already judged is free for everyone.
     After that they get the plain rules, and are told so."""
-    said, need = str(req.get("text") or "").strip()[:check.LONG], None
+    said, need = clean(req.get("text")), None
+    if len(said) > check.LONG:
+        raise ValueError("Yeh 2,000 akshar se lamba hai. Do hisson mein check kijiye.")
     live = bool(OWN_KEY.get()) or bool(said) and not req.get("audio") and not req.get("image") and check.known(said)
     if req.get("image"):
         jpeg = base64.b64decode(str(req["image"]), validate=True)
@@ -365,10 +378,13 @@ def check_message(req: dict, token: str, who: str = "") -> dict:
             token = token if left is not None else ""
             if not on or not (GUEST_SHOTS.allow(who) if not token else left is not None and left >= 0 and SHOTS.allow(who)):
                 raise ValueError("Aaj ke free screenshot khatam. Message likh kar check kijiye.")
-        said = read_picture(jpeg)[:check.LONG]
+        said = read_picture(jpeg)
+        cut, half = len(said) > check.LONG, check.LONG // 2 - 2
+        if cut:                                               # the end may hold the demand for money
+            said = said[:half] + "\n…\n" + said[-half:]
         if not said:
             raise ValueError("Is photo mein shabd nahi mile. Message likhiye.")
-        return {"result": {**check.look(said, True), "need": None}}
+        return {"result": {**check.look(said, True), "need": None, "cut": cut}}
     if not live:
         on = app.live() and os.environ.get("LIVE", "on") != "off"
         left = people.take_turn(token) if on else None
@@ -414,7 +430,7 @@ def _run(req: dict, who: str) -> dict:
     v.see(req.get("prices"))
     v.fills = req.get("fills")
     v.day.tick(v.now())
-    said, sound, tidy = str(req.get("text") or "").strip()[:500], None, ""
+    said, sound, tidy = clean(req.get("text"))[:500], None, ""
     out = None
     if path in ("/api/promise", "/api/answer", "/api/pick", "/api/note", *(("/api/say", "/api/pause", "/api/why") if v.real else ())):
         if path == "/api/promise" and q.get("plain"):            # set by hand, with no AI at all
@@ -485,10 +501,13 @@ def _run(req: dict, who: str) -> dict:
     elif path == "/api/agent":
         if v.day.state(v.now()) != "locked":
             raise ValueError("Yeh baatcheet din band hone ke baad khulti hai.")
-        if not agent.setup() or os.environ.get("LIVE", "on") == "off" or TALKS.full(who):
+        if not agent.setup() or os.environ.get("LIVE", "on") == "off" or not TALKS.allow(who):             # taken first, so that many at once cannot pass
             raise ValueError("Seedhi baatcheet abhi band hai.")
-        out = agent.address()
-        TALKS.allow(who)                                       # a talk that could not start is not counted
+        try:
+            out = agent.address()
+        except Exception:
+            TALKS.back(who)                                    # a talk that could not start is not counted
+            raise
     elif path == "/api/heard":                                  # what was said in the live talk, checked with the same words as everywhere else
         out = {"care": talk.is_distress(said)}
         if out["care"] and v.day._last("promise"):
@@ -498,6 +517,8 @@ def _run(req: dict, who: str) -> dict:
             raise ValueError("Pehle apni key daaliye.")
         check_key()
     elif path != "/api/state":
+        if path == "/api/confirm" and "said" in q and v.pending and v.pending[1][:80] != q["said"]:      # another tab changed it: never seal what is not on the screen
+            raise ValueError("Vaada doosre tab mein badal gaya. Phir se boliye ya likhiye.")
         try:
             if not v.do(path, q):
                 raise ValueError("Yeh button yahan nahi hai.")
@@ -535,7 +556,7 @@ class handler(BaseHTTPRequestHandler):
             who = address((self.headers.get("X-Real-Ip") or self.headers.get("X-Forwarded-For") or "?").split(",")[0].strip())
             self.reply(run(req, who, own, (self.headers.get("Authorization") or "").removeprefix("Bearer ").strip()))
         except (Refused, SarvamError) as e:
-            text = str(e) if isinstance(e, Refused) else "Awaaz samajh nahi aayi. Phir se boliye ya likhiye."
+            text = str(e) if isinstance(e, Refused) else "Abhi baat nahi jud paayi. Thodi der mein phir koshish kijiye." if str(e).startswith("Voice Agents") else "Awaaz samajh nahi aayi. Phir se boliye ya likhiye."
             if own and getattr(e, "status", 0) in (401, 402, 403, 429):
                 text = "Sarvam ne aapki key nahi maani. Key ya uske credits dekh lijiye."
             self.reply({"error": text}, 400)
