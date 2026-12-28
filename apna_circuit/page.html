@@ -625,7 +625,7 @@ const pick=act(async()=>{if(ui.picking||ui.call==='talk')return;bell.stop();cons
   const eg=!d.recording&&WEB&&box.get('example');if(!quick)bubble('am','“'+d.said+'”',d.recording?'Aap, aaj subah (aapki awaaz)':eg?'Aap, aaj subah (example ki awaaz)':'Aap, aaj subah');
   if(quick)await spoken;else if(d.recording)await play(WEB?myVoice:'/api/recording');else if(eg)await play(`/static/example-${eg}.mp3`);else await wait(900);if(me!==callId)return;
   if(homeClip){const h=el('div','b am home');h.append(el('small','','Ghar se'),el('span','','Unki awaaz suniye'));$('chat').append(h);h.scrollIntoView({block:'end'});await play(homeClip);if(me!==callId)return}      // never sent anywhere, never copied
-  bubble('us',d.ask.text);ui.set({reply:true});$('answerText').focus();lastSaid=d.ask.voice;nothing=0;more=false;got=first=null;clearTimeout(patience);speak(d.ask);listen(me)},'ringBox');      // its own area, so picking up works even while something else loads
+  bubble('us',d.ask.text);ui.set({reply:true});$('answerText').focus();lastSaid=d.ask.voice;nothing=0;got=first=null;clearTimeout(patience);speak(d.ask);listen(me)},'ringBox');      // its own area, so picking up works even while something else loads
 $('pick').onclick=$('callAgain').onclick=$('callBack').onclick=pick;$('unmute').onclick=()=>{bell.ring(true);$('quiet').hidden=false};$('tryBell').onclick=()=>{if(document.querySelector('button.rec'))return;bell.ring();ui.set({say:'Limit lagne par aisi ghanti bajegi. Nahi sunai di? Phone ki awaaz badhaiye.'})};$('quiet').onclick=()=>{bell.stop();$('quiet').hidden=true;$('pick').focus()};
 // Talking on the call as on a phone: no button, and they may cut in while the app is speaking. The mic light says when it is on.
 // It opens by itself only if this site may already use the mic. Sound goes to Sarvam only after someone speaks.
@@ -634,7 +634,7 @@ let ears=null,lastSaid='',nothing=0,idleMic=0,spokeAt=0,asking=null;const micOff
 function freeSay(t,on){$('freeSay').textContent=t;$('free').classList.toggle('hears',!!on)}
 const FREE='Mic chalu hai. Kabhi bhi boliye, beech mein bhi.';
 function freeShown(){const can=WEB&&!!st?.live&&!!window.Ears&&'AudioWorkletNode'in window;$('free').hidden=!ears;$('recAnswer').hidden=!!ears;$('freeGo').hidden=!can;$('freeGo').textContent=ears?'Mic band kijiye':'Bina button dabaye baat kijiye';if(ears)freeSay(FREE)}
-function earsOff(finish){opening++;clearTimeout(idleMic);const e=ears,some=finish&&e&&ui.call==='talk'&&e.rest();ears=null;e?.close();if(e)loud();freeShown();if(some){if(asking)more=true;else e.give()}else if(got)release();else if(!asking)goOn()}
+function earsOff(finish){opening++;clearTimeout(idleMic);const e=ears,some=finish&&e&&ui.call==='talk'&&(e.rest(),e.due);ears=null;e?.close();if(e)loud();freeShown();if(some){if(!asking)e.give()}else if(got)release();else if(!asking)goOn()}
 const idle=()=>{clearTimeout(idleMic);idleMic=setTimeout(()=>{if(ears&&!ears.hearing&&!playing){earsOff();tell('Mic band kar diya.')}else if(ears)idle()},45000)};      // nobody is speaking: an open mic is not left behind
 async function listen(me,asked){if(!WEB||!st?.live||!window.Ears||ears)return freeShown();
   if(!asked){let may='';try{may=(await navigator.permissions.query({name:'microphone'})).state}catch{}if(may!=='granted'||micOff())return freeShown()}
@@ -642,7 +642,7 @@ async function listen(me,asked){if(!WEB||!st?.live||!window.Ears||ears)return fr
   try{if(navigator.audioSession)navigator.audioSession.type='play-and-record';s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});ctx??=new(window.AudioContext||webkitAudioContext)();await ctx.resume();
     const mine=await Ears.open({ctx,stream:s,talking:()=>{if(playing&&!held)spokeAt=Date.now();return Date.now()-spokeAt<600&&!held},level:l=>$('free').style.setProperty('--lv',Math.min(1,l*7).toFixed(2)),
       start(){hold();clearTimeout(idleMic);freeSay('Sun rahe hain…',true)},short(){if(got)release();else if(!asking)goOn();freeSay(asking?'Ek pal…':FREE);idle()},
-      end(b,over){if(asking){more=true;return freeSay('Ek pal…')}if(got){takeBack(got);first=got;got=null;clearTimeout(patience)}ask(b,over?'over':'free',mine,me)}});
+      end(b,over){if(asking)return freeSay('Ek pal…');if(got){takeBack(got);first=got;got=null;clearTimeout(patience)}ask(b||mine.sound(),over?'over':'free',mine,me)}});
     if(me!==callId||!ui.reply||ears||my!==opening||document.hidden){mine.close();loud();return}ears=mine;idle();freeShown();if(document.activeElement===$('answerText')&&!$('answerText').value)$('talkTitle').focus({preventScroll:true})      // no keyboard over the words when nobody needs to type
   }catch(e){s?.getTracks().forEach(t=>t.stop());loud();freeShown();if(asked)fail(e.name==='NotAllowedError'?'Is site ke liye mic band hai. Browser ki settings mein allow kijiye, ya likh kar bataiye.':'Mic nahi mila. Aap likh kar bhi aage badh sakte hain.')}}
 $('freeGo').onclick=()=>{const on=!!ears;try{if(on)localStorage.freeMic='off';else delete localStorage.freeMic}catch{}if(on)earsOff(true);else{nothing=0;if($('recAnswer').classList.contains('rec'))return endRec();listen(callId,true)}};
@@ -650,28 +650,31 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)earsOff(tru
 // Whatever they said is always sent, and a cry for help in it is answered at once. Nothing is cancelled.
 // If they were still speaking when an ordinary answer came, that answer waits: a noise lets it out, and more words are asked again together with the first ones.
 // The day is kept in this browser, so an answer that was put back never happened, and it costs no turn.
-let more=false,got=null,first=null,patience=0;
+let got=null,first=null,patience=0;
 function takeBack(g){if(blob===g.after){blob=g.before;box.set('day',blob)}}
-function release(){const g=got;got=null;clearTimeout(patience);if(g){g.mine.answered();answered(g.d)}}
+function release(late){const g=got;got=null;clearTimeout(patience);if(g){g.mine.answered();answered(g.d,late===true)}}
 function ask(b,free,mine,me){const own=asking={mine};own.job=(async()=>{freeSay('Ek pal…');const think=thinking2();let d=null,wrong=null;
   for(let i=0;i<2&&!d;i++)try{d=await webCall('/api/answer?free='+free,b,own)}catch(e){wrong=e;if(me!==callId)break}
   think.remove();asking=null;own.d=d;if(me!==callId)return;const early=first,back=()=>{blob=early.after;box.set('day',blob);answered(early.d)};first=null;
-  if(!d){mine.answered();more=false;fail(wrong?.message||'Kuch gadbad hui.');if(early)back();else goOn()}      // the first part was understood, so its answer still comes
-  else if(d.kind==='distress'){more=false;mine.answered();answered(d)}
-  else if(more){more=false;if(!d.again){takeBack(own);first=own}mine.give()}
+  if(!d&&mine.due){if(early)first=early;mine.give()}      // that piece could not be sent. The next one still goes
+  else if(!d){mine.answered();fail(wrong?.message||'Kuch gadbad hui.');if(early)back();else goOn()}      // the first part was understood, so its answer still comes
+  else if(d.kind==='distress'){mine.answered();answered(d)}
+  else if(mine.due){if(!d.again){takeBack(own);first=own}mine.give()}
   else if(d.again){mine.answered();if(early)back();else goOn();if(++nothing>3){earsOff(true);fail('Yahan shor zyada hai, isliye mic band kar diya. Button dabakar boliye.')}}
-  else if(ears===mine&&mine.hearing){got=own;patience=setTimeout(release,6000)}
+  else if(ears===mine&&mine.hearing){got=own;patience=setTimeout(()=>release(true),6000)}
   else{mine.answered();answered(d)}
   if(ears===mine&&!asking){if(!mine.hearing)freeSay(FREE);idle()}})()}
 function thinking2(){const think=el('div','b us think','Ek pal…');$('chat').append(think);think.scrollIntoView({block:'end'});return think}
-function answered(d){if(!ui.reply&&d.kind!=='distress')return;nothing=0;hush();bubble('me',d.said);reply(d)}
+function answered(d,late){if(!ui.reply&&d.kind!=='distress')return;nothing=0;hush();bubble('me',d.said);reply(d,late)}
 const send=body=>act(async()=>{const me=callId;hush();const think=thinking2();tell(PAGE_EN()?'One moment':'Ek pal');const d=await post('/api/answer',body).finally(()=>think.remove());if(me!==callId)return;$('answerText').value='';answered(d)},'reply')();
-function reply(d){bubble('us',d.text);$('chat').querySelectorAll('.did').forEach(x=>x.remove());if(d.work)$('chat').append(work(d,1));if(d.done){const n=d.kind!=='distress'&&THEN[box.get('then')];if(n)bubble('us',n[1]);ui.set({reply:false});earsOff(d.kind!=='distress'&&ears?.hearing);$('hang').textContent=d.kind==='distress'?'Theek hai':'Call khatam';$('hang').focus()}lastSaid=d.voice;if(!ears?.hearing)speak(d)}
+function reply(d,late){bubble('us',d.text);$('chat').querySelectorAll('.did').forEach(x=>x.remove());if(d.work)$('chat').append(work(d,1));if(d.done){const n=d.kind!=='distress'&&THEN[box.get('then')];if(n)bubble('us',n[1]);ui.set({reply:false});earsOff(d.kind!=='distress'&&ears?.hearing);$('hang').textContent=d.kind==='distress'?'Theek hai':'Call khatam';$('hang').focus()}lastSaid=d.voice;if(late||!ears?.hearing)speak(d)}
 recorder($('recAnswer'),'Jawab boliye',b=>st.live?send(b):(fail('Demo mode sun nahi sakta. Apna jawab likhiye.'),$('answerText').focus()));
 // A spoken answer that is still being worked out comes first, so nothing in it is missed.
-async function typed(t){const me=callId,e=ears;if(e?.rest()){if(asking)more=true;else e.give()}e?.wait(true);release();while(asking&&me===callId)await asking.job;if(me===callId&&!web?.care){$('answerText').value='';await send(t)}e?.wait(false);if(e&&ears===e){freeSay(FREE);idle()}}
+async function typed(t){const me=callId,e=ears;if(e){e.rest();if(e.due&&!asking)e.give()}release();let helped=false;while(asking&&me===callId){const a=asking;await a.job;helped=a.d?.kind==='distress'}if(me===callId&&!helped)await send(t)}
+// They hung up with words that were not sent yet: those are still looked at, and the helpline is on the closed screen if it is needed.
+function lastWords(){const e=ears,busy=asking;if(!e)return;e.rest();if(!e.due)return;const go=()=>e.due&&webCall('/api/answer?free=free',e.sound()).then(go);Promise.resolve(busy?.job).then(go).catch(()=>{})}
 $('typeAnswer').onsubmit=e=>{e.preventDefault();dropRec();const t=$('answerText').value.trim();if(t)typed(t)};
-$('hang').onclick=()=>{if(Date.now()-(pick.at||0)<1000)return;dropRec();hush();ui.endCall();earsOff();$('hang').textContent='Call band karein';draw(st);const t=$(st.state==='locked'?'lockTitle':'callAgain');t.tabIndex=st.state==='locked'?-1:0;t.focus({preventScroll:true})};
+$('hang').onclick=()=>{if(Date.now()-(pick.at||0)<1000)return;dropRec();hush();lastWords();ui.endCall();earsOff();$('hang').textContent='Call band karein';draw(st);const t=$(st.state==='locked'?'lockTitle':'callAgain');t.tabIndex=st.state==='locked'?-1:0;t.focus({preventScroll:true})};
 
 async function loop(){for(;;){try{if(WEB){if(!web)await webCall('/api/state');else webBeat();draw(web)}else{const r=await fetch('/api/state');draw(await r.json())}$('away').hidden=true}catch{$('pill').textContent='Server se baat nahi ho rahi';$('pill').className='pill bad';$('away').hidden=!!st}await wait(1000)}}
 addEventListener('pageshow',e=>{if(e.persisted&&WEB)location.reload()});      // the Back button can bring back an old copy of this page. The saved day is the true one

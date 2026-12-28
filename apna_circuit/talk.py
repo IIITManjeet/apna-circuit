@@ -76,10 +76,10 @@ def is_echo(said: str, last: str) -> bool:
     if len(a) < 6 or not b or is_distress(said) or len(said.split()) < 4 and (STOP.fullmatch(said.strip()) or guess(said)["excuse"] != "other"):
         return False
     inside = lambda whole: sum(m.size for m in SequenceMatcher(None, a, whole, autojunk=False).get_matching_blocks() if m.size > 2) / len(a) > 0.85
-    ours = plain(re.sub(r"“[^”]*”", " ", last))
-    run = SequenceMatcher(None, a, ours, autojunk=False).find_longest_match(0, len(a), 0, len(ours)).size
-    if run >= 12 and run > 0.4 * len(a):                       # a long piece of our own sentence, word for word. The quote after it may come back in another script
-        return True
+    for quote in re.finditer(r"“[^”]*”", last):                 # our sentence that leads up to the quote. The quote itself may come back in another script
+        lead = plain(last[:quote.start()])
+        if any(lead.endswith(a[:k]) for k in range(min(len(a), len(lead)), 11, -1)):
+            return True
     return inside(b) and not inside(theirs)                    # their own reason, quoted by the app, is theirs to say again
 
 

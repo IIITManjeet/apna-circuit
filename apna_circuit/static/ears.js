@@ -55,21 +55,25 @@
     return () => { node.port.onmessage = null; from.disconnect(); node.disconnect(); };
   }
   // Hands-free: start() when they begin, short() if it was nothing, end(sound, over) with everything they have said since the last answer.
-  // What they said is kept until answered() is called, so a sentence with a pause in it can be asked again as one. Never more than 27 seconds.
+  // What they said is kept in pieces until answered() is called, so a sentence with a pause in it can be asked again as one.
+  // A piece that was not sent yet is never dropped. One request holds at most 27 seconds, because Saaras hears up to 30.
+  const MOST = 1350, size = a => a.reduce((n, p) => n + p.x.length, 0);
   async function open({ ctx, stream, talking, start, short, end, level }) {
-    const judge = Judge(), before = [], said = []; let busy = false, kept = [], over = false;
-    const give = () => end(wav(kept, ctx.sampleRate), over);
+    const judge = Judge(), before = [], said = []; let kept = [], over = false;
+    const keepIt = () => { if (!kept.length) over = judge.over; kept.push({ x: said.splice(0), sent: false }); };
+    const sound = () => { if (size(kept) > MOST) kept = kept.filter(p => !p.sent); const go = []; for (const p of kept) { if (go.length && size(go) + p.x.length > MOST) break; go.push(p); } go.forEach(p => { p.sent = true; }); return wav(go.flatMap(p => p.x), ctx.sampleRate); };
+    const give = () => end(sound(), over);
     const stop = await follow(ctx, stream, x => {
-      const l = loudness(x); level?.(l); if (busy) return;
+      const l = loudness(x); level?.(l);
       const what = judge.take(l, talking());
       if (judge.on || what) { if (what === 'start') said.push(...before.splice(0)); said.push(x); }
       else { before.push(x); if (before.length > 25) before.shift(); }
       if (what === 'start') start();
       if (what === 'short') { said.length = 0; short(); }
-      if (what === 'end') { if (!kept.length) over = judge.over; if (kept.length + said.length > 1350) kept = []; kept.push(...said.splice(0)); give(); }
+      if (what === 'end') { keepIt(); end(null, over); }
     });
-    return { get hearing() { return judge.on; }, give, answered() { kept = []; }, wait(yes) { busy = yes; judge.reset(); before.length = said.length = 0; },
-      rest() { const some = judge.on && said.length > 0; if (some) { if (kept.length + said.length > 1350) kept = []; kept.push(...said.splice(0)); } return some; }, close() { stop(); stream.getTracks().forEach(t => t.stop()); } };
+    return { get hearing() { return judge.on; }, get due() { return kept.some(p => !p.sent); }, give, sound, answered() { kept = kept.filter(p => !p.sent); },
+      rest() { if (judge.on && said.length) keepIt(); }, close() { stop(); stream.getTracks().forEach(t => t.stop()); } };
   }
   // For a recording started with a tap: shows that the microphone hears them, and says when they have gone quiet.
   async function watch({ ctx, stream, level, quiet, after = 2200 }) {

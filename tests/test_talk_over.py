@@ -281,3 +281,63 @@ def test_long_real_speech_is_not_cut_and_never_longer_than_saaras_can_hear(call,
     long = [len(s[1]) / 32000 for s in said["sent"]]
     assert len(long) == 2 and all(13 < x < 28 for x in long), long
     assert tab.locator("#chat .b.me").count() >= 1 and not tab.wrong
+
+
+def test_a_cry_said_while_the_first_piece_waits_survives_a_failure_and_hanging_up(call):
+    go, said = call
+    reply_by_turn(said, [(2, None), (3, None), (0, CRY)])
+    helped(go([(3, False), (1.2, True), (2, False), (1.5, True), (40, False)]))
+
+
+def test_a_cry_that_waited_when_they_hung_up_is_still_seen(call):
+    go, said = call
+    reply_by_turn(said, [(6, "ek aur trade leta hoon"), (0, CRY)])
+    tab = go([(3, False), (1.2, True), (2, False), (1.2, True), (40, False)])
+    tab.wait_for_function("asking && asking.mine.due", timeout=20000)
+    tab.click("#hang")
+    tab.wait_for_selector("#care:visible, #careNow:visible", timeout=20000)
+    assert not tab.wrong
+
+
+def test_after_one_cry_the_next_call_still_listens_to_typing_and_to_speech(call):
+    go, said = call
+    reply_by_turn(said, [(0, CRY), (0, CRY)])
+    tab = go([(3, False), (1.2, True), (60, False)])
+    helped(tab)
+    tab.click("#hang")
+    tab.evaluate("pick()")
+    tab.wait_for_selector("#answerText:visible")
+    tab.wait_for_timeout(1200)
+    tab.fill("#answerText", "ek aur trade leta hoon")
+    tab.press("#answerText", "Enter")
+    tab.wait_for_selector("#chat .b.me", timeout=15000)
+    tab.fill("#answerText", CRY)
+    tab.press("#answerText", "Enter")
+    helped(tab)
+
+
+def test_a_cry_spoken_while_a_typed_answer_is_worked_out_is_heard(call):
+    import time as t
+    go, said = call
+    real = sarvam._post
+
+    def post(path, **kw):
+        if path == "/v1/chat/completions" and t.time() > post.after:
+            t.sleep(5)
+        return CRY and {"transcript": CRY} if path == "/speech-to-text" else real(path, **kw)
+    post.after = t.time() + 10**6
+    sarvam._post = post
+    tab = go([(5, False), (1.5, True), (60, False)])
+    tab.wait_for_selector("#free:visible")
+    post.after = 0
+    tab.fill("#answerText", "ek aur trade leta hoon")
+    tab.press("#answerText", "Enter")
+    helped(tab)
+
+
+def test_a_piece_that_was_not_sent_is_never_dropped(call):
+    go, said = call
+    reply_by_turn(said, [(33, "ek aur trade leta hoon"), (0, "aur bhi"), (0, CRY), (0, CRY)])
+    tab = go([(2, False), (10, True), (2, False), (10, True), (2, False), (10, True), (60, False)])
+    tab.wait_for_timeout(45000)                               # the first answer takes 33 seconds
+    helped(tab)
