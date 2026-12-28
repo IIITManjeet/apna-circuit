@@ -137,7 +137,7 @@ The pause is only a suggestion. Your own limit is what closes the day, and then 
 | Test | Result |
 |---|---|
 | 50 messages we wrote after its thresholds were fixed | 30 of 30 scams caught, 3 of 20 ordinary ones flagged. With the rules of 28 December, the same replies give 30 of 30 and 1 of 20 |
-| 101 new messages, 98 of them by an AI tester that had not seen the checker: 67 scams, 34 ordinary ones | First run: 61 scams caught, 4 ordinary ones flagged. We then added a question about fear (police, power cut, a relative in trouble): 65 caught, 0 flagged. We tuned on these |
+| 101 new messages, 98 of them by an AI tester that had not seen the checker: 67 scams, 34 ordinary ones | First run: 61 scams caught, 4 ordinary ones flagged. We then added a question about fear (police, power cut, a relative in trouble): in the last run, 67 caught, 1 flagged. We tuned on these |
 | [40 messages](tools/messages40.json) by an AI tester that had not seen the checker | 19 of 20 scams caught, 3 of 20 ordinary ones flagged |
 | 12 lines about past trades: 5 languages and Hinglish, number words, an open trade, a plan, and a line that tries to give orders. Then 5 of them spoken by AI voices | 17 of 17 right. We wrote them ourselves |
 | 26 answers in 6 languages, sorted by Sarvam-105B | 26 of 26 right |

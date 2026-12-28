@@ -135,8 +135,10 @@ def find(text: str, prompt: str = PROMPT) -> tuple[list[int], int, str]:
         except (SarvamError, ValueError, KeyError, TypeError):
             again = ([], 0, "")                                          # the first answer still stands
         rest = iter(again[0])
-        if len(dropped(again[0], text)) < len(dropped(trades, text)) and all(x in rest for x in trades):       # every trade from the first answer, same side, same order
+        if len(dropped(again[0], text)) < len(dropped(trades, text)) and all(x in rest for x in trades if x):       # every amount from the first answer, same side, same order
             trades, missing, gist = again
+    if trades and not any(trades) and len(dropped(trades, text)) > 1:        # "1200 2500 1800 ka loss" is not one trade that ended even: ask, never show a zero
+        trades, missing = [], 1
     if not trades and not missing and not re.search(OPEN, text, re.I) and (english := in_english(text, "auto")):
         trades, missing, more = results(_ask(prompt, f"{text}\n\n(The same in English, to help you: {english})", "told", SCHEMA), f"{text} {english}")
         gist = gist or more

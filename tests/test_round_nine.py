@@ -306,3 +306,12 @@ def test_a_change_names_its_entry_and_is_refused_if_the_list_moved(monkeypatch):
     assert results(r) == [-100, 500, -300, -999] and r["view"]["changes"] == 1
     r = go("/api/undo", nth=1, was=5000)
     assert "List badal" in r["refused"] and results(r) == [-100, 500, -300, -999] and r["view"]["changes"] == 1
+
+
+def test_several_written_losses_never_become_a_zero(monkeypatch):
+    item = lambda *a: json.dumps({"trades": [{"outcome": "even" if not x else "loss", "rupees": abs(x) or None} for x in a], "gist": ""})
+    line, answers = "1200 2500 1800 ka loss", [item(0), item(-1200, -2500, -1800)]
+    monkeypatch.setattr(told, "_ask", lambda *a, **k: answers.pop(0))
+    assert told.find(line)[0] == [-1200, -2500, -1800]
+    answers[:] = [item(0), item(0)]
+    assert told.find(line)[:2] == ([], 1)
