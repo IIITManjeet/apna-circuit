@@ -13,3 +13,8 @@ for tag,L in (("SCAM",S),("FINE",H)):
     R=list(ThreadPoolExecutor(3).map(one,L)); n={k:sum(r["level"]==k for r in R) for k in("stop","slow","none","unsure")}; print(tag,n,"no ai",sum(not r["ai"] for r in R))
     for x,r in zip(L,R):
         if (tag=="SCAM")==(r["level"] in("none","unsure")): print("  ",x[0],r["level"],[s["sign"] for s in r["signs"]],x[1][:70])
+
+for i in ("bank4","cou1","fd1","work1","emp1","ele1","kyc"):
+    for x in H:
+        if x[0]==i:
+            a=check.KEPT.get(check.hidden(x[1])); print(i,{k:(round(float(v["noul"]),2) if "noul" in v else v.get("choice")) for k,v in a.items() if isinstance(v,dict) and ("noul" in v and float(v["noul"])>.15 or "choice" in v)})
