@@ -440,6 +440,8 @@ def _run(req: dict, who: str) -> dict:
         if path == "/api/pause" and q.get("sign") not in told.SIGNS:
             raise ValueError("Abhi rukne ki baat nahi hai.")
         v.spend()
+        if path in ("/api/answer", "/api/say", "/api/why") and req.get("audio") and req.get("live") and not v.live():      # the voice was heard by nobody: say why
+            raise ValueError(OVER)
         if path == "/api/promise" and not q.get("plain") and req.get("live") and not v.live():      # never make up a promise for someone who spoke one
             raise ValueError(OVER)
         if path != "/api/pick" and req.get("audio"):
@@ -460,7 +462,7 @@ def _run(req: dict, who: str) -> dict:
             losses = int(number)
             out = v.hear_promise(said, sound, losses, q.get("why", "").strip()[:150], q.get("lang", "hi"), q.get("voice", "shubh"))
         elif path == "/api/pick":
-            out = v.pick()
+            out = v.pick(q.get("typed") == "1")
         elif path == "/api/say":
             if not said:
                 raise ValueError("Kuch sunai nahi diya. Phir boliye, ya rakam likhiye.")
