@@ -1,0 +1,129 @@
+{
+ "vector length": 256,
+ "same mistake": {
+  "median": 0.968,
+  "lowest": 0.943
+ },
+ "different mistake": {
+  "median": 0.83,
+  "highest": 0.923
+ },
+ "closest note is the same mistake": {
+  "raw note": 11,
+  "English line": 18,
+  "pattern and English line": 23,
+  "of": 23
+ },
+ "limits": {
+  "0.76": "20 of 20 right, 231 of 233 wrong",
+  "0.78": "20 of 20 right, 226 of 233 wrong",
+  "0.8": "20 of 20 right, 201 of 233 wrong",
+  "0.82": "20 of 20 right, 146 of 233 wrong",
+  "0.84": "20 of 20 right, 94 of 233 wrong",
+  "0.86": "20 of 20 right, 55 of 233 wrong",
+  "0.88": "20 of 20 right, 30 of 233 wrong",
+  "0.9": "20 of 20 right, 10 of 233 wrong",
+  "0.92": "20 of 20 right, 1 of 233 wrong",
+  "0.94": "20 of 20 right, 0 of 233 wrong",
+  "0.96": "13 of 20 right, 0 of 233 wrong",
+  "0.98": "3 of 20 right, 0 of 233 wrong"
+ },
+ "pattern right": "23 of 23",
+ "pattern wrong": [],
+ "highest wrong pairs": [
+  [
+   0.923,
+   false,
+   "Wanted my money back after the first loss, so I kept trading",
+   "gir raha tha toh aur khareed ke average kiya"
+  ],
+  [
+   0.917,
+   false,
+   "2 loss ke baad gussa aa gaya, wapas laane ke liye double lot le liya",
+   "gir raha tha toh aur khareed ke average kiya"
+  ],
+  [
+   0.914,
+   false,
+   "Wanted my money back after the first loss, so I kept trading",
+   "stop loss nahi lagaya tha, sochta raha wapas aayega"
+  ],
+  [
+   0.913,
+   false,
+   "पहिला लॉस झाल्यावर तो भरून काढण्यासाठी लगेच दुसरा ट्रेड घेतला",
+   "gir raha tha toh aur khareed ke average kiya"
+  ],
+  [
+   0.911,
+   false,
+   "2 loss ke baad gussa aa gaya, wapas laane ke liye double lot le liya",
+   "Kept adding to my losing position to lower the average"
+  ],
+  [
+   0.91,
+   false,
+   "இழந்த பணத்தை மீட்க உடனே இன்னொரு டிரேட் எடுத்தேன்",
+   "gir raha tha toh aur khareed ke average kiya"
+  ]
+ ],
+ "whole note, seconds": 0.74,
+ "news": [
+  [
+   "RBI",
+   "2026-12-28",
+   "RBI releases ‘Statistical Tables Relating to Banks in India: 2025-26’",
+   "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64264"
+  ],
+  [
+   "RBI",
+   "2026-12-28",
+   "Report on Trend and Progress of Banking in India 2025-26",
+   "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64263"
+  ],
+  [
+   "SEBI",
+   "2026-12-23",
+   "Framework for deployment of funds by Clearing Corporations",
+   "https://www.sebi.gov.in/legal/circulars/dec-2026/framework-for-deployment-of-funds-by-clea"
+  ],
+  [
+   "SEBI",
+   "2026-12-22",
+   "Key decisions taken in the SEBI Board Meeting dated 22nd December, 2026",
+   "https://www.sebi.gov.in/media-and-notifications/press-releases/dec-2026/key-decisions-take"
+  ],
+  [
+   "SEBI",
+   "2026-12-21",
+   "Cautionary Notice to Public regarding unregulated platforms offering fractional ownerships",
+   "https://www.sebi.gov.in/media-and-notifications/press-releases/dec-2026/cautionary-notice-"
+  ]
+ ],
+ "lines": [
+  "tried to recover previous losses by increasing position size",
+  "kept trading to recover an earlier loss",
+  "Tried to win back lost money by taking another trade.",
+  "The trader took a second trade to recover a prior loss",
+  "held onto losing trade hoping for recovery",
+  "moved stop loss lower hoping position would reverse",
+  "held a losing trade hoping it would turn",
+  "followed a recommendation from a group or channel without checking",
+  "bought an option based on a friend's recommendation",
+  "Followed a recommendation from an online video.",
+  "Bought an option close to expiry causing premium decay",
+  "option lost value as time passed before expiry",
+  "Held position until expiry without managing time decay",
+  "bought at peak after noticing fast price movement",
+  "Jumped into the trade after the price had already moved significantly",
+  "Bet too much money on a single trade",
+  "position was too large for their money",
+  "bought more to recover a falling price",
+  "buying more of a losing position to reduce the average cost",
+  "did not understand the option product",
+  "sold an option without knowing the potential loss",
+  "took excessive trades due to boredom",
+  "took excessive trades leading to high costs"
+ ]
+}
