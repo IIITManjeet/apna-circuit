@@ -51,7 +51,7 @@ No sign-in, no microphone needed:
 
 There are 8 free turns with Sarvam in each practice day and 30 in a real day. A promise, picking up the call and each answer use one turn each. There is also a limit for each internet address and a daily total for everyone. After that, typed words are matched by simple rules, or you can add your own Sarvam key.
 
-**730+ automated tests** run on every change. When Sarvam cannot be reached, you can still set a limit by hand. The lock and the 1930 fraud helpline steps still work, and a check says that it was not done properly.
+**780+ automated tests** run on every change. When Sarvam cannot be reached, you can still set a limit by hand. The lock and the 1930 fraud helpline steps still work, and a check says that it was not done properly.
 
 ## 2. What is different
 
@@ -137,7 +137,7 @@ The pause is only a suggestion. Your own limit is what closes the day, and then 
 | Test | Result |
 |---|---|
 | 50 messages we wrote after its thresholds were fixed | 30 of 30 scams caught, 3 of 20 ordinary ones flagged. With the rules of 28 December, the same replies give 30 of 30 and 1 of 20 |
-| 101 new messages, 98 of them by an AI tester that had not seen the checker: 67 scams, 34 ordinary ones | First run: 61 scams caught, 4 ordinary ones flagged. We then added a question about fear (police, power cut, a relative in trouble): 65 caught, 0 flagged. We tuned on these |
+| 101 new messages, 98 of them by an AI tester that had not seen the checker: 67 scams, 34 ordinary ones | First run: 61 scams caught, 4 ordinary ones flagged. We then added a question about fear (police, power cut, a relative in trouble): in the last run, 67 caught, 1 flagged. We tuned on these |
 | [40 messages](tools/messages40.json) by an AI tester that had not seen the checker | 19 of 20 scams caught, 3 of 20 ordinary ones flagged |
 | 12 lines about past trades: 5 languages and Hinglish, number words, an open trade, a plan, and a line that tries to give orders. Then 5 of them spoken by AI voices | 17 of 17 right. We wrote them ourselves |
 | 26 answers in 6 languages, sorted by Sarvam-105B | 26 of 26 right |
@@ -149,7 +149,7 @@ The pause is only a suggestion. Your own limit is what closes the day, and then 
 | [24 lines of despair and 16 ordinary bad-day lines](tools/despair.json). We tuned on these | Help shown for all 24, and for none of the 16. Outside Hindi and English, native speakers still have to check the words |
 | 16 of the 40 trade sentences above, spoken aloud by AI voices | 15 fully right, about 1.3 seconds after the person stops |
 | Six sample chat screenshots | All read correctly. Five of five scams caught, the family chat was not flagged |
-| Fifty-three AI testers, in ten rounds, told to break the app and our claims | They found real bugs, and some claims here that were too strong. We fixed the serious ones and corrected the claims ([#9](https://github.com/IIITManjeet/apna-circuit/pull/9), [#10](https://github.com/IIITManjeet/apna-circuit/pull/10), [#11](https://github.com/IIITManjeet/apna-circuit/pull/11), [#16](https://github.com/IIITManjeet/apna-circuit/pull/16), [#30](https://github.com/IIITManjeet/apna-circuit/pull/30), [#34](https://github.com/IIITManjeet/apna-circuit/pull/34)) |
+| Fifty-seven AI testers, in eleven rounds, told to break the app and our claims | They found real bugs, and some claims here that were too strong. We fixed the serious ones and corrected the claims ([#9](https://github.com/IIITManjeet/apna-circuit/pull/9), [#10](https://github.com/IIITManjeet/apna-circuit/pull/10), [#11](https://github.com/IIITManjeet/apna-circuit/pull/11), [#16](https://github.com/IIITManjeet/apna-circuit/pull/16), [#30](https://github.com/IIITManjeet/apna-circuit/pull/30), [#34](https://github.com/IIITManjeet/apna-circuit/pull/34)) |
 
 These sets are small, and an AI helped to write them. Real scams may be harder.
 

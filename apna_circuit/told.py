@@ -60,6 +60,9 @@ def results(content: str, text: str) -> tuple[list[int], int, str]:
             out.append(-abs(n) if t["outcome"] == "loss" else abs(n))
     if len(out) == 1 and not missing and re.search(OPEN, text, re.I) and len(given(text)) < 2:       # the only amount is on a position still open
         out = []
+    each = [n for n in given(text) if n >= 50]
+    if len(out) == 1 and not missing and len(each) > 1 and abs(out[0]) == sum(each) and not PRICE.search(text):      # "500, 700 aur 900 ka nuksaan" was added up: they are three losses
+        out = [n if out[0] > 0 else -n for n in each]
     many = MANY.search(text)
     if many and len(out) == 1 and not missing and TOTAL.search(text):      # "do trade, kul 900 ka loss": each trade must count, so the total is shared out
         n = COUNTS.get(many[1].lower()) or int(many[1])
@@ -102,7 +105,7 @@ def guess(text: str) -> tuple[list[int], int, str]:
     if len(n) == 1 and loss != gain and not odd and 0 < n[0] <= MOST:
         return [-n[0] if loss else n[0]], 0, ""
     parts = [x for x in PIECES.split(text) if x.strip()]
-    if 1 < len(parts) <= 20:                                             # "600 lost, then 900 profit": each piece has one amount and one plain word, or nothing is guessed
+    if 1 < len(parts) <= 20 and not PRICE.search(text):                                             # "600 lost, then 900 profit": each piece has one amount and one plain word, or nothing is guessed
         each = [guess(x) for x in parts]
         if all(len(a) == 1 for a, _, _ in each):
             return [a[0] for a, _, _ in each], 0, ""
@@ -135,8 +138,10 @@ def find(text: str, prompt: str = PROMPT) -> tuple[list[int], int, str]:
         except (SarvamError, ValueError, KeyError, TypeError):
             again = ([], 0, "")                                          # the first answer still stands
         rest = iter(again[0])
-        if len(dropped(again[0], text)) < len(dropped(trades, text)) and all(x in rest for x in trades):       # every trade from the first answer, same side, same order
+        if len(dropped(again[0], text)) < len(dropped(trades, text)) and all(x in rest for x in trades if x):       # every amount from the first answer, same side, same order
             trades, missing, gist = again
+    if trades and not any(trades) and len(dropped(trades, text)) > 1:        # "1200 2500 1800 ka loss" is not one trade that ended even: ask, never show a zero
+        trades, missing = [], 1
     if not trades and not missing and not re.search(OPEN, text, re.I) and (english := in_english(text, "auto")):
         trades, missing, more = results(_ask(prompt, f"{text}\n\n(The same in English, to help you: {english})", "told", SCHEMA), f"{text} {english}")
         gist = gist or more
@@ -147,6 +152,8 @@ def find(text: str, prompt: str = PROMPT) -> tuple[list[int], int, str]:
 def take(text: str, online: bool, run, any_day: bool = False) -> dict:
     """`run` starts a job in another thread. `any_day`: they may be talking about an earlier day."""
     text, sign, care, vector, down = text.strip()[:500], None, talk.is_distress(text), None, False
+    if care:                                                             # plain words of despair: the helpline must not wait for a model
+        return {"text": text, "trades": guess(text)[0], "missing": 0, "sign": None, "care": True, "vector": None}
     if online:
         sent = check.personal(text)
         found = run(find, sent, ANY_DAY if any_day else PROMPT)

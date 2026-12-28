@@ -33,7 +33,7 @@ LINE = {"revenge": 0.7, "big": 0.76}      # the others: 0.85. From 24 marked rea
 def take(text: str, online: bool) -> dict:
     text = text.strip()[:check.LONG]
     care, seen = talk.is_distress(text), {}
-    if online:
+    if online and not care:                                          # plain words of despair do not wait for a model
         try:
             ask = {"danger": RISK, "exit": EXIT, **{k: q for k, (q, _, _) in SIGNS.items()}}
             seen = {k: float(v["noul"]) for k, v in judge(check.hidden(text), {k: {"type": "noul", "instructions": q} for k, q in ask.items()}).items()}

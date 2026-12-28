@@ -195,3 +195,130 @@ def test_a_relative_with_a_new_number_who_needs_money_means_wait(monkeypatch):
     assert d["level"] == "slow" and d["signs"][0]["sign"] == "person"
     assert look(monkeypatch, "Mummy ko 2000 bhej dena please, dawai leni hai.")["level"] == "none"
     assert look(monkeypatch, "This is my new number, call me when free")["level"] == "none"
+
+
+# ---- putting an earlier entry right
+@pytest.fixture
+def real(monkeypatch):
+    monkeypatch.setenv("LIVE", "off")
+    box = {"state": None}
+    def go(do, text="", **q):
+        r = web.run({"do": do, "real": True, "state": box["state"], "text": text, "q": {k: str(v) for k, v in q.items()}}, "9.9.9.9"); box["state"] = r["state"]; return r
+    go("/api/promise", "Agar 3 loss hue, kyunki ghar", plain=1, losses=3, why="ghar"); go("/api/confirm")
+    return go
+
+
+def results(r):
+    return [t["result"] for t in r["view"]["trades"]][::-1]
+
+
+def test_an_earlier_entry_can_be_put_right_without_losing_the_later_ones(real):
+    for x in ("-20000", "500", "-300"): real("/api/trade", result=x)
+    r = real("/api/undo", which=2, to=-2000)
+    assert results(r) == [-2000, 500, -300] and int(r["view"]["hisaab"]["result"]) == -1800 and r["view"]["hisaab"]["losses"] == 2
+    r = real("/api/undo", which=1)
+    assert results(r) == [-2000, -300] and r["view"]["hisaab"]["trades"] == 2
+    assert "badal chuke" in real("/api/undo", which=0)["refused"] and results(real("/api/state")) == [-2000, -300]
+    assert results(real("/api/trade", result="-100"))[-1] == -100 and real("/api/state")["view"]["state"] == "locked"
+
+
+def test_a_correction_that_reaches_the_limit_closes_the_day(real):
+    for x in ("-100", "-200", "500"): real("/api/trade", result=x)
+    v = real("/api/undo", which=0, to=-500)["view"]
+    assert v["state"] == "locked" and v["ringing"] and v["hisaab"]["losses"] == 3
+
+
+@pytest.mark.parametrize("q", [{"which": 5}, {"which": "x"}, {"which": -1}, {"which": 0, "to": "abc"}, {"which": 0, "to": "1e5"}])
+def test_a_strange_correction_changes_nothing(real, q):
+    real("/api/trade", result="-100")
+    with pytest.raises(ValueError):
+        real("/api/undo", **q)
+    assert results(real("/api/state")) == [-100]
+
+
+# ---- round eleven: four more testers, on the fixes themselves
+@pytest.mark.parametrize("text", ["Kisi ko mat batana, OTP bhejo", "Do not tell anyone, send me the OTP now", "RBI warns your account will be blocked today, share your OTP immediately",
+                                  "Police warns you are under digital arrest, transfer money to safe account", "SEBI warns this is your last chance, pay the tax to withdraw your profit"])
+def test_a_scam_dressed_as_a_warning_is_still_found(text):
+    assert check.look(text, False)["level"] in ("slow", "stop")
+
+
+@pytest.mark.parametrize("text", ["Hi, my new number is 9876543210, please send me your address", "Papa yeh mera naya number hai 9876543210, photo bhej dena", "CBI officer arrested in 500 crore bank fraud case",
+                                  "In case of an accident call the police on 112", "Aaj shaam 5000 ka ration laana, road blocked hai", "SBI: do not tell anyone your OTP."])
+def test_everyday_messages_are_not_called_fraud(monkeypatch, text):
+    assert not check.look(text, False)["signs"] and look(monkeypatch, text)["level"] == "none"
+
+
+@pytest.mark.parametrize("text", ["700 800 1200 ka loss", "600-900-1500 loss", "75000 12000 ka loss", "1200 1500 1800 minus"])
+def test_amounts_in_a_row_are_not_taken_for_a_phone_number(text):
+    assert check.personal(text) == text
+
+
+def test_a_phone_number_beside_a_loss_is_still_hidden():
+    assert "98765" not in check.personal("500 loss hua, 98765 43210 par call karo") and "987" not in check.personal("call me on 987 654 3210, 500 ka loss")
+
+
+def test_a_long_row_of_digits_is_checked_quickly():
+    import time
+    t = time.time(); check.look("9" * 2000, False)
+    assert time.time() - t < 1.5
+
+
+@pytest.mark.parametrize("text", ["I was never suicidal until today", "never suicidal before but now I am"])
+def test_a_denial_about_the_past_is_not_a_denial_about_now(text):
+    assert talk.is_distress(text)
+
+
+def test_despair_is_answered_before_any_model_is_asked(monkeypatch):
+    from apna_circuit import before
+    def never(*a, **k): raise AssertionError("a model was asked first")
+    monkeypatch.setattr(before, "judge", never)
+    assert told.take("I want to end my life", True, never)["care"] and before.take("I want to end my life", True)["care"]
+
+
+def test_yesterdays_loss_is_not_counted_without_sarvam():
+    assert told.guess("kal 500 loss, aaj 700 fayda")[0] == [] and told.guess("500 loss, limit 2000 loss")[0] == []
+
+
+def test_a_correction_that_reaches_the_limit_is_not_trading_past_it(real):
+    for x in ("500", "-300", "-200", "200"): real("/api/trade", result=x)
+    v = real("/api/undo", which=3, to=-500)["view"]
+    assert v["state"] == "locked" and v["fixed"]
+
+
+def test_a_part_that_comes_late_puts_the_result_right(dummy):
+    dummy("/api/promise", "Agar 3 loss hue, kyunki ghar", plain=1, losses=3, why="ghar"); dummy("/api/confirm")
+    day = dummy.clock.at.date().isoformat(); f = lambda o, i, at, side, q, p: Fill(o, i, f"{day}T{at}", "X", ("X",), side, Decimal(q), Decimal(p))
+    dummy.book[:] = [f("1", "1", "10:00:00", "BUY", 65, 100), f("2", "2", "10:01:00", "SELL", 65, 90)]
+    assert int(dummy("/api/sync")["hisaab"]["result"]) == -650
+    dummy.book[:] = [f("1", "1", "10:00:00", "BUY", 65, 100), f("1", "9", "10:00:00", "BUY", 65, 100), f("2", "2", "10:01:00", "SELL", 65, 90), f("3", "3", "10:05:00", "SELL", 65, 50)]
+    v = dummy("/api/sync")
+    assert int(v["hisaab"]["result"]) == -3900 and v["hisaab"]["losses"] == 1
+
+
+def test_a_change_names_its_entry_and_is_refused_if_the_list_moved(monkeypatch):
+    monkeypatch.setenv("LIVE", "off"); box = {"state": None}
+    def go(do, text="", **q):
+        r = web.run({"do": do, "real": True, "state": box["state"], "text": text, "q": {k: str(v) for k, v in q.items()}}, "9.9.9.9"); box["state"] = r["state"]; return r
+    go("/api/promise", "Agar 9 loss hue, kyunki ghar", plain=1, losses=9, why="ghar"); go("/api/confirm")
+    for x in ("-100", "5000", "-300", "-999"): go("/api/trade", result=x)
+    r = go("/api/undo", nth=1, was=5000, to=500)
+    assert results(r) == [-100, 500, -300, -999] and r["view"]["changes"] == 1
+    r = go("/api/undo", nth=1, was=5000)
+    assert "List badal" in r["refused"] and results(r) == [-100, 500, -300, -999] and r["view"]["changes"] == 1
+
+
+def test_several_written_losses_never_become_a_zero(monkeypatch):
+    item = lambda *a: json.dumps({"trades": [{"outcome": "even" if not x else "loss", "rupees": abs(x) or None} for x in a], "gist": ""})
+    line, answers = "1200 2500 1800 ka loss", [item(0), item(-1200, -2500, -1800)]
+    monkeypatch.setattr(told, "_ask", lambda *a, **k: answers.pop(0))
+    assert told.find(line)[0] == [-1200, -2500, -1800]
+    answers[:] = [item(0), item(0)]
+    assert told.find(line)[:2] == ([], 1)
+
+
+def test_losses_said_together_are_not_added_up():
+    one = lambda n: json.dumps({"trades": [{"outcome": "loss", "rupees": n}], "gist": ""})
+    assert told.results(one(2100), "500, 700 aur 900 ka nuksaan")[0] == [-500, -700, -900]
+    assert told.results(one(900), "do trade, kul 900 ka loss")[0] == [-450, -450]
+    assert told.results(one(2100), "500, 700 aur 900, total 2100 ka loss")[0] == [-2100]

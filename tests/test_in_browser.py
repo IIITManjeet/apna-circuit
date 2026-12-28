@@ -348,3 +348,158 @@ def test_a_slow_answer_about_words_does_not_hold_up_the_bell(page):
     page.wait_for_timeout(800)
     page.click("#lossBtn")
     page.wait_for_selector("#pick:visible", timeout=5000)
+
+
+def test_a_slow_answer_on_the_call_shows_that_it_is_working(page):
+    full_day(page)
+    note_loss(page, "900")
+    page.wait_for_timeout(800)
+    page.click("#lossBtn")
+    page.click("#pick")
+    page.wait_for_selector("#reply:not([hidden])")
+    held = []
+    page.route("**/api/do", lambda r: held.append(r) if '"do":"/api/answer"' in (r.request.post_data or "") else r.continue_())
+    page.fill("#answerText", "bas ek aur")
+    page.click("#typeAnswer button")
+    page.wait_for_selector("#chat .think")
+    while not held:
+        page.wait_for_timeout(100)
+    held[0].continue_()
+    page.wait_for_function("!document.querySelector('#chat .think') && document.querySelectorAll('#chat .b').length > 3")
+
+
+def test_the_screen_stays_on_while_a_broker_is_watched_and_not_after(page):
+    page.add_init_script("window.lock = []; Object.defineProperty(navigator, 'wakeLock', {value: {request: async () => { lock.push('on'); return {release: async () => lock.push('off'), addEventListener() {}} }}})")
+    page.goto("/app?real&sample")
+    page.wait_for_timeout(3500)
+    assert page.evaluate("lock.length") == 0                                # nothing to watch yet
+    page.fill("#losses", "5")
+    page.fill("#demoWhy", "ghar ka paisa")
+    page.click("#demoGo")
+    page.click("#yes")
+    page.wait_for_function("lock.join() === 'on'", timeout=10000)
+    page.evaluate("st.state = 'over'; stayAwake()")
+    assert page.evaluate("lock.at(-1)") == "off"
+
+
+def test_the_last_lesson_leads_to_practice(page):
+    page.goto("/learn")
+    page.evaluate("localStorage.lessons = JSON.stringify(LESSONS.slice(0, -1).map(l => l.id)); location.hash = LESSONS.at(-1).id")
+    page.reload()
+    page.wait_for_selector(".next a")
+    assert page.get_attribute(".next a", "href") == "/app"
+    page.evaluate("localStorage.lessons = JSON.stringify(LESSONS.filter(l => l.id !== 'lot').map(l => l.id)); location.hash = 'lot'")
+    page.reload()
+    page.wait_for_selector(".next a")
+    assert page.get_attribute(".next a", "href") == "/app"
+
+
+def test_a_wrong_amount_is_corrected_in_the_list(page):
+    full_day(page, "3")
+    for amount in ("9000", "300"):
+        note_loss(page, amount)
+        page.wait_for_function("x => document.querySelector('#tradeList').textContent.includes(x)", arg=amount if amount == "300" else "9,000")
+    page.click("#tradeList tr:last-child .fixit button")
+    page.click("#tradeList .fix2 button:last-of-type")                     # left alone: the list is back as it was
+    page.wait_for_selector("#tradeList .fix2", state="detached")
+    page.click("#tradeList tr:last-child .fixit button")
+    page.fill("#tradeList .fix2 input", "900")
+    page.click("#tradeList .fix2 .main")
+    page.wait_for_function("document.querySelector('#tradeList').textContent.includes('900') && !document.querySelector('#tradeList').textContent.includes('9,000')")
+    assert "300" in page.inner_text("#tradeList")
+
+
+def test_a_file_from_another_excel_is_read_and_a_bad_one_leaves_no_old_result(page):
+    page.goto("/limit")
+    rows = (PUBLIC.parent / "sample_trades.csv").read_text(encoding="utf-8")
+    page.set_input_files("#file", {"name": "t.csv", "mimeType": "text/csv", "buffer": rows.replace(",", ";").encode()})
+    page.wait_for_function("document.querySelector('#kept .verdict').textContent.includes('8,400') && !document.querySelector('#kept .tagline')")
+    page.set_input_files("#file", {"name": "x.csv", "mimeType": "text/csv", "buffer": b"a,b\n1,2\n"})
+    page.wait_for_selector("#kept .tagline")                              # back to the made-up example
+    assert page.inner_text("#say")
+
+
+def test_with_site_data_blocked_the_app_opens_in_english_like_the_home_page(page):
+    page.add_init_script("for (const k of ['localStorage', 'sessionStorage']) Object.defineProperty(window, k, {get() { throw new DOMException('blocked', 'SecurityError') }})")
+    page.goto("/app")
+    page.wait_for_function("document.querySelector('#recPromise').textContent === 'Say your promise'")
+
+
+def test_a_poll_of_the_broker_never_drops_a_cry_for_help(page):
+    page.goto("/app?real&broker=dummy")
+    page.fill("#losses", "3")
+    page.click("#demoGo")
+    page.click("#yes")
+    page.wait_for_selector("#realView:not([hidden])")
+    waiting = []
+    page.route("**/api/do", lambda r: waiting.append(r) if '"do":"/api/say"' in (r.request.post_data or "") else r.continue_())
+    page.evaluate("document.querySelector('#typeTrade').open = true")
+    page.fill("#line", "I want to end my life")
+    page.click("#lineForm button")
+    page.wait_for_timeout(9000)                                          # longer than the page's own look at the broker
+    waiting[0].continue_()
+    page.wait_for_selector("#careNow:visible")
+
+
+def test_a_loss_told_but_not_confirmed_is_asked_again_after_leaving_the_page(page):
+    full_day(page, "3")
+    page.evaluate("document.querySelector('#typeTrade').open = true")
+    page.fill("#line", "500 ka loss hua")
+    page.click("#lineForm button")
+    page.wait_for_selector("#heardYes:visible")
+    page.goto("/learn")
+    page.goto("/app?real")
+    page.wait_for_selector("#heardYes:visible")
+    page.click("#heardYes")
+    page.wait_for_function("document.querySelector('#tradeList').textContent.includes('500')")
+    page.goto("/app?real")
+    page.wait_for_timeout(700)
+    assert page.locator("#heardYes").is_hidden()
+
+
+def test_without_a_microphone_the_typing_box_opens(browser, page):
+    tab = browser.new_context(viewport=PHONE, base_url=page.context._impl_obj._options.get("baseURL")).new_page()
+    tab.add_init_script("localStorage.lang = 'en'; navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('no', 'NotAllowedError') }")
+    tab.goto("/app")
+    tab.evaluate("st.live = web.live = true; draw(st)")
+    tab.click("#recPromise")
+    tab.wait_for_selector("#promiseText:visible")
+    tab.context.close()
+
+
+def test_an_old_result_does_not_stay_under_a_new_error(page):
+    page.goto("/limit")
+    page.fill("#text", "-600 +900 -1200 -2500")
+    page.click("#go")
+    page.wait_for_selector(".trades")
+    page.fill("#text", "")
+    page.click("#go")
+    page.wait_for_selector("#kept .tagline")
+    assert "Trades went on" in page.inner_text("#kept .verdict") or "bhi trade hue" in page.inner_text("#kept .verdict")
+
+
+def test_a_change_that_would_reach_the_limit_on_the_way_asks_first(page):
+    full_day(page, "2")
+    for amount, button in (("500", "#gainBtn"), ("100", "#lossBtn"), ("700", "#gainBtn")):
+        page.evaluate("document.querySelector('#typeTrade').open = true")
+        page.fill("#amount", amount)
+        page.click(button)
+        page.wait_for_function("x => document.querySelector('#tradeList').textContent.includes(x)", arg=amount)
+    page.click("#tradeList tr:last-child .fixit button")
+    page.click(".fix2 .main")                                             # nothing changed: nothing is used up
+    page.wait_for_selector(".fix2", state="detached")
+    assert page.evaluate("st.changes") == 2
+    page.click("#tradeList tr:last-child .fixit button")
+    page.select_option(".fix2 select", "-1")
+    page.click(".fix2 .main")
+    page.wait_for_function("document.querySelector('.fix2 .main').textContent.includes('limit')")
+    page.fill(".fix2 input", "50")                                        # another amount: asked again
+    assert "limit" not in page.inner_text(".fix2 .main")
+    page.click(".fix2 .main")
+    page.click(".fix2 .main")
+    page.wait_for_selector("#pick:visible")
+    page.click("#pick")
+    page.wait_for_selector("#reply:not([hidden])")
+    page.wait_for_timeout(1100)
+    page.click("#hang")
+    page.wait_for_selector("#askStop:visible")                            # an honest correction is not trading past the limit
