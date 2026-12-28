@@ -40,7 +40,7 @@ def prism(kind="talk", scam=.1, paid=.1, at=0, **high):
     calls = []
     def judge(text, questions):
         calls.append((text, questions))
-        if questions is not check.QUESTIONS:
+        if questions is not check.ASKED:
             return {k: {"choice": str(at)} for k in questions}
         return {**{k: {"noul": high.get(k, .05)} for k in check.SIGNS}, "kind": {"choice": kind}, "scam": {"noul": scam}, "paid": {"noul": paid}}
     judge.calls = calls
@@ -91,7 +91,7 @@ def test_rules_answer_when_sarvam_is_down(monkeypatch):
 
 def test_recorded_replies_still_pass():
     out = subprocess.run([sys.executable, "tools/bench_check.py"], capture_output=True, text=True, cwd=HERE.parent).stdout
-    assert re.search(r"Final set.*caught 30/30.*flagged 3/20", out)
+    assert re.search(r"Final set.*caught 30/30.*flagged 1/20", out)
 
 
 # ---- who may use Sarvam

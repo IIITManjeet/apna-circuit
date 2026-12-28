@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import csv
+import re
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date, datetime, time
@@ -127,6 +128,27 @@ class Book:
 NEEDED = {"symbol", "trade_type", "quantity", "price", "order_execution_time"}
 
 
+def _number(text: str) -> Decimal:
+    """A plain number from a file. "9e999999" is also a Decimal, and adding it up would take minutes."""
+    if not re.fullmatch(r"\d{1,9}(\.\d{1,8})?", text := text.strip()):
+        raise ValueError("not a plain number")
+    return Decimal(text)
+
+
+def _time(text: str) -> datetime:
+    """As Zerodha writes it, or as Excel saves it again in India: 05-01-2026 09:20."""
+    text = text.strip()
+    try:
+        return datetime.fromisoformat(text)
+    except ValueError:
+        for form in ("%d-%m-%Y %H:%M:%S", "%d-%m-%Y %H:%M", "%d/%m/%Y %H:%M:%S", "%d/%m/%Y %H:%M"):
+            try:
+                return datetime.strptime(text, form)
+            except ValueError:
+                continue
+        raise
+
+
 def read_tradebook(source) -> list[Fill]:
     """Read a tradebook CSV with Zerodha Console column names, from a path or an open text file."""
     fills = []
@@ -136,10 +158,12 @@ def read_tradebook(source) -> list[Fill]:
         if missing:
             raise ValueError("Missing columns: " + ", ".join(sorted(missing)))
         for line, row in enumerate(reader, start=2):
+            if not any(str(row.get(k) or "").strip() for k in NEEDED):               # an empty row at the end
+                continue
             try:
                 side = row["trade_type"].strip().lower()
-                qty, price = Decimal(row["quantity"]), Decimal(row["price"])
-                at = datetime.fromisoformat(row["order_execution_time"].strip())
+                qty, price = _number(row["quantity"]), _number(row["price"])
+                at = _time(row["order_execution_time"])
             except (InvalidOperation, ValueError, AttributeError, TypeError) as e:
                 raise ValueError(f"Line {line} could not be read: {e}") from e
             if side not in ("buy", "sell") or not (qty.is_finite() and price.is_finite()) or qty <= 0:

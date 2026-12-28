@@ -265,3 +265,86 @@ def test_the_home_page_shows_one_day_and_the_money_that_stays(page):
         page.wait_for_timeout(wait)
     page.wait_for_function("document.querySelector('.saved .rupees').textContent === '₹2,250'")
     assert page.get_attribute("#kept .ways0 a:nth-child(2)", "href") == "/app?real&limit=2"
+
+
+def close_real_day(page):
+    full_day(page)
+    note_loss(page, "900")
+    page.wait_for_timeout(800)
+    page.click("#lossBtn")
+    page.click("#pick")
+    page.wait_for_selector("#reply:not([hidden])")
+    page.wait_for_timeout(1100)
+    page.click("#hang")
+    page.wait_for_selector("#lockTitle:visible")
+
+
+def test_a_day_counts_only_after_they_say_they_really_stopped(page):
+    close_real_day(page)
+    assert "real" not in page.evaluate("localStorage.days || ''") and page.locator("#tellHome").is_hidden()
+    page.click("#didStop")
+    assert "real" in page.evaluate("localStorage.days") and page.locator("#tellHome").is_visible() and page.locator("#askStop").is_hidden()
+    page.reload()
+    page.wait_for_selector("#lockTitle:visible")
+    assert page.locator("#askStop").is_hidden() and "real" in page.evaluate("localStorage.days")
+
+
+def test_trading_after_the_limit_is_not_counted_as_a_day_kept(page):
+    close_real_day(page)
+    page.click("#didNot")
+    assert "real" not in page.evaluate("localStorage.days || ''") and page.locator("#tellHome").is_hidden()
+
+
+def test_a_calm_day_can_be_closed_by_choice(page):
+    full_day(page, "3")
+    page.click("#enough")
+    assert page.locator("#lockTitle").is_hidden()                      # asked once more first
+    page.click("#enough")
+    page.wait_for_selector("#lockTitle:visible")
+
+
+def test_a_line_that_was_not_understood_never_looks_noted(page):
+    full_day(page, "3")
+    note_loss(page, "500")
+    page.wait_for_function("document.querySelector('#amountSay').textContent.includes('Likh liya')")
+    page.fill("#line", "bank nifty mein kuch paisa gaya")
+    page.click("#lineForm button")
+    page.wait_for_function("document.querySelector('#amountSay').textContent.includes('kuch nahi likha')")
+    assert page.input_value("#line") == "bank nifty mein kuch paisa gaya"
+
+
+def test_the_limit_link_speaks_the_pages_language_and_says_when_it_is_too_late(page):
+    page.goto("/")
+    page.evaluate("localStorage.lang = 'en'")
+    page.goto("/app?real&limit=2")
+    page.wait_for_function("document.querySelector('#promiseText').value.startsWith('2 losses and I stop')")
+    page.evaluate("localStorage.lang = 'hi'")
+    full_day(page, "3")
+    page.goto("/app?real&limit=1")
+    page.wait_for_selector("#setLimit:visible")
+
+
+def test_a_recording_deleted_in_one_tab_is_gone_from_the_other(page):
+    page.goto("/app")
+    record_and_seal(page, "2")
+    other = page.context.new_page()
+    other.goto("/app")
+    other.evaluate("wipeVoice()")
+    page.wait_for_function("!sessionStorage.voice && !myVoice")
+    other.close()
+
+
+def test_a_slow_answer_about_words_does_not_hold_up_the_bell(page):
+    full_day(page)
+    def slow(route):
+        if '"do":"/api/why"' in (route.request.post_data or ""):
+            return                                                       # never answered
+        route.continue_()
+    page.route("**/api/do", slow)
+    page.fill("#whyText", "telegram par tip aayi hai")
+    page.click("#whyForm button")
+    page.wait_for_timeout(300)
+    note_loss(page, "900")
+    page.wait_for_timeout(800)
+    page.click("#lossBtn")
+    page.wait_for_selector("#pick:visible", timeout=5000)

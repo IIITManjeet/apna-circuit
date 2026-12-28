@@ -16,6 +16,7 @@ from .engine import Book, Rules, Trade, build_trades, read_tradebook, replay
 LIMITS = (1, 2, 3, 4, 5)
 MOST, DAYS = 5000, 260                                    # rows in one file, and trading days shown
 SIGNED = re.compile(r"[+\-\u2212\u2013]\s?₹?\s?\d+(?:,\d{2,3})*(?!\d|[,.]\d)")
+WORDS_DOWN = "Abhi awaaz aur shabd nahi samajh paaye. Rakam aise likhiye: -600 +900 -1200."
 BAD_FILE = "Yeh file nahi padhi gayi. Zerodha Console ki tradebook CSV daaliye."
 
 
@@ -62,6 +63,8 @@ def from_words(text: str, online: bool, run) -> dict:
     d = told.take(text, online, run, any_day=True)
     if d["care"]:
         return {"care": True, "ai": online}
+    if d.get("down") and not d["trades"]:                          # Sarvam did not answer. The words were fine
+        raise ValueError(WORDS_DOWN)
     out = {"said": check.personal(text), "ai": online, "amounts": d["trades"], "missing": d["missing"]}
     return {**out, **result(_day(d["trades"]), dated=False)} if d["trades"] else out
 

@@ -128,7 +128,7 @@ if __name__ == "__main__":
     import record_fraud
     kept, asked = record_fraud.saved(Path(__file__).parent / "fraud_replies.json"), []
     def judge(text, questions):                       # free: only the replies recorded in tools/fraud_replies.json
-        if questions is not check.QUESTIONS: raise KeyError("sentence choice is not recorded")
+        if questions is not check.ASKED: raise KeyError("sentence choice is not recorded")
         return dict(kept[record_fraud.key("prism", text)]["reply"]["answers"])
     check.judge, check.places = judge, lambda cover, signs: dict.fromkeys(signs, 0)
     for name, F, O in (("First set", FRAUD, FINE), ("Second set", FRESH_FRAUD, FRESH_FINE), ("Final set, never seen before", FINAL_FRAUD, FINAL_FINE)):

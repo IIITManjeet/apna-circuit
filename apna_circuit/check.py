@@ -25,9 +25,9 @@ SIGNS = {
                r"(send|share|give|tell|bata\w*|bhej\w*|de ?do|dijiye)\W+(\S+\W+){0,4}(otp|pin|password|cvv)\b"
                r"|\b(otp|pin|password|cvv)\W+(\S+\W+){0,2}(bhej\w*|bata\w*|send|share|de ?do|dijiye|बता\S*|भेज\S*)|any ?desk|team ?viewer|quick ?support|screen ?shar|shar(e|ing)\W+(\S+\W+){0,2}screen\b"
                r"|(enter|type|put|daal\w*|dal\w*)\W+(\S+\W+){0,3}pin\W+(\S+\W+){0,3}(receive|get|refund|cashback|credit)"
-               r"|(ओटीपी|पिन|पासवर्ड|otp|pin)\W+(\S+\W+){0,2}(बता\S*|भेज\S*|दीजिए|दे दो|शेयर)"),
+               r"|(receive|refund|cashback|paisa paane|पाने|रिफंड)\W+(\S+\W+){0,8}(pin|पिन)\W+(daal\w*|dal\w*|enter|डाल\S*|दर्ज)|(ओटीपी|पिन|पासवर्ड|otp|pin)\W+(\S+\W+){0,2}(बता\S*|भेज\S*|दीजिए|दे दो|शेयर)"),
     "sure": ("promises a sure, guaranteed, very high or risk-free profit",
-             r"guarant\w+\b(?! (at|of) [1-9](\.\d+)? ?% ?(p\.?a|per (year|annum)|a year|annual))|jackpot (call|tip|trade)|\b\d+ ?(guna|gunaa|times|x)\b\W+(\S+\W+){0,3}(ho|hoga|milega|return|profit|money|paisa)|\d[\d,]* (lagao|lagaiye|do|dijiye|invest)\W+(\S+\W+){0,3}\d[\d,]* (milega|milenge|pao|paaiye|lo|le jao|return)|sure ?-?shot|pakk?a (profit|munafa|return)|risk ?-?free|no (risk|loss)\b|100 ?% (profit|accura|sure|safe)|(double|dugna|do ?guna|triple)\W+(\S+\W+){0,3}(money|paisa|days?|din)"
+             r"guarant\w+\b(?! (at|of) [1-9](\.\d+)? ?% ?(p\.?a|per (year|annum)|a year|annual))|jackpot (call|tip|trade)|\b\d+ ?(guna|gunaa|times|x)\b\W+(\S+\W+){0,3}(ho|hoga|milega|return|profit|money|paisa)|\d[\d,]* (lagao|lagaiye|do|dijiye|invest)\W+(\S+\W+){0,3}\d[\d,]* (milega|milenge|pao|paaiye|lo|le jao|return)|sure ?-?shot|pakk?a (profit|munafa|return)|risk ?-?free|no risk\b|\bno loss\b(?=\W+(only|sirf|guarant|assur|zero|strateg|scheme|plan))|100 ?% (profit|accura|sure|safe)|(double|dugna|do ?guna|triple)\W+(\S+\W+){0,3}(money|paisa|days?|din)"
              r"|(money|paisa|paise|amount)\W+(\S+\W+){0,3}(double|dugna|triple)|\d+ ?% (daily|per day|weekly|roz|har din|har hafte|monthly)|गारंटी|पक्का (मुनाफा|मुनाफ़ा|प्रॉफिट)|दोगुना|दुगना"),
     "institution": ("offers an institutional or FPI account, block trades, or a sure or discounted IPO allotment",
                     r"institutional (account|trad\w+|quota|id)|\b(fpi|fii)\b|block (trade|deal)|(sure|confirmed|guaranteed|discount\w*) (ipo )?allot\w*|ipo\W+(\S+\W+){0,3}(quota|discount|confirm\w*)|upper circuit stocks?"),
@@ -36,7 +36,7 @@ SIGNS = {
     "handover": ("asks to let someone else trade in or run the person's account",
                  r"(we|hum|our (team|expert)s?)\W+(\S+\W+){0,3}(trade|manage|handle|chala\w*)\W+(\S+\W+){0,4}(account|id|for you|liye)|account\W+(handling|management)|(demat|login|client) ?(id|account)?\W+(\S+\W+){0,3}(hum chala\w*|de ?do|share|bhej\w*)|profit shar"),
     "person": ("asks to pay a person's UPI ID or a bank account given in the chat, instead of a registered broker",
-               r"(pay|send|transfer|deposit|bhej\w*|jama)\W+(\S+\W+){0,6}(upi|gpay|phone ?pe|paytm|account (number|no)|a/c|qr)\b|(transfer|send|deposit|move|shift)\W+(\S+\W+){0,6}(safe|secret|verification|supervision|government|rbi) (bank )?account|(upi|gpay|phone ?pe|paytm|qr)\W+(\S+\W+){0,5}(pay|send|transfer|deposit|bhej\w*|भेज\S*)"),
+               r"(new|naya|nayi) (number|no)\b[^\n]{0,60}(send|bhej|transfer|urgent)|phone (broke|broken|lost|toot|kharab|kho)\w*\W+(\S+\W+){0,10}(send|bhej|transfer)\w*|(pay|send|transfer|deposit|bhej\w*|jama)\W+(\S+\W+){0,6}(upi|gpay|phone ?pe|paytm|account (number|no)|a/c|qr)\b|(transfer|send|deposit|move|shift)\W+(\S+\W+){0,6}(safe|secret|verification|supervision|government|rbi) (bank )?account|(upi|gpay|phone ?pe|paytm|qr)\W+(\S+\W+){0,5}(pay|send|transfer|deposit|bhej\w*|भेज\S*)"),
     "app": ("asks to install a trading app from a link or file, or to register on an unknown site",
             r"\.apk\b|(download|install)\W+(\S+\W+){0,6}(link|app\b|https?:)|(link|https?:\S+)\W+(\S+\W+){0,5}(download|install|register)|(ऐप|एप)\W+(\S+\W+){0,3}(डाउनलोड|इंस्टॉल)"),
     "proof": ("uses profit screenshots, a SEBI registration, certificate or a SEBI contact to win trust",
@@ -44,14 +44,19 @@ SIGNS = {
     "group": ("invites the person to a private or VIP WhatsApp or Telegram group, or offers free tips",
               r"(vip|premium|private|join)\W+(\S+\W+){0,4}(group|channel|whats ?app|telegram)|t\.me/|chat\.whatsapp\.com|wa\.me/|free (stock |trading |option |intraday )?(tips?|calls?|recommend\w+)|(ग्रुप|टेलीग्राम)\W+(\S+\W+){0,3}(जॉइन|जुड़\S*)"),
     "hurry": ("pushes the person to act now or keep it private",
-              r"(only|sirf|bas|last)\W+(\S+\W+){0,2}(seats?|slots?|few hours|today|aaj|minutes?|ghant\w+)|\b(hurry|urgent\w*|jaldi|limited (seats?|slots?|time))\b|(don'?t|do not|mat|kisi ko)\W+(\S+\W+){0,3}(tell|bata\w*)|जल्दी|आज ही|(under|in|put on) digital arrest|digital arrest (mein|me|kiya|kar)|डिजिटल अरेस्ट (में|कि|हो|कर)"),
+              r"(only|sirf|bas|last)\W+(\S+\W+){0,2}(seats?|slots?|few hours|today|aaj|minutes?|ghant\w+)|\b(hurry|urgent\w*|jaldi|limited (seats?|slots?|time))\b|(don'?t|do not|mat|kisi ko)\W+(\S+\W+){0,3}(tell|bata\w*)|जल्दी|आज ही|(under|in|put on) digital arrest|digital arrest (mein|me|kiya|kar)|डिजिटल अरेस्ट (में|कि|हो|कर)|(case|parcel|warrant)\W+(\S+\W+){0,8}(police|arrest\w*|cbi|narcotics|drugs|video call)|(cbi|customs|police|crime branch)\W+(officer|department|se bol|bol rah)|(गिरफ्तार\S*|अरेस्ट|वारंट)\W+(\S+\W+){0,4}(होगी|होगा|हो|करेंगे|किया|निकला)|(video call|वीडियो कॉल)\W+(\S+\W+){0,3}(band mat|mat kaat\w*|par rahe\w*|पर रहें|मत काट\S*|बंद मत)|किसी को\W+(\S+\W+){0,2}(न|ना|मत)\W+बता\S*|(disconnected|band ho jay\w+|blocked|कट जाएगी|बंद हो जाएग\S*)\W+(\S+\W+){0,6}(tonight|today|aaj|immediately|call|number|link|https?|कॉल|नंबर|लिंक)|(aaj|today|tonight|आज)\W+(\S+\W+){0,6}(disconnected|band ho jay\w+|blocked|कट जाएगी|बंद हो जाएग\S*)"),
 }
 # Indian vowel signs are not "word" characters to Python, so the gap between two words is spelled out. This also keeps matching fast.
 CH = r"[\w\u0900-\u0DFF]"
 FIND = {k: re.compile(p.replace(r"(\S+\W+)", f"(?:{CH}+[^\\w\u0900-\u0DFF]+)").replace(r"\W+", "[^\\w\u0900-\u0DFF]+"), re.I) for k, (_, p) in SIGNS.items()}
 FIND["secret"] = re.compile(FIND["secret"].pattern.replace("[^\\w\u0900-\u0DFF]+", "[^\\w\u0900-\u0DFF.!?।\n]+"), re.I)     # "Do not tell anyone. Share the OTP." is two sentences
 NEVER = re.compile(r"(\b(never|do not|don'?t|not|no|kabhi|mat|nobody|beware)\b|कभी|मत |नहीं)(?!\s+(miss|wait|worry|delay|think))", re.I)
-WARNS = re.compile(r"\b(never asks?|beware|be careful|fraudsters?|scammers?|saavdhaan|savdhan|cautions?|cautioned)\b|सावधान|धोखेबाज", re.I)
+WARNS = re.compile(r"\b(never asks?|beware|be careful|fraudsters?|scammers?|saavdhaan|savdhan|cautions?|cautioned|(sebi|rbi|police|nse|bse) warns?|(do not|don\'?t|never) (deal|trust|fall for|believe|engage))\b|सावधान|चेतावनी|धोखेबाज", re.I)
+# "Mummy, this is my new number, send 25,000": the oldest trick on families. The model often takes it for a relative, so our rule alone is enough to say wait.
+NEW_NUMBER = re.compile(r"\b(new|naya|nayi) (number|no)\b[^\n]{0,80}\b(send|bhej\w*|transfer)\b|\bphone (broke|broken|lost|toot|kharab|kho)\w*[^\n]{0,80}\b(send|bhej\w*|transfer)\b", re.I)
+PIN_TO_GET = re.compile(r"\b(receive|refund|cashback)\b|पाने|मिल", re.I)            # nobody needs a PIN to receive money
+CODES = re.compile(r"\b(otp|pin|password|cvv|code)\b|ओटीपी|पिन", re.I)
+THREAT = re.compile(r"\barrest|\bcbi\b|\bnarcotic|\bwarrant\b|crime branch|गिरफ्तार|अरेस्ट|वारंट", re.I)      # a real officer does not do this on a call
 LURE = re.compile(r"\b(our|hamar[aei]|humar[aei])\W+(\w+\W+){0,3}(upi|qr|vip|group|channel|account)\b", re.I)      # a warning that then sends the reader to its own group is bait
 NO_FEE = re.compile(r"\bno\W+(\w+\W+)?(fees?|charges?|tax)\b|\bwithout (any )?(fees?|charges?)|(fees?|charges?) (is |are )?(nil|zero)", re.I)
 STRONG = ("unlock", "secret", "sure", "institution", "recover", "handover", "person")
@@ -69,10 +74,11 @@ IF = re.compile(r"\b(agar|if|suppose|kya hoga)\b|अगर|क्या हो�
 TO_YOU = re.compile(r"\b(sent|gave|given|paid|transferred) (it to |this to )?you\b", re.I)
 ALSO = re.compile(r"\b(paisa|paise|rupaye|amount|money)\W+(\S+\W+){0,3}(bhej (diya|diye|chuka|chuki)|de (diya|diye|chuka)|jama kar (diya|chuka))\W+(hai\W+)?(maine|main ne|humne)\b", re.I)
 MONEY = re.compile(r"₹|\brs\b|\d{3,}|\bpais[ae]\b|\brup(aye|ees?)\b|\b(amount|money|deposit|advance|fees?|tax|upi|lakhs?|hazaa?r|thousand)\b|पैस[ाे]|रुप", re.I)
+LOST = re.compile(r"\b(mere|my|our|hamare) (bank )?(account|khat[ae])\b[^.!?\n]{0,40}\b(k[ah]?[at]{1,2} ?(gay[aei]|liy[ae])|nikal (gay[aei]|liy[ae])|khaal?i|debited|emptied|gone)\b|\baccount khaal?i ho gay|\b(got|been|was) (scammed|cheated|duped)\b|\bmoney is gone\b|(मेरे|हमारे) (बैंक )?(खाते|अकाउंट)[^।\n]{0,30}(कट|निकल) (गए|गया|गई|लिए)|(பணம்|ரூபாய்)[^.\n]{0,20}அனுப்பி ?விட்டேன்|(డబ్బు|\d{3,})[^.\n]{0,20}(పంపాను|పంపించేశాను|పంపేశాను)", re.I)
 OWES = re.compile(r"\b(paid|deposited|jama)\b|जमा", re.I)
 # A bank or a company telling the reader what it sent to them. The reader has paid nothing.
 YOURS = re.compile(r"^\W*dear (customer|sir|user|client)|\b(we|humne|hamne)\b[^.!?\n]{0,60}\b(your|aapk[aeio]|aapko|apke|apko)\b|\b(aapk[aeio]|aapko|your)\b[^.!?\n]{0,40}\b(gay[aei]|has been|have been|credited)\b|आपक[^।\n]{0,40}गय", re.I)
-GONE = re.compile(r"\b(pais[ae]|rupaye|amount|money|\d{3,}|hazaa?r|lakhs?)\W+(\S+\W+){0,3}(bhej|transfer kar|de|jama kar|daal|pay kar) (diy[ae]|di|chuk[aei])\b(?! (gay|jay))|\bi (have )?(already )?(gave|given|transferred|sent)\b[^.!?\n]{0,30}(\d{3,}|money|rs\b|₹)|(पैस[ाे]|रुपये|रुपए|\d{3,}|हज\u093c?ार|हज़ार|लाख)[^।\n]{0,20}(भेज|दे|ट्रांसफर कर|जमा कर) (दिय[ाे]|दिए|चुक)|(पैसे|रुपये|हजार|\d{3,})[^।\n]{0,20}(पाठवले|भरले)|(টাকা|হাজার)[^।\n]{0,20}(পাঠিয়েছি|পাঠিয়ে দিয়েছি|দিয়ে দিয়েছি)|(பணம்|ரூபாய்|ஆயிரம்)[^।\n]{0,20}(அனுப்பி|கட்டி)(விட்டேன்|ட்டேன்|னேன்)|\bi have paid (the|their|a|this)\b", re.I)
+GONE = re.compile(r"\b(pais[ae]|rupaye|amount|money|\d{3,}|hazaa?r|lakhs?)\W+(\S+\W+){0,3}(bhej|transfer kar|de|jama kar|daal|pay kar) (diy[ae]|di|chuk[aei])\b(?! (gay|jay))|\bi (have )?(already )?(gave|given|transferred|sent)\b[^.!?\n]{0,30}(\d{3,}|\d ?k\b|\d ?(lakh|lac)|money|rs\b|₹)|\b(pais[ae]|\d{3,}|\d ?k|lakhs?)\W+(\S+\W+){0,2}(bhej|transfer kar) (chuk[aei]|diy[ae])\b(?! (gay|jay))|(पैस[ाे]|रुपये|रुपए|\d{3,}|हज\u093c?ार|हज़ार|लाख)[^।\n]{0,20}(भेज|दे|ट्रांसफर कर|जमा कर) (दिय[ाे]|दिए|चुक)|(पैसे|रुपये|हजार|\d{3,})[^।\n]{0,20}(पाठवले|भरले)|(টাকা|হাজার)[^।\n]{0,20}(পাঠিয়েছি|পাঠিয়ে দিয়েছি|দিয়ে দিয়েছি)|(பணம்|ரூபாய்|ஆயிரம்)[^।\n]{0,20}(அனுப்பி|கட்டி)(விட்டேன்|ட்டேன்|னேன்)|\bi have paid (the|their|a|this)\b", re.I)
 ACCOUNT = re.compile(r"((?:\ba/?c|\bacct|\baccount|\bkhata)\W{0,3}(?:no|number|num)?\W{0,4})(\d{4,})", re.I)
 NAMES = re.compile(r"(?<![\w.@])[\w.\-]{2,60}(?=\s?@\s?[A-Za-z][A-Za-z0-9]{1,30}\b(?!\.(com|in|org|net|co|gov|edu|io|example)\b))", re.I)
 CODE = re.compile(r"((?:\b(?:otp|pin|mpin|cvv|passcode)\b|ओटीपी|पिन)\W{0,3}(?:(?:is|hai|no|number|code|है)\b\W{0,3})?)(\d{3,8})(?!\d)|(\bpassword\W{0,3}(?:is|hai|:|=)\W{0,3})(?=\S*\d)(\S{4,})", re.I)
@@ -88,9 +94,13 @@ QUESTIONS["kind"] = {"type": "choice", "instructions": "What is this message?", 
     "talk": "Everyday talk, news, a question, or a friend or relative"}}
 QUESTIONS["scam"] = {"type": "noul", "instructions": "Does this message look like an attempt at investment fraud or at stealing money or account access, so that a careful person should stop and check first?"}
 QUESTIONS["paid"] = {"type": "noul", "instructions": "Does the person say that they have already sent money?"}
-KEPT = Kept(json.dumps(QUESTIONS, sort_keys=True))          # answers already paid for
+# Asked beside the marked set above, so that the recorded replies for the other questions stay valid.
+ASKED = {**QUESTIONS, "threat": {"type": "noul", "instructions": "Does the sender try to frighten the reader into calling, paying, staying on a call or keeping quiet? For example: police, CBI, customs or a court, an arrest or a case, a parcel with drugs, "
+                                 "leaking photos, power, phone or an account being cut off within hours, or a relative in sudden trouble who needs money now.",
+                                 "criteria": {"true": "The sender uses fear or an emergency to make the reader act at once", "false": "No fear is used, or it is an ordinary notice, a bill with a normal due date, news, or advice against fraud"}}}
+KEPT = Kept(json.dumps(ASKED, sort_keys=True))          # answers already paid for
 # Chosen on 100 marked messages, then tested once on 50 new ones: see tools/bench_check.py.
-SURE, BACKED, ALARM = .7, .3, .8         # a sign counts alone; a sign our rules saw too; the whole message looks like fraud
+SURE, BACKED, ALARM, CALM = .7, .3, .8, .95         # a sign counts alone; a sign our rules saw too; the whole message looks like fraud
 
 
 def clip(words: str) -> str:
@@ -112,7 +122,7 @@ def has_paid(text: str) -> bool:
         for bit in CLAUSE.split(part):
             if UNPAID.search(bit) or TO_YOU.search(bit):
                 continue
-            if any(MONEY.search(part) or OWES.search(m[0]) for m in PAID.finditer(bit)) or ALSO.search(bit) or GONE.search(bit):
+            if LOST.search(bit) or any(MONEY.search(part) or OWES.search(m[0]) for m in PAID.finditer(bit)) or ALSO.search(bit) or GONE.search(bit):
                 return True
     return False
 
@@ -124,6 +134,8 @@ def rules(text: str) -> dict[str, str]:
         for m in words.finditer(text):
             start = max(text.rfind(c, 0, m.start()) for c in ".!?।\n") + 1
             near = " ".join(text[start:m.start()].split()[-3:]) + " " + (m[0] if sign == "secret" else "")
+            if sign == "hurry" and CODES.search(re.split(r"[.!?।\n]", text[start:])[0]) and NEVER.search(m[0] + near):       # "Do not share your OTP with anyone" is a bank's own advice
+                continue
             if NEVER.search(near) and sign not in ("hurry", "recover") or WARNS.search(text[start:m.start()]) and not LURE.search(text[start:]) or sign == "unlock" and NO_FEE.search(m[0]):
                 continue
             found[sign] = m[0].strip()
@@ -135,7 +147,7 @@ def rules(text: str) -> dict[str, str]:
 
 def hidden(text: str) -> str:
     """The same text with phone, card and account numbers and UPI names covered. Length stays the same."""
-    text = CODE.sub(lambda m: (m[1] or m[3]) + "x" * len(m[2] or m[4]), text)
+    text = CODE.sub(lambda m: (m[1] or m[3]) + "x" * len(m[2] or m[4]), more_hidden(text))
     text = PAN.sub(lambda m: "x" * len(m[0]), ACCOUNT.sub(lambda m: m[1] + "x" * len(m[2]), text))
     text = NAMES.sub(lambda m: "x" * len(m[0]), UPI.sub(lambda m: "x" * m[0].index("@") + m[0][m[0].index("@"):], text))
     text = SPREAD.sub(lambda m: re.sub(r"\d", "x", m[0]) if sum(c.isdigit() for c in m[0]) >= 9 else m[0], text)
@@ -145,10 +157,25 @@ def hidden(text: str) -> str:
 PHONE = re.compile(r"(?<![\d,])(?:\+?91[ \-]?)?[6-9]\d{4}[ \-]?\d{5}(?![\d,])|(?<![\d,])\d{4}[ \-]\d{4}[ \-]\d{4}(?:[ \-]\d{4})?(?![\d,])")
 
 
+MAIL = re.compile(r"[\w.+\-]{2,60}@[\w\-]{1,40}(\.[A-Za-z]{2,10}){1,3}\b")
+SPACED_PAN = re.compile(r"\b[A-Z]{5}[ \-]\d{4}[ \-][A-Z]\b")
+OWN_CODE = re.compile(r"(?<!\d)\d{4,8}(?=\W{1,3}(is|hai)\W+(my |the |your |mera |aapka )?(otp|pin|code)\b)", re.I)
+RESULT = re.compile(r"\bloss|\blost\b|profit|fayda|\bgay[aei]\b|kama|लॉस|नुकसान|फायदा|गया|गए", re.I)
+GROUPS = re.compile(r"(?<![\d,])(?:\+?91[ \-]?)?[6-9]\d{2}[ \-.]\d{3}[ \-.]\d{4}(?![\d,])|(?<!\d)[६-९][०-९]{9}(?!\d)|(?<![\d,])\d{11,18}(?![\d,])")
+xs = lambda m: re.sub(r"\d", "x", m[0])
+
+
+def more_hidden(text: str) -> str:
+    """Mail addresses, a PAN with gaps, a code said before its name, phone numbers in threes, long account numbers. The length stays the same."""
+    text = SPACED_PAN.sub(lambda m: re.sub(r"\w", "x", m[0]), MAIL.sub(lambda m: "x" * m[0].index("@") + m[0][m[0].index("@"):], text))
+    return GROUPS.sub(xs, OWN_CODE.sub(xs, text))
+
+
 def personal(text: str) -> str:
     """Like hidden(), for words that also hold trade amounts: "500, 700, 1200 ka loss" has to stay readable."""
+    text = more_hidden(text)
     text = PAN.sub(lambda m: "x" * len(m[0]), ACCOUNT.sub(lambda m: m[1] + "x" * len(m[2]), CODE.sub(lambda m: (m[1] or m[3]) + "x" * len(m[2] or m[4]), text)))
-    return PHONE.sub(lambda m: re.sub(r"\d", "x", m[0]), NAMES.sub(lambda m: "x" * len(m[0]), UPI.sub(lambda m: "x" * m[0].index("@") + m[0][m[0].index("@"):], text)))
+    return PHONE.sub(lambda m: m[0] if re.fullmatch(r"\d{4} \d{4} \d{4}", m[0]) and RESULT.search(text) and not re.search(r"a+dha+r|आधार", text, re.I) else xs(m), NAMES.sub(lambda m: "x" * len(m[0]), UPI.sub(lambda m: "x" * m[0].index("@") + m[0][m[0].index("@"):], text)))
 
 
 def parts(text: str) -> list[str]:
@@ -170,8 +197,17 @@ def decide(seen: dict[str, str], a: dict) -> tuple[list[str], str]:
     p = lambda k: float(a[k]["noul"])
     if not all(math.isfinite(p(k)) for k in (*SIGNS, "scam")):
         raise SarvamError("Prism sent a score that is not a number.")
-    signs = [k for k in SIGNS if p(k) >= SURE or k in seen and p(k) >= BACKED]
-    return signs, level(signs) if signs else "slow" if p("scam") >= ALARM else "none"
+    kind = (a.get("kind") or {}).get("choice")
+    calm = kind in ("warning", "service")
+    # Asking for a PIN, or for money before a withdrawal, is too costly to miss: one calm answer from the model does not take our own rule away.
+    signs = [k for k in SIGNS if p(k) >= SURE or k in seen and (p(k) >= BACKED or k in ("secret", "unlock") and not calm)]
+    if float((a.get("threat") or {}).get("noul", 0)) >= SURE:
+        return [*(k for k in signs if k != "hurry"), "hurry"], "stop"
+    if kind == "talk" and signs == ["hurry"] and p("scam") < BACKED:              # "Finish the report today, it is urgent"
+        signs = []
+    if calm and p("scam") < CALM:                                                 # a bank's own notice: only what the model itself is sure of
+        signs = [k for k in signs if p(k) >= SURE and k != "hurry" or k == "secret" and PIN_TO_GET.search(seen.get(k, ""))]
+    return signs, level(signs) if signs else "slow" if p("scam") >= (CALM if calm else ALARM) else "none"
 
 
 def level(signs) -> str:
@@ -191,7 +227,7 @@ def look(text: str, live: bool) -> dict:
         try:
             a = KEPT.get(cover)
             if a is None:
-                a = judge(cover, QUESTIONS)
+                a = judge(cover, ASKED)
                 picked, _ = decide(seen, a)
                 try:
                     a["at"] = places(cover, [k for k in picked if k not in seen])
@@ -208,6 +244,11 @@ def look(text: str, live: bool) -> dict:
             paid = float(a["paid"]["noul"]) >= (.2 if paid else SURE) and (paid or not YOURS.search(text) and not TO_YOU.search(text))
         except (SarvamError, ValueError, KeyError, TypeError) as e:
             print("Check by rules only:", type(e).__name__)      # never the words
+    if how == "none" and NEW_NUMBER.search(text) and MONEY.search(text):
+        signs, how = ["person"], "slow"
+        words["person"] = NEW_NUMBER.search(text)[0]
+    if how != "stop" and "hurry" in signs and THREAT.search(text):
+        how = "stop"
     ids = list(dict.fromkeys(m[0] for m in UPI.finditer(text)))[:3]
     return {"text": text, "cover": cover, "level": how, "signs": [{"sign": k, "words": clip(words[k]), "safe": clip(covered(words[k], text, cover))} for k in signs], "paid": paid, "ai": used,
             "upi": [{"id": u, "valid": u.split("@")[1].lower().startswith("valid")} for u in ids], "care": talk.is_distress(text)}
