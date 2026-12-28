@@ -284,10 +284,10 @@ let soft=null;const SOFT=['/api/why','/api/say','/api/pause'],FIRST='Trade pehle
 function webCall(path,body,own){if(soft&&['/api/trade','/api/stop','/api/undo'].includes(path.split('?')[0]))soft.first();const job=queue.then(()=>alone(async()=>{const had=!!blob;if(REAL&&kept){blob=box.get('day')||blob;myVoice=box.get('voice')||(voiceLost?myVoice:null);ownClip=box.get('own')||null;homeClip=box.get('home')||null}     // another tab may have moved the day on
     const u=new URL(path,location),req={live:!!web?.live,real:REAL,broker:JOIN||'',...(JOIN==='dummy'&&{fills:dummyFills()}),do:u.pathname,q:{...Object.fromEntries(u.searchParams),...(u.pathname==='/api/confirm'&&offered!=null&&{said:offered.slice(0,80)})},state:blob,prices:web&&Object.fromEntries(web.market.map(x=>[x.symbol,x.price]))};
     if(body instanceof Blob&&!web?.live)req.text='';else if(body instanceof Blob){req.kind=body.type;req.audio=(await b64(body)).split(',')[1]}else req.text=body||'';if(u.searchParams.get('free')==='over')req.last=lastSaid.slice(0,600);if(ownClip&&['/api/answer','/api/pause'].includes(u.pathname))req.own={agree:true,audio:ownClip};
-    const promise=u.pathname==='/api/promise',c=new AbortController(),late=setTimeout(()=>c.abort(),promise?30000:JOIN&&SOFT.includes(u.pathname)?15000:45000);let cut=false;if(SOFT.includes(u.pathname))soft={first(){cut=true;c.abort()}};if(own){if(own.gone)throw new Error('');own.stop=()=>c.abort()}
+    const promise=u.pathname==='/api/promise',c=new AbortController(),late=setTimeout(()=>c.abort(),promise?30000:JOIN&&SOFT.includes(u.pathname)?15000:45000);let cut=false;if(SOFT.includes(u.pathname))soft={first(){cut=true;c.abort()}};if(own)own.before=blob;
     const r=await fetch('/api/do',{method:'POST',signal:c.signal,headers:{'Content-Type':'application/json',...(myKey&&{'X-Sarvam-Key':myKey})},body:JSON.stringify(req)}).catch(()=>{if(cut)throw new Error(FIRST);if(promise)rough=true;throw new Error(c.signal.aborted&&SOFT.includes(u.pathname)?'Sarvam se jawab nahi aaya. Phir se bhejiye. Mann bhaari ho toh Tele-MANAS: 14416.':promise&&c.signal.aborted?SLOW:'Connect nahi ho paaya. Internet dekh kar phir koshish kijiye.')}).finally(()=>{clearTimeout(late);if(SOFT.includes(u.pathname))soft=null}),d=await r.json().catch(()=>({error:'Server ne jawab nahi diya.'}));if(!r.ok){if(promise)rough=true;if(d.error?.startsWith('Free round khatam')&&web){web.live=false;web.key='needed'}throw new Error(d.error)}
     if(!d.state||!d.view)throw new Error('Connect nahi ho paaya. Internet dekh kar phir koshish kijiye.');      // half a reply must never wipe the day
-    blob=d.state;if(!box.set('day',blob)&&REAL&&kept){kept=false;setTimeout(()=>fail('Yeh browser aaj ka din yaad nahi rakh pa raha. Is tab ko khula rakhiye.'),50)}if(REAL&&!JOIN)try{localStorage['real:date']=TODAY()}catch{}const old=web?.market;web=d.view;webAt=Date.now();webDay=TODAY();if(u.pathname==='/api/promise'){offered=d.result?.said??null;box.set('example',Object.values(EXAMPLE).includes(offered)?(offered===EXAMPLE.en?'en':'hi'):null)}
+    blob=d.state;if(own)own.after=blob;if(!box.set('day',blob)&&REAL&&kept){kept=false;setTimeout(()=>fail('Yeh browser aaj ka din yaad nahi rakh pa raha. Is tab ko khula rakhiye.'),50)}if(REAL&&!JOIN)try{localStorage['real:date']=TODAY()}catch{}const old=web?.market;web=d.view;webAt=Date.now();webDay=TODAY();if(u.pathname==='/api/promise'){offered=d.result?.said??null;box.set('example',Object.values(EXAMPLE).includes(offered)?(offered===EXAMPLE.en?'en':'hi'):null)}
     if(d.new){box.set('unsent',null);box.set('stamped',null);box.set('stopped',null);box.set('brokerStop',null);stopped='';stopHow.open=false;box.set('heard',null);box.set('leftToday',null);if(u.pathname!=='/api/confirm'){box.set('voice',myVoice=null);box.set('own',ownClip=null);if(st?.promise||had&&!st){box.set('then',null);document.querySelectorAll('[name=then]').forEach(r=>{r.checked=false});if(REAL&&!JOIN){box.set('home',homeClip=null);homeShown()}}}}else{const keep=JSON.parse(box.get('chart')||'null');web.market.forEach((x,i)=>{const c=old?.[i].candles||keep?.[i];if(c){x.candles=c;move(x,x.price)}})}
     box.set('chart',JSON.stringify(web.market.map(x=>x.candles)));
     if(u.pathname==='/api/confirm'){myVoice=sound?await b64(sound):null;voiceLost=!box.set('voice',myVoice)&&!!myVoice;if(voiceLost)setTimeout(()=>fail('Browser ne aapki recording rakhne nahi di. Is tab ko khula rakhiye.'),80);ownClip=sound&&!$('ownRow').hidden&&$('own').checked?await clip15(sound).catch(()=>null):null;box.set('own',ownClip)}if(u.pathname==='/api/forget'){box.set('voice',myVoice=null);box.set('own',ownClip=null)}
@@ -625,7 +625,7 @@ const pick=act(async()=>{if(ui.picking||ui.call==='talk')return;bell.stop();cons
   const eg=!d.recording&&WEB&&box.get('example');if(!quick)bubble('am','“'+d.said+'”',d.recording?'Aap, aaj subah (aapki awaaz)':eg?'Aap, aaj subah (example ki awaaz)':'Aap, aaj subah');
   if(quick)await spoken;else if(d.recording)await play(WEB?myVoice:'/api/recording');else if(eg)await play(`/static/example-${eg}.mp3`);else await wait(900);if(me!==callId)return;
   if(homeClip){const h=el('div','b am home');h.append(el('small','','Ghar se'),el('span','','Unki awaaz suniye'));$('chat').append(h);h.scrollIntoView({block:'end'});await play(homeClip);if(me!==callId)return}      // never sent anywhere, never copied
-  bubble('us',d.ask.text);ui.set({reply:true});$('answerText').focus();lastSaid=d.ask.voice;nothing=0;speak(d.ask);listen(me)},'ringBox');      // its own area, so picking up works even while something else loads
+  bubble('us',d.ask.text);ui.set({reply:true});$('answerText').focus();lastSaid=d.ask.voice;nothing=0;more=false;got=first=null;clearTimeout(patience);speak(d.ask);listen(me)},'ringBox');      // its own area, so picking up works even while something else loads
 $('pick').onclick=$('callAgain').onclick=$('callBack').onclick=pick;$('unmute').onclick=()=>{bell.ring(true);$('quiet').hidden=false};$('tryBell').onclick=()=>{if(document.querySelector('button.rec'))return;bell.ring();ui.set({say:'Limit lagne par aisi ghanti bajegi. Nahi sunai di? Phone ki awaaz badhaiye.'})};$('quiet').onclick=()=>{bell.stop();$('quiet').hidden=true;$('pick').focus()};
 // Talking on the call as on a phone: no button, and they may cut in while the app is speaking. The mic light says when it is on.
 // It opens by itself only if this site may already use the mic. Sound goes to Sarvam only after someone speaks.
@@ -634,32 +634,43 @@ let ears=null,lastSaid='',nothing=0,idleMic=0,spokeAt=0,asking=null;const micOff
 function freeSay(t,on){$('freeSay').textContent=t;$('free').classList.toggle('hears',!!on)}
 const FREE='Mic chalu hai. Kabhi bhi boliye, beech mein bhi.';
 function freeShown(){const can=WEB&&!!st?.live&&!!window.Ears&&'AudioWorkletNode'in window;$('free').hidden=!ears;$('recAnswer').hidden=!!ears;$('freeGo').hidden=!can;$('freeGo').textContent=ears?'Mic band kijiye':'Bina button dabaye baat kijiye';if(ears)freeSay(FREE)}
-function earsOff(finish){opening++;clearTimeout(idleMic);const e=ears,left=finish&&e&&!asking&&ui.call==='talk'?e.rest():null;ears=null;e?.close();if(e)loud();freeShown();if(left)ask(left.sound,left.over?'over':'free',{seconds:0,answered(){},wait(){}},callId);else if(!asking)goOn()}
+function earsOff(finish){opening++;clearTimeout(idleMic);const e=ears,some=finish&&e&&ui.call==='talk'&&e.rest();ears=null;e?.close();if(e)loud();freeShown();if(some){if(asking)more=true;else e.give()}else if(got)release();else if(!asking)goOn()}
 const idle=()=>{clearTimeout(idleMic);idleMic=setTimeout(()=>{if(ears&&!ears.hearing&&!playing){earsOff();tell('Mic band kar diya.')}else if(ears)idle()},45000)};      // nobody is speaking: an open mic is not left behind
 async function listen(me,asked){if(!WEB||!st?.live||!window.Ears||ears)return freeShown();
   if(!asked){let may='';try{may=(await navigator.permissions.query({name:'microphone'})).state}catch{}if(may!=='granted'||micOff())return freeShown()}
   if(me!==callId||ui.call!=='talk'||!ui.reply||document.hidden)return;let s=null;const my=++opening;
   try{if(navigator.audioSession)navigator.audioSession.type='play-and-record';s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});ctx??=new(window.AudioContext||webkitAudioContext)();await ctx.resume();
     const mine=await Ears.open({ctx,stream:s,talking:()=>{if(playing&&!held)spokeAt=Date.now();return Date.now()-spokeAt<600&&!held},level:l=>$('free').style.setProperty('--lv',Math.min(1,l*7).toFixed(2)),
-      start(){hold();clearTimeout(idleMic);freeSay('Sun rahe hain…',true);if(asking&&mine.seconds<18)asking.cut()},      // they go on: what was sent is taken back, and goes again with the rest
-      short(){if(asking||!mine.seconds)goOn();else return mine.give();freeSay(asking?'Ek pal…':FREE);idle()},
-      end(b,over){ask(b,over?'over':'free',mine,me)}});
+      start(){hold();clearTimeout(idleMic);freeSay('Sun rahe hain…',true)},short(){if(got)release();else if(!asking)goOn();freeSay(asking?'Ek pal…':FREE);idle()},
+      end(b,over){if(asking){more=true;return freeSay('Ek pal…')}if(got){takeBack(got);first=got;got=null;clearTimeout(patience)}ask(b,over?'over':'free',mine,me)}});
     if(me!==callId||!ui.reply||ears||my!==opening||document.hidden){mine.close();loud();return}ears=mine;idle();freeShown();if(document.activeElement===$('answerText')&&!$('answerText').value)$('talkTitle').focus({preventScroll:true})      // no keyboard over the words when nobody needs to type
   }catch(e){s?.getTracks().forEach(t=>t.stop());loud();freeShown();if(asked)fail(e.name==='NotAllowedError'?'Is site ke liye mic band hai. Browser ki settings mein allow kijiye, ya likh kar bataiye.':'Mic nahi mila. Aap likh kar bhi aage badh sakte hain.')}}
 $('freeGo').onclick=()=>{const on=!!ears;try{if(on)localStorage.freeMic='off';else delete localStorage.freeMic}catch{}if(on)earsOff(true);else{nothing=0;if($('recAnswer').classList.contains('rec'))return endRec();listen(callId,true)}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)earsOff(true)});
-// The day is kept in this browser, so an answer that was taken back never happened: it costs no turn.
-async function ask(b,free,mine,me){const own=asking={gone:false,stop:null,cut(){own.gone=true;asking=null;own.stop?.()}};if(mine.seconds>=18)mine.wait(true);freeSay('Ek pal…');const think=thinking2();
-  try{const d=await webCall('/api/answer?free='+free,b,own);if(own.gone||me!==callId)return;asking=null;mine.answered();
-    if(d.again){goOn();if(++nothing>3){earsOff();fail('Yahan shor zyada hai, isliye mic band kar diya. Button dabakar boliye.')}}else answered(d)}
-  catch(e){if(own.gone||me!==callId)return;asking=null;mine.answered();goOn();fail(e.message||'Kuch gadbad hui.')}
-  finally{think.remove();if(!own.gone&&me===callId){mine.wait(false);if(ears===mine){freeSay(FREE);idle()}}}}
+// Whatever they said is always sent, and a cry for help in it is answered at once. Nothing is cancelled.
+// If they were still speaking when an ordinary answer came, that answer waits: a noise lets it out, and more words are asked again together with the first ones.
+// The day is kept in this browser, so an answer that was put back never happened, and it costs no turn.
+let more=false,got=null,first=null,patience=0;
+function takeBack(g){if(blob===g.after){blob=g.before;box.set('day',blob)}}
+function release(){const g=got;got=null;clearTimeout(patience);if(g){g.mine.answered();answered(g.d)}}
+function ask(b,free,mine,me){const own=asking={mine};own.job=(async()=>{freeSay('Ek pal…');const think=thinking2();let d=null,wrong=null;
+  for(let i=0;i<2&&!d;i++)try{d=await webCall('/api/answer?free='+free,b,own)}catch(e){wrong=e;if(me!==callId)break}
+  think.remove();asking=null;own.d=d;if(me!==callId)return;const early=first,back=()=>{blob=early.after;box.set('day',blob);answered(early.d)};first=null;
+  if(!d){mine.answered();more=false;fail(wrong?.message||'Kuch gadbad hui.');if(early)back();else goOn()}      // the first part was understood, so its answer still comes
+  else if(d.kind==='distress'){more=false;mine.answered();answered(d)}
+  else if(more){more=false;if(!d.again){takeBack(own);first=own}mine.give()}
+  else if(d.again){mine.answered();if(early)back();else goOn();if(++nothing>3){earsOff(true);fail('Yahan shor zyada hai, isliye mic band kar diya. Button dabakar boliye.')}}
+  else if(ears===mine&&mine.hearing){got=own;patience=setTimeout(release,6000)}
+  else{mine.answered();answered(d)}
+  if(ears===mine&&!asking){if(!mine.hearing)freeSay(FREE);idle()}})()}
 function thinking2(){const think=el('div','b us think','Ek pal…');$('chat').append(think);think.scrollIntoView({block:'end'});return think}
-function answered(d){nothing=0;hush();bubble('me',d.said);reply(d)}
+function answered(d){if(!ui.reply&&d.kind!=='distress')return;nothing=0;hush();bubble('me',d.said);reply(d)}
 const send=body=>act(async()=>{const me=callId;hush();const think=thinking2();tell(PAGE_EN()?'One moment':'Ek pal');const d=await post('/api/answer',body).finally(()=>think.remove());if(me!==callId)return;$('answerText').value='';answered(d)},'reply')();
-function reply(d){bubble('us',d.text);$('chat').querySelectorAll('.did').forEach(x=>x.remove());if(d.work)$('chat').append(work(d,1));if(d.done){const n=d.kind!=='distress'&&THEN[box.get('then')];if(n)bubble('us',n[1]);ui.set({reply:false});earsOff();$('hang').textContent=d.kind==='distress'?'Theek hai':'Call khatam';$('hang').focus()}lastSaid=d.voice;if(!ears?.hearing)speak(d)}
+function reply(d){bubble('us',d.text);$('chat').querySelectorAll('.did').forEach(x=>x.remove());if(d.work)$('chat').append(work(d,1));if(d.done){const n=d.kind!=='distress'&&THEN[box.get('then')];if(n)bubble('us',n[1]);ui.set({reply:false});earsOff(d.kind!=='distress'&&ears?.hearing);$('hang').textContent=d.kind==='distress'?'Theek hai':'Call khatam';$('hang').focus()}lastSaid=d.voice;if(!ears?.hearing)speak(d)}
 recorder($('recAnswer'),'Jawab boliye',b=>st.live?send(b):(fail('Demo mode sun nahi sakta. Apna jawab likhiye.'),$('answerText').focus()));
-$('typeAnswer').onsubmit=e=>{e.preventDefault();dropRec();const t=$('answerText').value.trim();if(t){asking?.cut();const e=ears;e?.answered();e?.wait(true);send(t).finally(()=>{e?.wait(false);if(ears===e&&e){freeSay(FREE);idle()}})}};
+// A spoken answer that is still being worked out comes first, so nothing in it is missed.
+async function typed(t){const me=callId,e=ears;if(e?.rest()){if(asking)more=true;else e.give()}e?.wait(true);release();while(asking&&me===callId)await asking.job;if(me===callId&&!web?.care){$('answerText').value='';await send(t)}e?.wait(false);if(e&&ears===e){freeSay(FREE);idle()}}
+$('typeAnswer').onsubmit=e=>{e.preventDefault();dropRec();const t=$('answerText').value.trim();if(t)typed(t)};
 $('hang').onclick=()=>{if(Date.now()-(pick.at||0)<1000)return;dropRec();hush();ui.endCall();earsOff();$('hang').textContent='Call band karein';draw(st);const t=$(st.state==='locked'?'lockTitle':'callAgain');t.tabIndex=st.state==='locked'?-1:0;t.focus({preventScroll:true})};
 
 async function loop(){for(;;){try{if(WEB){if(!web)await webCall('/api/state');else webBeat();draw(web)}else{const r=await fetch('/api/state');draw(await r.json())}$('away').hidden=true}catch{$('pill').textContent='Server se baat nahi ho rahi';$('pill').className='pill bad';$('away').hidden=!!st}await wait(1000)}}

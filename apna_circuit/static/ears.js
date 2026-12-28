@@ -22,9 +22,9 @@
           on = true; over = talking; loudSteps = last.filter(Boolean).length; still = 0; steps = 0; last = []; top = level; line = Math.max(.009, floor * 2.2);      // the app is quiet from here on
           return 'start';
         }
-        steps++; top = Math.max(level, top * .998); floor = level < floor ? floor * .9 + level * .1 : Math.min(.03, floor * 1.002); line = Math.max(line, floor * 2.2);      // a fan that starts now is not taken for speech for ever
+        steps++; floor = level < floor ? floor * .9 + level * .1 : Math.min(.03, floor * 1.002); line = Math.max(line, floor * 2.2);      // a fan that starts now is not taken for speech for ever
         if (level > Math.max(line * .6, top * .25)) {               // against how loud this person is, so a TV behind them is not them
-          loudSteps++; still = 0; } else still++;
+          top = Math.max(level, top * .998); loudSteps++; still = 0; } else still++;
         const small = loudSteps < (over ? 17 : 10);             // a cough, a chair, or a small "haan" while the app talks
         if (small && still >= 25) { on = false; talked = 0; return 'short'; }
         if (still >= quiet || steps >= most) { on = false; talked = 0; return 'end'; }
@@ -55,7 +55,7 @@
     return () => { node.port.onmessage = null; from.disconnect(); node.disconnect(); };
   }
   // Hands-free: start() when they begin, short() if it was nothing, end(sound, over) with everything they have said since the last answer.
-  // If they go on speaking before the answer came, the page drops that question and asks again with all of it, as one answer.
+  // What they said is kept until answered() is called, so a sentence with a pause in it can be asked again as one. Never more than 27 seconds.
   async function open({ ctx, stream, talking, start, short, end, level }) {
     const judge = Judge(), before = [], said = []; let busy = false, kept = [], over = false;
     const give = () => end(wav(kept, ctx.sampleRate), over);
@@ -66,10 +66,10 @@
       else { before.push(x); if (before.length > 25) before.shift(); }
       if (what === 'start') start();
       if (what === 'short') { said.length = 0; short(); }
-      if (what === 'end') { if (!kept.length) over = judge.over; kept.push(...said.splice(0)); give(); }
+      if (what === 'end') { if (!kept.length) over = judge.over; if (kept.length + said.length > 1350) kept = []; kept.push(...said.splice(0)); give(); }
     });
-    return { get hearing() { return judge.on; }, get seconds() { return kept.length / 50; }, give, answered() { kept = []; }, wait(yes) { busy = yes; judge.reset(); before.length = said.length = 0; },
-      rest() { kept.push(...said.splice(0)); return kept.length ? { sound: wav(kept, ctx.sampleRate), over } : null; }, close() { stop(); stream.getTracks().forEach(t => t.stop()); } };
+    return { get hearing() { return judge.on; }, give, answered() { kept = []; }, wait(yes) { busy = yes; judge.reset(); before.length = said.length = 0; },
+      rest() { const some = judge.on && said.length > 0; if (some) { if (kept.length + said.length > 1350) kept = []; kept.push(...said.splice(0)); } return some; }, close() { stop(); stream.getTracks().forEach(t => t.stop()); } };
   }
   // For a recording started with a tap: shows that the microphone hears them, and says when they have gone quiet.
   async function watch({ ctx, stream, level, quiet, after = 2200 }) {

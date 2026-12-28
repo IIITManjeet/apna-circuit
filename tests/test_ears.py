@@ -63,6 +63,7 @@ def test_only_the_apps_own_words_are_an_echo():
     assert not talk.is_echo("नहीं मुझे एक trade और लेना है", last)
     assert not talk.is_echo("yeh ghar ka paisa hai", "पर सुबह आपने खुद कहा था: “yeh ghar ka paisa hai”.")
     assert talk.is_echo("पर सुबह आपने खुद कहा था yeh ghar ka paisa hai", "पर सुबह आपने खुद कहा था: “yeh ghar ka paisa hai”.")
+    assert talk.is_echo("पर सुबह आपने खुद कहा था यह घर का पैसा है", "पर सुबह आपने खुद कहा था: “yeh ghar ka paisa hai”.")
     assert not talk.is_echo("बस एक और", "बस एक और, छोटा लगता है।") and not talk.is_echo("just one more", "“Just one more” feels small.")
     assert not talk.is_echo("haan", last) and not talk.is_echo("", last) and not talk.is_echo("kuch bhi", "")
     assert not talk.is_echo("मैं मर जाऊंगा", "मैं मर जाऊंगा")       # a cry for help is never thrown away

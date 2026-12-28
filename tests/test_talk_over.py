@@ -16,11 +16,11 @@ MP3 = (PUBLIC / "static/say-lot-hi.mp3").read_bytes()          # a long voice, s
 
 
 def microphone(path, parts):
-    """parts: (seconds, is somebody speaking)."""
+    """parts: (seconds, is somebody speaking). It rises and falls like syllables: a steady tone is removed as noise by the browser."""
     with wave.open(str(path), "wb") as w:
         w.setnchannels(1), w.setsampwidth(2), w.setframerate(48000)
         for seconds, loud in parts:
-            w.writeframes(b"".join(struct.pack("<h", int((9000 if loud else 20) * math.sin(i * .03) * (.7 + .3 * math.sin(i * .0004)))) for i in range(int(48000 * seconds))))
+            w.writeframes(b"".join(struct.pack("<h", int((9000 if loud else 20) * math.sin(i * .03) * (.15 + .85 * abs(math.sin(i * .00016))))) for i in range(int(48000 * seconds))))
 
 
 @pytest.fixture
@@ -197,6 +197,87 @@ def test_noise_costs_nobody_their_turns(call, monkeypatch):
         monkeypatch.setattr(web, name, Meter(12, 100))
     said["text"] = ""
     tab = go([(2, False), (1, True), (30, False)])
-    before = len(web.METER.seen["127.0.0.1"]) if "127.0.0.1" in web.METER.seen else sum(map(len, web.METER.seen.values()))
+    tab.wait_for_selector("#free:visible")                    # the pickup itself is counted
+    before = sum(map(len, web.METER.seen.values()))
     tab.wait_for_function("nothing === 1", timeout=20000)
     assert sum(map(len, web.METER.seen.values())) == before
+
+
+def reply_by_turn(said, answers):
+    """Each request to Saaras: (seconds it takes, what it hears), or an error."""
+    import time as t
+    real, left = sarvam._post, iter(answers)
+
+    def post(path, **kw):
+        if path == "/speech-to-text":
+            wait, words = next(left, (0, ""))
+            t.sleep(wait)
+            if words is None:
+                raise sarvam.SarvamError("Could not reach Sarvam")
+            said["text"] = words
+        return real(path, **kw)
+    sarvam._post = post
+
+
+CRY = "main mar jaana chahta hoon"
+
+
+def helped(tab):
+    tab.wait_for_function("document.querySelector('#hang').textContent === 'Theek hai'", timeout=25000)
+    tab.wait_for_timeout(5000)
+    assert "14416" in tab.locator("#chat .b.us").last.inner_text() and tab.locator("#hang").inner_text() == "Theek hai" and not tab.wrong
+
+
+def test_a_cry_is_answered_even_if_they_type_something_else_meanwhile(call):
+    go, said = call
+    reply_by_turn(said, [(4, CRY)])
+    tab = go([(3, False), (1.2, True), (40, False)])
+    tab.wait_for_function("!!asking", timeout=20000)
+    tab.fill("#answerText", "kuch nahi")
+    tab.press("#answerText", "Enter")
+    helped(tab)
+
+
+def test_a_cry_is_answered_even_if_what_came_after_it_fails(call):
+    go, said = call
+    reply_by_turn(said, [(3, CRY), (0, None), (0, None)])
+    tab = go([(3, False), (1.2, True), (2, False), (2, True), (40, False)])
+    helped(tab)
+
+
+def test_the_first_part_is_answered_if_the_second_try_fails(call):
+    go, said = call
+    reply_by_turn(said, [(3, "ek aur trade leta hoon"), (0, None), (0, None)])
+    tab = go([(3, False), (1.2, True), (2, False), (2, True), (40, False)])
+    tab.wait_for_selector("#chat .b.me", timeout=25000)
+    assert tab.locator("#chat .b.me").count() == 1 and tab.evaluate("web.excuses.length <= 1 && !asking") and not tab.wrong
+
+
+def test_hanging_up_does_not_lose_a_cry(call):
+    go, said = call
+    reply_by_turn(said, [(4, CRY)])
+    tab = go([(3, False), (1.2, True), (2, False), (2, True), (40, False)])
+    tab.wait_for_function("!!asking", timeout=20000)
+    tab.wait_for_timeout(1500)
+    tab.click("#hang")
+    tab.wait_for_selector("#care:visible, #careNow:visible", timeout=20000)
+    assert not tab.wrong
+
+
+def test_long_real_speech_is_not_cut_and_never_longer_than_saaras_can_hear(call, monkeypatch):
+    import shutil, subprocess, sys
+    if not shutil.which("ffmpeg"):
+        pytest.skip("no ffmpeg here")
+    go, said = call
+    slowly(said, ["ek aur trade leta hoon"] * 2, 2)
+
+    def mic(path, parts):                                     # 14 seconds of a real voice, 2 of quiet, 14 more
+        voice = str(PUBLIC / "static/say-spread-hi.mp3")
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", voice, "-i", voice, "-filter_complex",
+                        "[0]atrim=0:14,adelay=2000,apad=pad_dur=2[a];[1]atrim=0:14,apad=pad_dur=30[b];[a][b]concat=n=2:v=0:a=1", "-ar", "48000", "-ac", "1", str(path)], check=True)
+    monkeypatch.setattr(sys.modules[__name__], "microphone", mic)
+    tab = go([])
+    tab.wait_for_timeout(40000)
+    long = [len(s[1]) / 32000 for s in said["sent"]]
+    assert len(long) == 2 and all(13 < x < 28 for x in long), long
+    assert tab.locator("#chat .b.me").count() >= 1 and not tab.wrong
