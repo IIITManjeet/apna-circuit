@@ -520,7 +520,16 @@ def _run(req: dict, who: str) -> dict:
                     print("Dictate skipped:", e)
                     said = hear_bytes(data, name)
             else:
-                said = hear_bytes(data, name) if v.live() else ""
+                free = q.get("free", "") if path == "/api/answer" else ""        # the mic was open by itself, so a noise is not an answer
+                try:
+                    said = hear_bytes(data, name) if v.live() else ""
+                except SarvamError as e:
+                    if not free or e.status or "saaf nahi" not in str(e):
+                        raise
+                    said = ""
+                if free and v.live() and (not said or free == "over" and talk.is_echo(said, clean(req.get("last"))[:600])):
+                    v.turns -= v.spent                        # nobody said anything: it does not use up a turn
+                    return {"state": v.token(), "view": v.view(), "result": {"again": True}, "new": v.fresh}
         if path == "/api/promise":
             if v.live() and not said:
                 raise ValueError("Apni limit boliye ya likhiye.")

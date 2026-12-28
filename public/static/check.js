@@ -96,13 +96,13 @@ async function picture(file) {
 $('#shot').onclick = () => $('#file').click(); $('#file').onchange = e => { picture(e.target.files[0]); e.target.value = ''; };
 $('#text').addEventListener('paste', e => { const f = [...e.clipboardData.files].find(x => x.type.startsWith('image/')); if (f) { e.preventDefault(); picture(f); } });
 $('#try').onclick = () => { $('#text').value = t(SAMPLE); send({ text: t(SAMPLE) }); };
-let rec = null, busy = false; $('#mic').onclick = async () => {
+let rec = null, busy = false, heardAll = null; $('#mic').onclick = async () => {
   if (rec) return rec.stop(); if (busy) return; busy = true; hush();
   try {
     const s = await navigator.mediaDevices.getUserMedia({ audio: true }), parts = [], m = new MediaRecorder(s), lim = setTimeout(() => rec?.stop(), 25000);
     m.ondataavailable = e => parts.push(e.data);
-    m.onstop = () => { clearTimeout(lim); s.getTracks().forEach(x => x.stop()); rec = null; $('#mic').classList.remove('rec'); $('#mic').textContent = t({ e: 'Say it instead', h: 'Bol kar bataiye' }); const f = new FileReader(); f.onload = () => send({ audio: f.result.split(',')[1], kind: m.mimeType }); f.readAsDataURL(new Blob(parts, { type: m.mimeType })); };
-    rec = m; m.start(); $('#mic').classList.add('rec'); $('#mic').textContent = t({ e: 'Done speaking', h: 'Ho gaya' });
+    m.onstop = () => { heardAll?.(); clearTimeout(lim); s.getTracks().forEach(x => x.stop()); rec = null; $('#mic').classList.remove('rec'); $('#mic').textContent = t({ e: 'Say it instead', h: 'Bol kar bataiye' }); const f = new FileReader(); f.onload = () => send({ audio: f.result.split(',')[1], kind: m.mimeType }); f.readAsDataURL(new Blob(parts, { type: m.mimeType })); };
+    rec = m; m.start(); heardAll = window.Ears?.mind($('#mic'), s, () => rec === m && m.stop(), 2500); $('#mic').classList.add('rec'); $('#mic').textContent = t({ e: 'Done speaking', h: 'Ho gaya' });
   } catch (e) { tell(t(e.name === 'NotAllowedError' ? { e: 'The microphone is blocked for this site. Allow it in your browser’s settings, or type instead.', h: 'Is site ke liye mic band hai. Browser ki settings mein allow kijiye, ya likh kar bataiye.' } : { e: 'No microphone found. You can type instead.', h: 'Mic nahi mila. Likh kar bataiye.' })); } finally { busy = false; }
 };
 speakLang();
