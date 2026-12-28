@@ -155,3 +155,14 @@ def test_a_hidden_page_or_a_second_microphone_never_opens_by_accident(call):
     tab.wait_for_timeout(1200)
     assert tab.evaluate("ears === null && mics.flatMap(s => s.getTracks()).filter(t => t.readyState === 'live').length === 1")
     assert not tab.wrong
+
+
+def test_noise_costs_nobody_their_turns(call, monkeypatch):
+    go, said = call
+    for name in ("METER", "DAILY"):
+        monkeypatch.setattr(web, name, Meter(12, 100))
+    said["text"] = ""
+    tab = go([(2, False), (1, True), (30, False)])
+    before = len(web.METER.seen["127.0.0.1"]) if "127.0.0.1" in web.METER.seen else sum(map(len, web.METER.seen.values()))
+    tab.wait_for_function("nothing === 1", timeout=20000)
+    assert sum(map(len, web.METER.seen.values())) == before

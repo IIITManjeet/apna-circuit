@@ -321,17 +321,17 @@ async function speak(d){
   return new Promise(done=>{hush();const u=new SpeechSynthesisUtterance(d.voice);u.lang=(d.lang||'hi')+'-IN';u.onend=u.onerror=done;setTimeout(done,9000);speechSynthesis.speak(u)});   // demo mode: the browser's own voice
 }
 
-let dropRec=()=>{},opening=0;      // opening: only the last thing that asked for the microphone gets it
+let dropRec=()=>{},endRec=()=>{},opening=0;      // opening: only the last thing that asked for the microphone gets it
 function recorder(btn,idle,done,most=25000){let rec=null,busy=false,late=0,off=null;btn.onclick=async()=>{
   if(rec)return rec.stop();if(busy)return;busy=true;opening++;hush();if(navigator.audioSession)navigator.audioSession.type='auto';
-  try{let drop=false;dropRec=()=>{drop=true;rec?.stop();dropRec=()=>{}};
+  try{let drop=false,peak=-1;dropRec();dropRec=()=>{drop=true;rec?.stop();dropRec=()=>{}};endRec=()=>{if(rec){rec.stop();endRec=()=>{}}};      // one recording at a time
     const s=await navigator.mediaDevices.getUserMedia({audio:true}),parts=[];const m=new MediaRecorder(s);
     const lim=setTimeout(()=>rec&&rec.stop(),most);
     m.ondataavailable=e=>parts.push(e.data);
-    m.onstop=()=>{off?.();off=null;btn.style.removeProperty('--lv');clearTimeout(lim);clearTimeout(late);tone(520,0,.2,.3);s.getTracks().forEach(t=>t.stop());loud();rec=null;btn.textContent=idle;btn.classList.remove('rec');const b=new Blob(parts,{type:m.mimeType});if(!drop&&b.size)done(b)};
+    m.onstop=()=>{off?.();off=null;btn.style.removeProperty('--lv');clearTimeout(lim);clearTimeout(late);tone(520,0,.2,.3);s.getTracks().forEach(t=>t.stop());loud();rec=null;btn.textContent=idle;btn.classList.remove('rec');const b=new Blob(parts,{type:m.mimeType});if(!drop&&b.size){if(most<25000&&peak>=0&&peak<.006)fail('Kuch sunai nahi diya. Phir boliye.');else done(b)}};
     if(drop){clearTimeout(lim);s.getTracks().forEach(t=>t.stop());return}
     ctx??=new(window.AudioContext||webkitAudioContext)();await ctx.resume();tone(880,0,.16,.3);await wait(still?300:220);if(drop){clearTimeout(lim);s.getTracks().forEach(t=>t.stop());return}rec=m;m.start();btn.textContent='Sun rahe hain. Bol kar rukiye';btn.classList.add('rec');tell(most<25000?'Sun rahe hain. 10 second tak bol sakte hain.':'Sun rahe hain. 25 second tak bol sakte hain.');late=setTimeout(()=>tone(660,0,.12,.25),most-3000);
-    window.Ears?.watch({ctx,stream:s,level:l=>btn.style.setProperty('--lv',Math.min(1,l*7).toFixed(2)),after:most<25000?2500:3500,quiet:()=>rec===m&&m.stop()}).then(x=>{if(rec===m)off=x;else x()}).catch(()=>{});      // no second tap needed: it stops when they have finished speaking
+    window.Ears?.watch({ctx,stream:s,level:l=>{peak=Math.max(peak,l);btn.style.setProperty('--lv',Math.min(1,l*7).toFixed(2))},after:most<25000?2500:3500,quiet:()=>rec===m&&m.stop()}).then(x=>{if(rec===m)off=x;else x()}).catch(()=>{});      // no second tap needed: it stops when they have finished speaking
   }catch(e){fail(e.name==='NotAllowedError'?'Is site ke liye mic band hai. Browser ki settings mein allow kijiye, ya likh kar bataiye.':'Mic nahi mila. Aap likh kar bhi aage badh sakte hain.');const way={recPromise:['typeBox','promiseText'],sayTrade:['typeTrade','line']}[btn.id];if(way&&!$(way[0]).hidden){$(way[0]).open=true;$(way[1]).focus({preventScroll:true});$(way[1]).scrollIntoView({block:'center'})}else if(way)$('demoBox').scrollIntoView({block:'center'})}finally{busy=false}}}
 
 // ---- morning
@@ -396,7 +396,7 @@ $('liveGo').onclick=async()=>{if(live)return liveOver('Baat khatam. Kal milte ha
     if(live!==me)return t.stop();me.stop=()=>{clearInterval(line);t.stop()};for(let i=0;i<100&&!t.on()&&live===me;i++)await wait(100);if(live!==me)return;if(!t.on())throw new Error('');line=setInterval(()=>{if(live===me&&!t.on())liveOver('Line toot gayi. Phir se shuru kar sakte hain.')},1500);if(!heard)$('liveSay').textContent='Boliye. Yeh sun raha hai.';me.end=setTimeout(()=>{if(live===me)liveOver('90 second ho gaye. Kal milte hain.')},90000)}
   catch(e){if(live===me){liveOver(e.message&&!/fetch|import|module/i.test(e.message)?e.message:'Abhi baat nahi jud paayi. Thodi der mein phir koshish kijiye.')}}};
 $('again').onclick=()=>{hush();sound=null;ui.set({gotVoice:false});show('morning')};
-let sealing=false;$('yes').onclick=act(async()=>{hush();if($('recHome').classList.contains('rec')){$('recHome').click();for(let i=0;i<30&&!homeClip&&$('err').hidden;i++)await wait(100)}dropRec();sealing=true;try{ctx??=new(window.AudioContext||webkitAudioContext)();ctx.resume();const next=await post('/api/confirm');$('ok').hidden=false;$('ok').classList.add('go');thump();if(!still)await wait(1000);sealing=false;draw(next)}finally{sealing=false}},'confirm');
+let sealing=false;$('yes').onclick=act(async()=>{hush();if($('recHome').classList.contains('rec')){endRec();for(let i=0;i<30&&!homeClip&&$('err').hidden;i++)await wait(100)}dropRec();sealing=true;try{ctx??=new(window.AudioContext||webkitAudioContext)();ctx.resume();const next=await post('/api/confirm');$('ok').hidden=false;$('ok').classList.add('go');thump();if(!still)await wait(1000);sealing=false;draw(next)}finally{sealing=false}},'confirm');
 
 // The broker's own automatic exit works with this page closed. Checked against brokers' pages and a comparison of 14 October 2026.
 const MORE='https://onetradejournal.com/brokers/pnl-based-exit-and-loss-limits',STOPS={
@@ -630,7 +630,7 @@ $('pick').onclick=$('callAgain').onclick=$('callBack').onclick=pick;$('unmute').
 let ears=null,lastSaid='',nothing=0,idleMic=0,spokeAt=0,queued=0,parts=Promise.resolve(),pending=null;const micOff=()=>{try{return localStorage.freeMic==='off'}catch{return false}};
 function freeSay(t,on){$('freeSay').textContent=t;$('free').classList.toggle('hears',!!on)}
 const FREE='Mic chalu hai. Kabhi bhi boliye, beech mein bhi.';
-function freeShown(){const can=WEB&&!!st?.live&&!!window.Ears;$('free').hidden=!ears;$('recAnswer').hidden=!!ears;$('freeGo').hidden=!can;$('freeGo').textContent=ears?'Mic band kijiye':'Bina button dabaye baat kijiye';if(ears)freeSay(FREE)}
+function freeShown(){const can=WEB&&!!st?.live&&!!window.Ears&&'AudioWorkletNode'in window;$('free').hidden=!ears;$('recAnswer').hidden=!!ears;$('freeGo').hidden=!can;$('freeGo').textContent=ears?'Mic band kijiye':'Bina button dabaye baat kijiye';if(ears)freeSay(FREE)}
 function earsOff(){opening++;clearTimeout(idleMic);const e=ears;ears=null;e?.close();if(e)loud();goOn();freeShown()}
 const idle=()=>{clearTimeout(idleMic);idleMic=setTimeout(()=>{if(ears&&!ears.hearing&&!playing){earsOff();tell('Mic band kar diya.')}else if(ears)idle()},45000)};      // nobody is speaking: an open mic is not left behind
 async function listen(me,asked){if(!WEB||!st?.live||!window.Ears||ears)return freeShown();
@@ -645,7 +645,7 @@ async function listen(me,asked){if(!WEB||!st?.live||!window.Ears||ears)return fr
 $('freeGo').onclick=()=>{const on=!!ears;try{if(on)localStorage.freeMic='off';else delete localStorage.freeMic}catch{}if(on)earsOff();else{nothing=0;dropRec();listen(callId,true)}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)earsOff()});
 const send=(body,free)=>act(async()=>{const me=callId;if(!free)hush();const think=el('div','b us think','Ek pal…');$('chat').append(think);think.scrollIntoView({block:'end'});tell(PAGE_EN()?'One moment':'Ek pal');const d=await post('/api/answer'+(free?'?free='+free:''),body).finally(()=>think.remove());if(me!==callId)return;
-  if(d.again){nothing++;return}nothing=0;pending=null;hush();      // the mic heard a noise, or the app's own voice: the app goes on from where it stopped
+  if(d.again){if(++nothing>4&&!playing){earsOff();fail('Yahan shor zyada hai, isliye mic band kar diya. Button dabakar boliye.')}return}nothing=0;pending=null;hush();      // the mic heard a noise, or the app's own voice: the app goes on from where it stopped
   bubble('me',d.said);if(!free)$('answerText').value='';if(free&&d.kind!=='distress'&&(ears?.hearing||queued>1)){pending=d;return}      // they are still speaking: the reply waits, and takes in what they add
   reply(d)},'reply')();
 function reply(d){pending=null;bubble('us',d.text);$('chat').querySelectorAll('.did').forEach(x=>x.remove());if(d.work)$('chat').append(work(d,1));if(d.done){const n=d.kind!=='distress'&&THEN[box.get('then')];if(n)bubble('us',n[1]);ui.set({reply:false});earsOff();$('hang').textContent=d.kind==='distress'?'Theek hai':'Call khatam';$('hang').focus()}lastSaid=d.voice;speak(d)}

@@ -102,3 +102,35 @@ def test_the_answer_about_the_brokers_stop_can_be_changed(page):
     page.click("#stopYes")
     page.wait_for_timeout(1300)
     assert page.locator("#stopCard").is_hidden() and page.evaluate("localStorage['real:brokerStop']") == "yes"
+
+
+def test_words_typed_while_the_mic_is_on_are_the_ones_that_count(page):
+    sent = []
+    page.route("**/api/do", lambda r: (sent.append(r.request.post_data_json), r.continue_())[1])
+    page.goto("/check")
+    page.click("#mic")
+    page.wait_for_selector("#mic.rec")
+    page.fill("#text", "Send 5000 rupees now to get your prize")
+    page.click("#go")
+    page.wait_for_selector("#mic:not(.rec)")
+    page.wait_for_timeout(1500)
+    assert [("audio" in x) for x in sent if x and x.get("do") == "/api/check"] == [False]
+
+
+def test_one_recording_at_a_time_and_the_voice_from_home_is_kept_at_the_seal(page):
+    page.goto("/app?real")
+    page.fill("#losses", "2")
+    page.click("#demoGo")
+    page.wait_for_selector("#confirm:not([hidden])")
+    page.evaluate("extras.open = homeRow.open = true")
+    page.click("#recHome")
+    page.wait_for_selector("#recHome.rec")
+    page.wait_for_timeout(900)
+    page.click("#yes")                                        # they are still speaking
+    page.wait_for_selector("#realView:not([hidden])")
+    assert page.evaluate("!!localStorage['real:home']")
+    page.evaluate("typeTrade.open = false; sayTrade.click()")
+    page.wait_for_selector("#sayTrade.rec")
+    page.click("#sayWhy")
+    page.wait_for_selector("#sayWhy.rec")
+    assert page.locator("button.rec").count() == 1

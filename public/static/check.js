@@ -69,7 +69,9 @@ const ENGLISH = {
   'Awaaz samajh nahi aayi. Phir se boliye ya likhiye.': 'We could not read that. Try again, or type the message.', 'Recording bahut badi hai.': 'That file is too big.', 'Kuch gadbad hui.': 'Something went wrong. Until it works, do not pay.',
 };
 const seen = new Map();                                          // checked already on this page: no request at all
-async function send(body) {
+// Typed words were sent while the microphone was still on: that recording is dropped, so it cannot replace the answer.
+let rec = null, skip = false; const quit = () => { if (rec) { skip = true; rec.stop(); } };
+async function send(body) { if (!body.audio) quit();
   if (body.text && seen.has(body.text)) { last = seen.get(body.text); tell(''); show(true); return; }
   if (!$('#help').hidden) help(false); const typed = $('#text').value; last = null; show();                                         // an old result must never stand under a new message
   const b = [$('#go'), $('#mic'), $('#shot'), $('#try')]; b.forEach(x => x.disabled = true); hush(); tell(t(body.image ? { e: 'Reading the screenshot. This takes about three seconds.', h: 'Screenshot padh rahe hain. Kareeb teen second lagenge.' } : { e: 'Reading the message', h: 'Message padh rahe hain' }));
@@ -86,7 +88,7 @@ $('#text').addEventListener('input', () => { if (last && $('#text').value.trim()
 const TOO = () => t({ e: 'This is longer than 2,000 letters. Please check it in two parts, and include the end.', h: 'Yeh 2,000 akshar se lamba hai. Ise do hisson mein check kijiye, aur aakhri hissa zaroor daaliye.' });
 $('#form').onsubmit = e => { e.preventDefault(); const text = $('#text').value.trim(); if (text.length > LONG) { last = null; show(); tell(TOO()); } else if (text) send({ text }); else { tell(t({ e: 'Paste or say the message first.', h: 'Pehle message paste kijiye ya boliye.' })); $('#text').focus(); } };
 // A screenshot is made smaller here, so it is quick to send. The words come back into the box, where they can be corrected.
-async function picture(file) {
+async function picture(file) { quit();
   if (!file || $('#go').disabled) return;
   try {
     const p = await createImageBitmap(file), k = Math.min(1, 1100 / p.width, 4800 / p.height), c = el('canvas'); c.width = Math.round(p.width * k); c.height = Math.round(p.height * k); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(p, 0, 0, c.width, c.height);      // a see-through picture would turn black
@@ -96,12 +98,12 @@ async function picture(file) {
 $('#shot').onclick = () => $('#file').click(); $('#file').onchange = e => { picture(e.target.files[0]); e.target.value = ''; };
 $('#text').addEventListener('paste', e => { const f = [...e.clipboardData.files].find(x => x.type.startsWith('image/')); if (f) { e.preventDefault(); picture(f); } });
 $('#try').onclick = () => { $('#text').value = t(SAMPLE); send({ text: t(SAMPLE) }); };
-let rec = null, busy = false, heardAll = null; $('#mic').onclick = async () => {
+let busy = false, heardAll = null; $('#mic').onclick = async () => {
   if (rec) return rec.stop(); if (busy) return; busy = true; hush();
   try {
     const s = await navigator.mediaDevices.getUserMedia({ audio: true }), parts = [], m = new MediaRecorder(s), lim = setTimeout(() => rec?.stop(), 25000);
     m.ondataavailable = e => parts.push(e.data);
-    m.onstop = () => { heardAll?.(); clearTimeout(lim); s.getTracks().forEach(x => x.stop()); rec = null; $('#mic').classList.remove('rec'); $('#mic').textContent = t({ e: 'Say it instead', h: 'Bol kar bataiye' }); const f = new FileReader(); f.onload = () => send({ audio: f.result.split(',')[1], kind: m.mimeType }); f.readAsDataURL(new Blob(parts, { type: m.mimeType })); };
+    m.onstop = () => { heardAll?.(); clearTimeout(lim); s.getTracks().forEach(x => x.stop()); rec = null; $('#mic').classList.remove('rec'); $('#mic').textContent = t({ e: 'Say it instead', h: 'Bol kar bataiye' }); if (skip) { skip = false; return; } const f = new FileReader(); f.onload = () => send({ audio: f.result.split(',')[1], kind: m.mimeType }); f.readAsDataURL(new Blob(parts, { type: m.mimeType })); };
     rec = m; m.start(); heardAll = window.Ears?.mind($('#mic'), s, () => rec === m && m.stop(), 2500); $('#mic').classList.add('rec'); $('#mic').textContent = t({ e: 'Done speaking', h: 'Ho gaya' });
   } catch (e) { tell(t(e.name === 'NotAllowedError' ? { e: 'The microphone is blocked for this site. Allow it in your browser’s settings, or type instead.', h: 'Is site ke liye mic band hai. Browser ki settings mein allow kijiye, ya likh kar bataiye.' } : { e: 'No microphone found. You can type instead.', h: 'Mic nahi mila. Likh kar bataiye.' })); } finally { busy = false; }
 };
