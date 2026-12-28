@@ -69,7 +69,7 @@ def results(content: str, text: str) -> tuple[list[int], int, str]:
     return out[:20], missing, str(d.get("gist") or "")[:200].strip()
 
 
-NUMBER = re.compile(r"(\d[\d,]*(?:\.\d+)?)\s?(k|l|lakhs?|lacs?|crores?|hazaa?r|hajaa?r|thousand|हज़ार|हजार|लाख|करोड़)?(?![A-Za-z\u0900-\u097f])", re.I)
+NUMBER = re.compile(r"(\d[\d,]*(?:\.\d+)?)(?!\d)\s?(k|l|lakhs?|lacs?|crores?|hazaa?r|hajaa?r|thousand|हज़ार|हजार|लाख|करोड़)?(?:(?![A-Za-z\u0900-\u097f])|(?=(?:rs|inr|rup[a-z]+|k[aie]|g?a?ya|loss|lost|profit)\b|रु))", re.I)      # "500rs" is 500, "24500CE" is no amount
 WORDS = re.compile(r"\b(ek|do|teen|ch?aa?r|paa?n?ch|chh?e|saat|irandu|rendu|moonu|naalu|anju|aindhu|\w*a+yiram|\w*nooru|moodu|naalugu|aidu|ayidu|vandalu|velu|vela|ondu|eradu|mooru|naalku|saavira|aath|nau|das|gyarah|barah|baara|pandrah|bees|pachees|tees|pachaa?s|sau|dedh|dhai|saadhe|saade|sava|sawa|pau?ne?|hazaa?r|hajaa?r|lakh|lac|crore"
                    r"|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|eighteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand)\b|[\u0900-\u097f]+", re.I)
 
@@ -78,7 +78,7 @@ def given(text: str) -> list[int]:
     """The amounts written in digits, with their units: 1,200 and 1.5k and 2 lakh."""
     text = text.translate({ord(c): str(i) for d in ("०१२३४५६७८९", "০১২৩৪৫৬৭৮৯", "૦૧૨૩૪૫૬૭૮૯", "੦੧੨੩੪੫੬੭੮੯", "௦௧௨௩௪௫௬௭௮௯", "౦౧౨౩౪౫౬౭౮౯", "೦೧೨೩೪೫೬೭೮೯") for i, c in enumerate(d)})
     unit = lambda u: next((v for k, v in (("cr", 10_000_000), ("कर", 10_000_000), ("l", 100_000), ("ला", 100_000), ("k", 1_000), ("h", 1_000), ("t", 1_000), ("ह", 1_000)) if (u or "").lower().startswith(k)), 1)
-    return [round(float(n.replace(",", "")) * unit(u)) for n, u in NUMBER.findall(text) if n.replace(",", "").replace(".", "")]
+    return [round(float(n.replace(",", "")) * unit(u)) for n, u in NUMBER.findall(text) if n.replace(",", "").replace(".", "") and len(n) < 20]
 
 
 def said(amount: int, text: str) -> bool:
@@ -107,7 +107,7 @@ ANY_DAY = PROMPT.replace("List today's results.", "List the results of the one d
     "Plans, tips and past days are not trades of today. If they report no loss or profit from today, return an empty list.", "Plans and tips are not trades. If they report no loss or profit, return an empty list.")
 
 
-PRICE = re.compile(rf"\b(CE|PE|call|put|strike|lots?|points?|qty|price|target|SL)\b|%|@|{OPEN}|{TOTAL.pattern}", re.I)
+PRICE = re.compile(rf"\b(CE|PE|call|put|strike|lots?|points?|qty|price|target|SL)\b|%|@|capital|balance|limit|sorry|matlab|kal|tomorrow|yesterday|baje|wal[aie]|[ap]m\b|\d[/:]\d|\b20\d\d\b|{OPEN}|{TOTAL.pattern}", re.I)
 
 
 def dropped(trades: list[int], text: str) -> list[int]:
@@ -123,7 +123,8 @@ def find(text: str, prompt: str = PROMPT) -> tuple[list[int], int, str]:
             again = results(_ask(prompt, text, "told", SCHEMA), text)
         except (SarvamError, ValueError, KeyError, TypeError):
             again = ([], 0, "")                                          # the first answer still stands
-        if again[0] and len(dropped(again[0], text)) < len(dropped(trades, text)):
+        rest = iter(again[0])
+        if len(dropped(again[0], text)) < len(dropped(trades, text)) and all(x in rest for x in trades):       # every trade from the first answer, same side, same order
             trades, missing, gist = again
     if not trades and not missing and not re.search(OPEN, text, re.I) and (english := in_english(text, "auto")):
         trades, missing, more = results(_ask(prompt, f"{text}\n\n(The same in English, to help you: {english})", "told", SCHEMA), f"{text} {english}")

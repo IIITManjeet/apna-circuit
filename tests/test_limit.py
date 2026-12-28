@@ -90,3 +90,32 @@ def test_prices_and_totals_do_not_cost_a_second_look():
     assert told.dropped([-500], "24500 CE mein 500 ka loss") == []
     assert told.dropped([-450, -450], "do trade, kul 900 ka loss") == []
     assert told.dropped([-500, 800], "500 loss aur 800 profit") == []
+
+
+@pytest.mark.parametrize("line, first, second", [
+    ("My capital is 50000. 500 lost, then 900 profit", [-500, 900], [50000, -500, 900]),
+    ("paanch sau gaya, phir 900 ka fayda, phir 700 gaya", [-500, 900], [900, -700]),
+    ("500 gaya, 900 gaya, 700 aaya", [-500, 700], [500, 900, 700]),
+])
+def test_a_wrong_second_look_never_replaces_a_right_first_one(monkeypatch, line, first, second):
+    item = lambda a: json.dumps({"trades": [{"outcome": "loss" if x < 0 else "profit", "rupees": abs(x)} for x in a], "gist": ""})
+    answers = [item(first), item(second)]
+    monkeypatch.setattr(told, "_ask", lambda *a, **k: answers.pop(0))
+    assert told.find(line)[0] == first
+
+
+@pytest.mark.parametrize("text, amounts", [("500rs lost", [500]), ("1500rupees gaya", [1500]), ("500ka loss", [500]), ("24500CE mein 500 gaya", [500]), ("1st trade 700", [700]), ("1.5k gaya", [1500]), ("9" * 330, [])])
+def test_amounts_written_close_to_a_word(text, amounts):
+    assert told.given(text) == amounts
+
+
+def test_too_many_trades_are_not_cut_in_silence():
+    with pytest.raises(ValueError, match="40"):
+        limit.from_words("-100 " * 52, False, None)
+
+
+def test_adding_to_an_open_trade_after_the_limit_is_said():
+    row = "{},{},{},{},2026-12-01T09:{}:00\n".format
+    file = HEAD + row("A", "buy", 10, 100, "05") + row("B", "buy", 10, 100, "06") + row("A", "sell", 10, 90, "10") + row("B", "buy", 10, 80, "20") + row("B", "sell", 20, 85, "30")
+    one = limit.from_file(file)["by"][1]
+    assert one["late"] == 0 and one["adds"] == 1

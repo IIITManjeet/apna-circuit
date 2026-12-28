@@ -217,9 +217,22 @@ def test_a_practice_day_ends_with_the_rupee_page_and_a_real_day_one_tap_away(pag
     page.wait_for_selector("#kept .verdict")
 
 
-def test_every_page_has_the_same_green_header(page):
-    colours = set()
-    for name in ("/", "/app", "/learn", "/notes", "/check", "/limit"):
-        page.goto(name)
-        colours.add(page.evaluate("getComputedStyle(document.querySelector('body > header')).backgroundColor"))
-    assert colours == {"rgb(15, 74, 57)"}
+def test_every_page_has_the_same_header(page):
+    look = """() => { const h = document.querySelector('body > header'), b = h.querySelector('.brand').getBoundingClientRect(), r = h.getBoundingClientRect();
+        return [getComputedStyle(h).backgroundColor, Math.round(r.height), Math.round(b.left)].join() }"""
+    for width in (375, 1280):
+        page.set_viewport_size({"width": width, "height": 800})
+        seen = set()
+        for name in ("/", "/app", "/learn", "/notes", "/check", "/limit"):
+            page.goto(name)
+            seen.add(page.evaluate(look))
+        assert len(seen) == 1, seen
+
+
+def test_a_long_status_does_not_push_the_profile_to_a_second_line(page):
+    page.goto("/app")
+    for width in (320, 360):
+        page.set_viewport_size({"width": width, "height": 740})
+        page.evaluate("document.querySelector('#pill').textContent = 'Server se connection nahi ho paya'")
+        me, brand = page.locator("#header .me").bounding_box(), page.locator("#header .brand").bounding_box()
+        assert abs(me["y"] + me["height"] / 2 - brand["y"] - brand["height"] / 2) < 4 and me["x"] + me["width"] <= width

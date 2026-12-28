@@ -15,7 +15,7 @@ from .engine import Book, Rules, Trade, build_trades, read_tradebook, replay
 
 LIMITS = (1, 2, 3, 4, 5)
 MOST, DAYS = 5000, 260                                    # rows in one file, and trading days shown
-SIGNED = re.compile(r"[+\-\u2212]\s?₹?\s?\d+(?:,\d{2,3})*(?!\d|[,.]\d)")
+SIGNED = re.compile(r"[+\-\u2212\u2013]\s?₹?\s?\d+(?:,\d{2,3})*(?!\d|[,.]\d)")
 BAD_FILE = "Yeh file nahi padhi gayi. Zerodha Console ki tradebook CSV daaliye."
 
 
@@ -30,15 +30,17 @@ def result(book: Book, dated: bool = True) -> dict:
     by = {}
     for n in LIMITS:
         days = replay(book, Rules(max_losses=n))
-        by[n] = {"days": [{"day": str(d.day) if dated else "", "all": round(d.actual), "after": round(d.after_stop_pnl), "late": len(d.after_stop), "hit": d.stopped_at is not None} for d in days[-DAYS:]],
+        by[n] = {"days": [{"day": str(d.day) if dated else "", "all": round(d.actual), "after": round(d.after_stop_pnl), "late": len(d.after_stop), "adds": d.added_after, "hit": d.stopped_at is not None} for d in days[-DAYS:]],
                  "all": round(sum((d.actual for d in days), Decimal(0))), "after": round(sum((d.after_stop_pnl for d in days), Decimal(0))),
-                 "late": sum(len(d.after_stop) for d in days), "broken": sum(bool(d.after_stop) for d in days), "hit": sum(d.stopped_at is not None for d in days), "of": len(days)}
+                 "late": sum(len(d.after_stop) for d in days), "adds": sum(d.added_after for d in days), "broken": sum(bool(d.after_stop) for d in days), "hit": sum(d.stopped_at is not None for d in days), "of": len(days)}
     return {"by": by, "trades": len(book.trades), "left_out": len(book.overnight) + len(book.still_open)}
 
 
 def from_amounts(text: str) -> dict:
     each = [x for x in text.split(",") if x]
-    if not 1 <= len(each) <= 40 or not all(re.fullmatch(r"0|-?[1-9]\d{0,6}", a) for a in each):
+    if len(each) > 40:
+        raise ValueError("Ek din ke 40 trade tak likhiye.")
+    if not each or not all(re.fullmatch(r"0|-?[1-9]\d{0,6}", a) for a in each):
         raise ValueError("Rakam poore rupaye mein likhiye, 1 se 99,99,999 tak.")
     amounts = [int(a) for a in each]
     return {"amounts": amounts, "missing": 0, **result(_day(amounts), dated=False)}
@@ -49,7 +51,7 @@ def signed(text: str) -> list[int]:
     found = SIGNED.findall(text)
     if not found or SIGNED.sub("", text).strip(" ,;.\n₹"):
         return []
-    return [int(re.sub(r"[^\d]", "", x)) * (1 if x[0] == "+" else -1) for x in found][:40]
+    return [int(re.sub(r"[^\d]", "", x)) * (1 if x[0] == "+" else -1) for x in found]
 
 
 def from_words(text: str, online: bool, run) -> dict:
