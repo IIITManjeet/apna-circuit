@@ -205,7 +205,7 @@ def look(text: str, live: bool) -> dict:
                 if k not in seen:
                     at = a["at"].get(k)
                     words[k] = real[at] if at is not None and at < len(real) and len(real) == len(parts(cover)) else ""
-            paid = float(a["paid"]["noul"]) >= (.2 if paid else SURE) and (paid or not YOURS.search(text))
+            paid = float(a["paid"]["noul"]) >= (.2 if paid else SURE) and (paid or not YOURS.search(text) and not TO_YOU.search(text))
         except (SarvamError, ValueError, KeyError, TypeError) as e:
             print("Check by rules only:", type(e).__name__)      # never the words
     ids = list(dict.fromkeys(m[0] for m in UPI.finditer(text)))[:3]

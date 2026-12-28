@@ -2,7 +2,7 @@
 <html lang="hi-Latn" data-theme="classic">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Practise | Apna Circuit</title><link rel="icon" href="/static/logo.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/static/logo-180.png"><link rel="stylesheet" href="/static/type.css">
+<title>Practise | Apna Circuit</title><link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/static/logo.svg" sizes="any" type="image/svg+xml"><link rel="manifest" href="/static/site.webmanifest"><link rel="apple-touch-icon" href="/static/logo-180.png"><link rel="stylesheet" href="/static/type.css">
 <script>try{document.documentElement.dataset.theme=localStorage.theme||'classic'}catch{}</script>
 <style>
 :root{--s4:20px;--s5:24px;--s6:28px}
@@ -334,6 +334,8 @@ $('example').hidden=REAL&&!MADE;if(!WEB){$('toReal').hidden=true;$('noKey').text
 const EXAMPLE={hi:'Agar do loss hue, toh trading band, kyunki yeh ghar ka paisa hai',en:'If I take two losses, I will stop, because this is my family’s money'};
 $('example').onclick=act(async()=>{dropRec();sound=null;while(!st)await wait(100);const say=EXAMPLE[$('lang').value]||EXAMPLE.hi;await promised(await post('/api/promise?voice='+chosen+'&lang='+$('lang').value+'&losses=2&why='+encodeURIComponent(say.split(/kyunki |because /)[1]),say))},'morning');
 let rough=false;                          // Sarvam did not answer: the limit can still be set by hand
+// Came from "What would your limit have kept?": the number is already filled in, and they only add their reason.
+{const n=/[?&]limit=([1-5])\b/.exec(location.search)?.[1];if(n){$('losses').value=n;$('promiseText').value=window.english?`${n} ${n==='1'?'loss':'losses'} and I stop, because `:`${n} loss ke baad band, kyunki `;$('typeBox').open=true}}
 $('demoGo').onclick=act(async()=>{const n=$('losses').value||2,why=$('demoWhy').value.trim();
   promised(await post(`/api/promise?plain=1&voice=${chosen}&lang=${$('lang').value}&losses=${n}&why=${encodeURIComponent(why)}`,sound||`Agar ${n} loss hue, toh main band karunga`+(why?', kyunki '+why:'')))},'morning');
 for(const[d,i]of[['typeBox','promiseText'],['typeTrade','line']])$(d).addEventListener('toggle',()=>{if($(d).open&&!$(d).contains(document.activeElement)){$(i).focus({preventScroll:true});$(d).scrollIntoView({block:'center'})}});
