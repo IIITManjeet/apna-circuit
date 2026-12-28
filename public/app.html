@@ -38,7 +38,8 @@ section,.stack{display:grid;gap:10px;align-content:start}
 .pad{padding:12px}.soft{color:var(--dim);font-size:var(--s1)}
 button{font:var(--b) var(--s2)/1.2 var(--text);min-height:46px;width:100%;border:1px solid var(--dim);border-radius:10px;background:transparent;color:var(--ink);cursor:pointer;padding:6px 14px}
 button.main{background:var(--act);border-color:var(--act);color:var(--actt);min-height:52px;font-size:var(--s2);box-shadow:0 3px 0 -1px rgba(0,0,0,.26)}button.rec{background:linear-gradient(90deg,rgba(255,255,255,.26) calc(var(--lv,0)*100%),transparent 0) var(--sell);border-color:var(--sell);color:#fff}
-.free{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;margin:0;padding:12px;border:1.5px solid var(--line);border-radius:5px;font-weight:var(--b)}.free i{width:18px;height:18px;border-radius:50%;background:var(--up);box-shadow:0 0 0 calc(var(--lv,0)*14px) color-mix(in srgb,var(--up) 28%,transparent)}.free.hears i{background:var(--sell);box-shadow:0 0 0 calc(var(--lv,0)*14px) color-mix(in srgb,var(--sell) 28%,transparent)}
+#stopAsk label{display:grid;gap:6px}#stopAsk select{width:100%;min-height:48px;font:inherit;padding:8px 12px;color:var(--hi);background:var(--bg);border:1.5px solid var(--dim);border-radius:5px}
+.free{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;margin:0;padding:12px;border:1.5px solid var(--line);border-radius:5px;font-weight:var(--b)}.free i{width:18px;height:18px;border-radius:50%;background:var(--up);box-shadow:0 0 0 calc(var(--lv,0)*8px) color-mix(in srgb,var(--up) 28%,transparent)}.free.hears i{background:var(--sell);box-shadow:0 0 0 calc(var(--lv,0)*8px) color-mix(in srgb,var(--sell) 28%,transparent)}
 button:disabled{opacity:.36;cursor:default}
 button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #1f6fff;outline-offset:2px}[data-theme=dark] :focus-visible{outline-color:#79a7ff}
 input{font:inherit;width:100%;min-height:46px;border:1px solid var(--dim);border-radius:4px;padding:6px 10px;background:var(--bg);color:var(--hi)}input::placeholder{color:var(--dim);opacity:1}
@@ -401,7 +402,7 @@ $('stopWho').append(...Object.entries(STOPS).map(([k,[n]])=>{const o=el('option'
 function stopHow(){const b=STOPS[$('stopWho').value],cap=+st?.promise?.rules.max_daily_loss;$('stopHow').hidden=$('stopYes').disabled=!b;$('stopYes').disabled=!b;if(!b)return;$('stopSay').textContent=b[1];$('stopLink').href=b[2];$('stopCopy').hidden=!cap||!b[3];if(cap)$('stopCopy').textContent=`${rs(cap)} copy kijiye`}
 $('stopWho').onchange=()=>{try{localStorage.myBroker=$('stopWho').value}catch{}stopHow()};try{if(STOPS[localStorage.myBroker])$('stopWho').value=localStorage.myBroker}catch{}
 $('stopCopy').onclick=async()=>{const n=String(+st.promise.rules.max_daily_loss);try{await navigator.clipboard.writeText(n);$('stopCopy').textContent='Copy ho gaya'}catch{$('stopCopy').textContent=n}};
-for(const[id,v]of[['stopYes','yes'],['stopNo','no']])$(id).onclick=()=>{box.set('brokerStop',v);$('stopCard').hidden=true;ui.set({say:v==='yes'?'Accha kiya. Ab broker bhi aapki limit jaanta hai.':'Theek hai. Yeh page khula rakhiye, tabhi ghanti bajegi.'})};
+for(const[id,v]of[['stopYes','yes'],['stopNo','no']])$(id).onclick=()=>{box.set('brokerStop',v);$('stopCard').hidden=true;ui.set({say:v==='yes'?'Accha kiya. Likh liya.':'Theek hai. Yeh page khula rakhiye, tabhi ghanti bajegi.'})};
 
 // ---- the day
 function show(id){if(id===screen)return;screen=id;for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!==id;scrollTo(0,0);if(show.was){const h=$(id).querySelector('h1,h2');h.tabIndex=-1;h.focus({preventScroll:true})}show.was=1;paintWorld();engraveAll();if(id==='lockedView'){$('shut').classList.remove('go');void $('shut').offsetWidth;$('shut').classList.add('go')}}
@@ -620,7 +621,7 @@ async function listen(me,asked){if(!WEB||!st?.live||!window.Ears||ears)return fr
     const mine=await Ears.open({ctx,stream:s,talking:()=>!!playing&&!held,level:l=>$('free').style.setProperty('--lv',Math.min(1,l*7).toFixed(2)),
       start(){if(nothing>1&&playing)return;hold();clearTimeout(idleMic);freeSay('Sun rahe hain…',true)},short(){goOn();freeSay(FREE);idle()},
       end(b,over){if(nothing>1&&playing&&!held)return freeSay(FREE);mine.wait(true);freeSay('Ek pal…');send(b,over?'over':'free').finally(()=>{goOn();if(ears===mine){mine.wait(false);freeSay(FREE);idle()}})}});
-    if(me!==callId||!ui.reply||ears){mine.close();return}ears=mine;idle();freeShown()
+    if(me!==callId||!ui.reply||ears){mine.close();return}ears=mine;idle();freeShown();if(document.activeElement===$('answerText')&&!$('answerText').value)$('talkTitle').focus({preventScroll:true})      // no keyboard over the words when nobody needs to type
   }catch(e){s?.getTracks().forEach(t=>t.stop());loud();freeShown();if(asked)fail(e.name==='NotAllowedError'?'Is site ke liye mic band hai. Browser ki settings mein allow kijiye, ya likh kar bataiye.':'Mic nahi mila. Aap likh kar bhi aage badh sakte hain.')}}
 $('freeGo').onclick=()=>{const on=!!ears;try{if(on)localStorage.freeMic='off';else delete localStorage.freeMic}catch{}if(on)earsOff();else{nothing=0;dropRec();listen(callId,true)}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)earsOff()});
