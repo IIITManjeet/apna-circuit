@@ -16,6 +16,10 @@ If you never trade, [Check](https://apna-circuit-tau.vercel.app/check) looks for
 
 ![The morning promise, the call, and a checked scam message](assets/screens.jpg)
 
+**One day, trade by trade.** After the second loss, your own voice calls. The fourth trade is not taken, and ₹2,250 stays with you. The day is made up; [choose the limit yourself](https://apna-circuit-tau.vercel.app/#limit).
+
+<img src="assets/limit.gif" width="320" alt="A made-up day. Trade 1 loses 900 rupees, trade 2 wins 675, trade 3 loses 1,050. The limit of two losses is reached and the call comes. Trade 4, a loss of 2,250, is not taken. 2,250 rupees stay with you.">
+
 ## For judges: where to look
 
 | Question | Look here |

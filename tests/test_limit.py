@@ -63,10 +63,12 @@ def test_yesterdays_trades_are_asked_for_in_order_only_here():
 
 def test_the_built_page_holds_the_engines_own_sample():
     import html, re
-    for page in ("home", "limit"):
+    day = [t for t in limit.build_trades(limit.read_tradebook(limit.io.StringIO(SAMPLE))).trades if str(t.closed.date()) == "2026-12-21"]
+    one = limit.from_amounts(",".join(str(int(t.pnl)) for t in sorted(day, key=lambda t: t.closed)))
+    for page, want in (("home", one), ("limit", limit.from_file(SAMPLE))):
         text = (Path(__file__).parents[1] / "apna_circuit" / f"{page}.html").read_text(encoding="utf-8")
         got = json.loads(html.unescape(re.search(r'data-sample="([^"]+)"', text)[1]))
-        assert got == json.loads(json.dumps(limit.from_file(SAMPLE)))
+        assert got == json.loads(json.dumps(want))
 
 
 def test_one_loss_word_can_cover_several_amounts():
