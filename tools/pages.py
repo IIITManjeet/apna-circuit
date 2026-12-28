@@ -23,6 +23,7 @@ def page(name,title,desc,cur,body,scripts):
 {body}
 <footer><div class="in"><p data-h="Yeh sikhane ke liye hai, investment advice nahi. Hum koi tip, call ya market ka andaza nahi dete.">This is for learning. It is not investment advice, and we give no tips, calls or market views.</p>
 <p data-h="Practice market mein pretend paisa hai. Koi asli broker juda nahi hai. Humne abhi yeh saabit nahi kiya ki isse aadat badalti hai.">The practice market uses pretend money and no real broker is connected. We have not yet shown that it changes habits.</p>
+<p><a href="/limit" data-h="Aapki limit kitna bachati?">What would your limit have kept?</a></p>
 <p><a href="/community" data-h="Bataiye kya theek nahi laga">Tell us what did not work</a></p>
 <p><a href="https://github.com/IIITManjeet/apna-circuit" data-h="Code GitHub par">Code on GitHub</a></p></div></footer>
 <script src="/static/site.js"></script><script src="/static/library.js"></script>{scripts}

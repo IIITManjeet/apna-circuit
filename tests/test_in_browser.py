@@ -201,3 +201,25 @@ def test_the_limit_page_shows_rupees_at_once_and_carries_the_limit_over(page):
     page.click("#kept .go")
     page.wait_for_url("**/app?real&limit=2")
     assert page.input_value("#losses") == "2"
+
+
+def test_a_practice_day_ends_with_the_rupee_page_and_a_real_day_one_tap_away(page):
+    page.goto("/app")
+    record_and_seal(page, "1")
+    page.click("#skip")
+    page.click("#pick")
+    page.wait_for_selector("#reply:not([hidden])")
+    page.wait_for_timeout(1100)
+    page.click("#hang")
+    page.wait_for_selector("#lockTitle:visible")
+    assert page.get_attribute("#keptCard", "href") == "/limit" and page.locator("#weekCard .realGo").is_visible()
+    page.click("#keptCard")
+    page.wait_for_selector("#kept .verdict")
+
+
+def test_every_page_has_the_same_green_header(page):
+    colours = set()
+    for name in ("/", "/app", "/learn", "/notes", "/check", "/limit"):
+        page.goto(name)
+        colours.add(page.evaluate("getComputedStyle(document.querySelector('body > header')).backgroundColor"))
+    assert colours == {"rgb(15, 74, 57)"}
