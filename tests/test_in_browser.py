@@ -407,3 +407,19 @@ def test_a_wrong_amount_is_corrected_in_the_list(page):
     page.click("#tradeList .fix2 .main")
     page.wait_for_function("document.querySelector('#tradeList').textContent.includes('900') && !document.querySelector('#tradeList').textContent.includes('9,000')")
     assert "300" in page.inner_text("#tradeList")
+
+
+def test_a_file_from_another_excel_is_read_and_a_bad_one_leaves_no_old_result(page):
+    page.goto("/limit")
+    rows = (PUBLIC.parent / "sample_trades.csv").read_text(encoding="utf-8")
+    page.set_input_files("#file", {"name": "t.csv", "mimeType": "text/csv", "buffer": rows.replace(",", ";").encode()})
+    page.wait_for_function("document.querySelector('#kept .verdict').textContent.includes('8,400') && !document.querySelector('#kept .tagline')")
+    page.set_input_files("#file", {"name": "x.csv", "mimeType": "text/csv", "buffer": b"a,b\n1,2\n"})
+    page.wait_for_selector("#kept .tagline")                              # back to the made-up example
+    assert page.inner_text("#say")
+
+
+def test_with_site_data_blocked_the_app_opens_in_english_like_the_home_page(page):
+    page.add_init_script("for (const k of ['localStorage', 'sessionStorage']) Object.defineProperty(window, k, {get() { throw new DOMException('blocked', 'SecurityError') }})")
+    page.goto("/app")
+    page.wait_for_function("document.querySelector('#recPromise').textContent === 'Say your promise'")

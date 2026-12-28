@@ -94,15 +94,16 @@ if (FULL) {
       const x = d.result; $('#careBox').hidden = !x.care; if (x.care) { tell(''); $('#careBox').focus({ preventScroll: true }); $('#careBox').scrollIntoView({ block: 'center' }); return; }
       if (!x.by) { tell(t({ e: 'We found no clear amount. Say each result, like: 600 lost, then 900 profit.', h: 'Koi saaf rakam nahi mili. Har trade ka result boliye, jaise: 600 gaya, phir 900 ka fayda.' })); return; }
       got = { ...more, ...x, work: d.work }; show(true); tell(x.missing ? t({ e: 'One amount was not clear and is left out. Check the list.', h: 'Ek rakam saaf nahi thi, woh nahi gini. List dekh lijiye.' }) : '');
-    } catch (e) { tell(lost(e) ? t({ e: 'We could not connect. Try again.', h: 'Connect nahi ho paaya. Phir koshish kijiye.' }) : english ? SAYS[e.message] || e.message : e.message); }
+    } catch (e) { if (body.csv) clear(); tell(lost(e) ? t({ e: 'We could not connect. Try again.', h: 'Connect nahi ho paaya. Phir koshish kijiye.' }) : english ? SAYS[e.message] || e.message : e.message); }
     finally { buttons().forEach(b => b.disabled = false); }
   };
   $('#form').onsubmit = e => { e.preventDefault(); const x = $('#text').value.trim(); if (x) send({ text: x }); else { tell(t({ e: 'Write or say your trades first.', h: 'Pehle apne trade likhiye ya boliye.' })); $('#text').focus(); } };
   // Only the five columns that are needed leave this device. Order numbers and the rest stay here.
   const cells = l => (l.match(/("([^"]|"")*"|[^,]*)(,|$)/g) || []).map(x => x.replace(/,$/, '').replace(/^"|"$/g, '').replace(/""/g, '"').trim()), NEED = ['symbol', 'trade_type', 'quantity', 'price', 'order_execution_time'];
+  const refuse = m => { clear(); tell(m); };                     // an old result must not stay under a file that was not read
   $('#pickfile').onclick = () => $('#file').click();
-  $('#file').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; if (f.size > 4e6) return tell(t({ e: SAYS['Yeh file bahut badi hai. Ek mahine ki tradebook daaliye.'], h: 'Yeh file bahut badi hai. Ek mahine ki tradebook daaliye.' }));
-    const rows = (await f.text()).replace(/^\uFEFF/, '').split(/\r?\n/).filter(x => x.trim()), head = cells(rows[0] || '').map(x => x.toLowerCase()), at = NEED.map(x => head.indexOf(x)); if (at.includes(-1)) return tell(t({ e: SAYS['Yeh file nahi padhi gayi. Zerodha Console ki tradebook CSV daaliye.'], h: 'Yeh file nahi padhi gayi. Zerodha Console ki tradebook CSV daaliye.' }));
+  $('#file').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; if (f.size > 4e6) return refuse(t({ e: SAYS['Yeh file bahut badi hai. Ek mahine ki tradebook daaliye.'], h: 'Yeh file bahut badi hai. Ek mahine ki tradebook daaliye.' }));
+    const rows = (await f.text()).replace(/^\uFEFF/, '').split(/\r?\n/).filter(x => x.trim()).map((x, _, all) => all[0].includes(';') && !all[0].includes(',') ? x.replace(/,/g, '.').replace(/;/g, ',') : x), head = cells(rows[0] || '').map(x => x.toLowerCase()), at = NEED.map(x => head.indexOf(x)); if (at.includes(-1)) return refuse(t({ e: SAYS['Yeh file nahi padhi gayi. Zerodha Console ki tradebook CSV daaliye.'], h: 'Yeh file nahi padhi gayi. Zerodha Console ki tradebook CSV daaliye.' }));
     send({ csv: [NEED.join(','), ...rows.slice(1).map(l => { const c = cells(l); return at.map(i => (c[i] || '').replace(/,/g, '')).join(','); })].join('\n') }); };
   let rec = null, busy = false; $('#mic').onclick = async () => {
     if (rec) return rec.stop(); if (busy) return; busy = true;
