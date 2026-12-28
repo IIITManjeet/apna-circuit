@@ -26,8 +26,8 @@ DISTRESS = re.compile(
     r"|ਆਤਮ ?ਹੱਤਿਆ|ਖ਼?ੁ?ਦਕੁਸ਼ੀ|ਮਰਨਾ ਚਾਹੁੰ|ਮਰ ਜਾ(ਵਾਂ|ਣਾ)|ਜੀਣਾ ਨਹੀਂ|ଆତ୍ମହତ୍ୟା|ମରିଯିବି|ମରିବାକୁ|ବଞ୍ଚିବାକୁ ଇଚ୍ଛା ନାହିଁ|\bmore jabo\b|\bmorte chai\b", re.I)
 # Trading talk that only sounds like despair. It is taken out first; anything else in the same words still counts.
 USUAL = re.compile(
-    r"\b(not|never) (feeling )?suicidal\b|\b(can'?t|cannot) live without (trading|the market|nifty|chai|tea|coffee|cricket|my phone)\b|"
-    r"\b(do not|don'?t|dont|cannot|can'?t|cant) (want to |wanna )?(go on|carry on) (losing|wasting|with (this|the|my|such an?|that) (strateg|plan|method|system|loss|trad|posi|order))"
+    r"\b(i am|i'm|im) not suicidal\b(?!.*\b(until|but|before|now)\b)|\b(can'?t|cannot) live without (trading|the market|nifty|chai|tea|coffee|cricket|my phone)\b|"
+    r"\b(do not|don'?t|dont|cannot|can'?t|cant) (want to |wanna )?(go on|carry on) (losing|wasting|with (this|the|my|such an?|that) (strateg|plan|method|system|loss|trad|posi|order)(?!.*\b(shame|sharam|life|alive|zindagi)\b))"
     r"|\b(nifty|sensex|bank ?nifty|market|index|stocks?|shares?|premium|rally|phone|battery|this trade|the trade) (is|are|was|were) going to die\b"
     r"|\bsab (kuch )?kh?atam ho gaya (tha|thi)\b|\bsab (kuch )?kh?atam ho gaya(?=\W+(saar[eia]|sab|all) (position|trade|order))", re.I)
 # These words may be about money or about life. A limit still gets set for someone who says them, with the helpline beside it.

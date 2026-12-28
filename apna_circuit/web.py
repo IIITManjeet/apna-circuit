@@ -212,14 +212,25 @@ class Visit(app.Practice):
         if k["kind"] == "dummy" and "seen" not in k:           # their earlier dummy trades today came before this promise
             k["seen"] = [t["id"] for t in done]
         seen = k.setdefault("seen", [])
-        new = [t for t in done if t["id"] not in seen]
+        new, placed = [t for t in done if t["id"] not in seen], k.setdefault("placed", {})
+        for t in done:                                         # a part of an order came late, so a trade already counted has another result now
+            was = placed.get(t["id"])
+            if was and was[1] != t["result"] and not shut and 2 * was[0] + 1 < len(self.broker.orders):
+                self.broker.orders[2 * was[0] + 1][3], was[1] = str(10**8 + t["result"]), t["result"]
+                self._again()
         seen += [t["id"] for t in new]                    # never forgotten: a short reply must not make an old trade new again
         past = not shut and stop and now.time() >= stop
         early = [t for t in new if not shut and not (past and t["at"][11:16] >= f"{stop:%H:%M}")]
+        placed.update({t["id"]: [len(self.broker.orders) // 2 + i, t["result"]] for i, t in enumerate(early)})
         if early:                                              # with their own time, if the page came back after the stop time
             self._add([(t["name"], t["result"]) for t in early], datetime.combine(self.today, stop) - timedelta(minutes=1) if past else now)
         self.day.tick(now)
         late = [t for t in new if t not in early]
+        hit = (self.day._last("limit_hit") or (0, 0, {}))[2].get("hit_at", "")
+        pre = [t for t in late if shut and t["at"] and t["at"][11:19] < hit[11:19] and k["kind"] != "sample"]
+        if pre:                                                # made before the limit, but the broker did not answer in time to count them
+            k["pre"], k["pre_sum"] = k.get("pre", 0) + len(pre), k.get("pre_sum", 0) + sum(t["result"] for t in pre)
+        late = [t for t in late if t not in pre]
         if late:                                               # after the limit. They are not in the day's account, but they are said
             k["late"], k["late_sum"] = k.get("late", 0) + len(late), k.get("late_sum", 0) + sum(t["result"] for t in late)
 
@@ -243,16 +254,36 @@ class Visit(app.Practice):
 
     undone, UNDO = 0, 2
 
-    def undo(self) -> None:
-        """Take back the last entry, if it was typed wrongly. Twice a day at most, and not after the limit."""
-        if self.day.tick(self.now()) != "watching" or not self.broker.orders:
+    def undo(self, which: str = "0", to: str | None = None, nth: str | None = None, was: str | None = None) -> None:
+        """Take one entry back, or put its amount right. Twice a day at most, and not after the limit.
+        `which` counts from the last one. The page sends `nth`, counted from the first, and the amount it `was`: a trade saved in between must not move the change to another entry."""
+        orders = self.broker.orders
+        if self.day.tick(self.now()) != "watching" or not orders:
             raise Refused("Ab yeh entry nahi hat sakti.")
+        at = len(orders) - 2 * (int(which) + 1) if re.fullmatch(r"\d{1,3}", which) else -1
+        if nth is not None:
+            at = 2 * int(nth) if re.fullmatch(r"\d{1,3}", nth) and 2 * int(nth) < len(orders) else -1
+        if at < 0:
+            raise ValueError("Yeh entry nahi mili.")
+        if was is not None and str(int(float(orders[at + 1][3])) - 10**8) != was:
+            raise Refused("List badal gayi hai. Phir se dekh kar badliye.")
+        if to is not None and not re.fullmatch(r"0|-?[1-9]\d{0,6}", to):
+            raise ValueError("Rakam poore rupaye mein likhiye, 1 se 99,99,999 tak.")
         if self.undone >= self.UNDO:
-            raise Refused("Aaj do entry hata chuke hain. Ab aur nahi hat sakti.")
+            raise Refused("Aaj do entry badal chuke hain. Ab aur nahi badal sakti.")
         self.undone += 1
-        gone = {f"fill:{len(self.broker.orders) - i}" for i in (0, 1)}
-        self.day.log.rows = [r for r in self.day.log.rows if r[3] not in gone]
-        del self.broker.orders[-2:]
+        if to is None:
+            del orders[at:at + 2]
+        else:
+            orders[at + 1][3] = str(10**8 + int(to))
+        self._again()
+        if self.day._last("limit_hit"):                          # they put an entry right, and that reached the limit: nobody traded past it
+            self.day.log.add(self.today, self.now(), "fixed", "fixed")
+
+    def _again(self) -> None:
+        """The day's fills are written again from the entries as they are now."""
+        self.day.log.rows = [r for r in self.day.log.rows if not str(r[3]).startswith("fill:")]
+        self.day.tick(self.now())
 
     def pause(self, sign: str) -> dict:
         """Their words sounded like chasing. The same fixed sentences as on the call, before the limit. It only suggests."""
@@ -275,7 +306,7 @@ class Visit(app.Practice):
     def do(self, path: str, q: dict) -> bool:
         if not self.real:
             return super().do(path, q)
-        jobs = {"/api/confirm": self.confirm, "/api/trade": lambda: self.told(q.get("result", "")), "/api/undo": self.undo, "/api/stop": self.stop, "/api/forget": self.forget}
+        jobs = {"/api/confirm": self.confirm, "/api/trade": lambda: self.told(q.get("result", "")), "/api/undo": lambda: self.undo(q.get("which", "0"), q.get("to"), q.get("nth"), q.get("was")), "/api/stop": self.stop, "/api/forget": self.forget}
         if self.link:                                             # a test day may be tried again
             jobs |= {"/api/sync": self.sync, "/api/order": self.test_order, "/api/new": lambda: self.start(True)}
             jobs.pop("/api/undo")
@@ -312,9 +343,11 @@ class Visit(app.Practice):
         if self.real:
             view["trades"] = [{"time": s[4][11:16], "result": int(float(s[3])) - 10**8} for s in self.broker.orders[1::2]][::-1]
             view["orders"] = []
+            view["changes"] = max(0, self.UNDO - self.undone)
+            view["fixed"] = bool(self.day._last("fixed"))
         if self.link:
             b = brokers.ALL[self.link["kind"]]
-            view["broker"] = {**{k: self.link.get(k) for k in ("kind", "open", "skipped", "at", "trouble", "ended", "late", "late_sum")}, "name": b.name, "title": b.title or f"{b.name} Sandbox", "sandbox": not b.made_up, "reads": b.reads, "note": b.note, "ready": b.ready(), "sent": len(self.link.get("mine", [])) // 2}
+            view["broker"] = {**{k: self.link.get(k) for k in ("kind", "open", "skipped", "at", "trouble", "ended", "late", "late_sum", "pre", "pre_sum")}, "name": b.name, "title": b.title or f"{b.name} Sandbox", "sandbox": not b.made_up, "reads": b.reads, "note": b.note, "ready": b.ready(), "sent": len(self.link.get("mine", [])) // 2}
             for t, s in zip(view["trades"], self.broker.orders[1::2][::-1]):
                 t["name"] = s[0]
         return view
