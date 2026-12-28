@@ -43,6 +43,8 @@ def test_a_line_for_the_next_morning_is_there_and_goes_when_recordings_are_delet
     record_and_seal(page, "2")
     page.wait_for_selector("#realView:not([hidden])")
     close_the_day(page)
+    assert page.locator("#recLetter").is_hidden()             # one question at a time
+    page.click("#didStop")
     page.click("#recLetter")
     page.wait_for_selector("#recLetter.rec")
     page.wait_for_timeout(700)

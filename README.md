@@ -45,13 +45,14 @@ No sign-in, no microphone needed:
 | Open [What would your limit have kept?](https://apna-circuit-tau.vercel.app/limit) and type `600 lost, then 900 profit, then 1,200 lost, then 2,500 lost` | The rupees that came after your limit, trade by trade. Tap an amount to correct it, or change the limit |
 | Open the [dummy broker day](https://apna-circuit-tau.vercel.app/app?real&broker=dummy), say your promise, then buy and sell in the dummy broker | Your own pretend trades are counted without typing, and the call comes at your limit |
 | Open the [sample broker](https://apna-circuit-tau.vercel.app/app?real&sample) and only say your promise | Made-up trades arrive by themselves, are counted without typing, and the call comes at your limit |
+| Look below the table on [the same page](https://apna-circuit-tau.vercel.app/limit) | What came of trades started within 15 minutes of a loss, next to all the others. In our made-up file: −₹13,875 from 7, and +₹1,425 from the other 13 |
 | Open [Check](https://apna-circuit-tau.vercel.app/check) and tap **Try an example**, or **Use a screenshot** | The signs of fraud, each with the exact words that show it |
 
 </details>
 
 There are 8 free turns with Sarvam in each practice day and 30 in a real day. A promise, picking up the call and each answer use one turn each. There is also a limit for each internet address and a daily total for everyone. After that, typed words are matched by simple rules, or you can add your own Sarvam key.
 
-**790+ automated tests** run on every change. When Sarvam cannot be reached, you can still set a limit by hand. The lock and the 1930 fraud helpline steps still work, and a check says that it was not done properly.
+**800+ automated tests** run on every change. When Sarvam cannot be reached, you can still set a limit by hand. The lock and the 1930 fraud helpline steps still work, and a check says that it was not done properly.
 
 ## 2. What is different
 
