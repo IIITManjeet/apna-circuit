@@ -66,8 +66,8 @@ def test_yesterdays_losses_never_become_todays_limit():
 def test_the_connector_never_gives_back_half_a_number_and_says_when_ai_did_not_run(monkeypatch):
     monkeypatch.setattr(connector.app, "live", lambda: False)
     out = connector.use("check_message", "Please send the money today to withdraw all of it to my own number 98765 43210 thanks")
-    assert "98765" not in out
-    assert "plain rules" in connector.use("check_reason", "My savings are all going in, exit at 100")
+    assert "98765" not in str(out) and "43210" not in str(out)
+    assert "plain rules" in connector.use("check_reason", "My savings are all going in, exit at 100")[1]
     assert before.take("NIFTY upar gaya toh lunga", False)["ai"] is False
 
 

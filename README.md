@@ -32,7 +32,7 @@ No sign-in, no microphone needed:
 
 There are 8 free voice turns in each practice day and 30 in a real day, with a limit for each internet address and a daily total for everyone. After that, you can type, or add your own Sarvam key.
 
-**579 automated tests** run on every change. When Sarvam cannot be reached, you can still set a limit by hand. The lock and the 1930 fraud helpline steps still work, and a check says that it was not done properly.
+**582 automated tests** run on every change. When Sarvam cannot be reached, you can still set a limit by hand. The lock and the 1930 fraud helpline steps still work, and a check says that it was not done properly.
 
 ## 2. What is different
 
@@ -77,7 +77,7 @@ The call cannot work without the first four. The others each have one clear job.
 | **Dictate** | Turns a spoken note about a mistake into clean text to keep. The check for distress still reads the words as they were said | [`sarvam.py`](apna_circuit/sarvam.py) |
 | **EmbeddingGemma** on Token Factory | Finds when you are repeating an old mistake, if you have saved notes. Your notes stay in your browser. They come back in the morning, before a new trade that shows the same sign, and after a loss when you say you want to win it back | [`notes.py`](apna_circuit/notes.py) |
 | **Voice Agents** | A live talk of up to 90 seconds after the day has closed, while the urge to trade passes. It knows your promise and your reason, gives no tips and cannot open the lock ([how it is set up](docs/VOICE_AGENT.md)) | [`agent.py`](apna_circuit/agent.py) |
-| **Cowork** | A connector, so an agent that reads your mail can check a tip before you see it. It is live and Cowork has signed in to it. Sarvam is still reviewing the connector, so a Cowork chat cannot use it yet ([how](docs/COWORK.md)) | [`connector.py`](apna_circuit/connector.py) |
+| **Cowork** | A connector, so an agent that reads your mail can check a tip before you see it. It is live and Cowork has signed in to it. Sarvam's security review has blocked it for now, so a Cowork chat cannot use it yet ([how](docs/COWORK.md)) | [`connector.py`](apna_circuit/connector.py) |
 
 When a Sarvam model has worked, the app shows **Sarvam at work**: the models that really answered just now, and how long they took.
 
@@ -143,7 +143,7 @@ These sets are small, and an AI helped to write them. Real scams may be harder.
 - The call comes only while this page is on screen. It cannot ring a closed phone, or while you are in your broker's app.
 - Someone who knows how can go back to an older copy of their own day. This is a promise to yourself, not a guard against you.
 - The live talk needs a microphone, and one person can start two an hour. We have tried it with a recorded voice, not yet with many people.
-- The Cowork connector is waiting for Sarvam's security review.
+- Sarvam's security review has blocked the Cowork connector for now.
 - Not tested yet on Android, or by a real trader.
 - The sentences on the call still need a check by native speakers.
 
