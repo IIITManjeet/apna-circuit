@@ -29,7 +29,14 @@ L=[
 ("n16","N","ये कोई tip नहीं देता। ये आपको, आपकी ही बात याद दिलाता है।","It gives no tips. It reminds you of your own words."),
 ("n17","N","नए लोगों का सहारा। पुराने लोगों का साथी।","A guide for beginners. A companion for the experienced."),
 ("n18","N","अपना सर्किट। आपकी अपनी आवाज़, अगले गलत trade से पहले।","Apna Circuit. Your own voice, before the next bad trade."),
+("s0","N","और इसके पीछे है, Sarvam.","And behind it is Sarvam."),
+("s1","N","Saaras सुनता है।","Saaras listens."),
+("s2","N","Sarvam one-oh-five B समझता है।","Sarvam-105B understands."),
+("s3","N","Prism, ख़तरा पहचानता है।","Prism spots the danger."),
+("s4","N","और Bulbul, बोलता है। हर आवाज़ जो आपने अभी सुनी, Bulbul की थी।","And Bulbul speaks. Every voice you just heard was Bulbul."),
 ]
+
+L=[x for x in L if x[0] in('s0','s1','s2','s3','s4')]
 
 os.makedirs('/tmp/voices',exist_ok=True)
 for i,w,t,e in L:
@@ -41,5 +48,6 @@ for i,w,t,e in L:
     if not ok: print(i,"FAILED",err);continue
     d=base64.b64decode(b);open(f'/tmp/voices/{i}.mp3','wb').write(d)
     print(i,ok,len(d),S.hear_bytes(d,"a.mp3"))
+
 import json,glob
 json.dump({os.path.basename(f)[:-4]:base64.b64encode(open(f,'rb').read()).decode() for f in glob.glob('/tmp/voices/*.mp3')},open('/tmp/voices.json','w'))
