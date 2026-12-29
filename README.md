@@ -43,6 +43,7 @@ No sign-in, no microphone needed:
 | Do this | You will see |
 |---|---|
 | Open [What would your limit have kept?](https://apna-circuit-tau.vercel.app/limit) and type `600 lost, then 900 profit, then 1,200 lost, then 2,500 lost` | The rupees that came after your limit, trade by trade. Tap an amount to correct it, or change the limit |
+| On the call, tap **Talk without pressing a button** and speak while the app is talking | It stops, listens, and answers you. After a cough, it goes on from the same place |
 | Open the [dummy broker day](https://apna-circuit-tau.vercel.app/app?real&broker=dummy), say your promise, then buy and sell in the dummy broker | Your own pretend trades are counted without typing, and the call comes at your limit |
 | Open the [sample broker](https://apna-circuit-tau.vercel.app/app?real&sample) and only say your promise | Made-up trades arrive by themselves, are counted without typing, and the call comes at your limit |
 | Look below the table on [the same page](https://apna-circuit-tau.vercel.app/limit) | What came of trades started within 15 minutes of a loss, next to all the others. In our made-up file: −₹13,875 from 7, and +₹1,425 from the other 13 |
@@ -150,7 +151,8 @@ The pause is only a suggestion. Your own limit is what closes the day, and then 
 | [24 lines of despair and 16 ordinary bad-day lines](tools/despair.json). We tuned on these | Help shown for all 24, and for none of the 16. Outside Hindi and English, native speakers still have to check the words |
 | 16 of the 40 trade sentences above, spoken aloud by AI voices | 15 fully right, about 1.3 seconds after the person stops |
 | Six sample chat screenshots | All read correctly. Five of five scams caught, the family chat was not flagged |
-| Fifty-seven AI testers, in eleven rounds, told to break the app and our claims | They found real bugs, and some claims here that were too strong. We fixed the serious ones and corrected the claims ([#9](https://github.com/IIITManjeet/apna-circuit/pull/9), [#10](https://github.com/IIITManjeet/apna-circuit/pull/10), [#11](https://github.com/IIITManjeet/apna-circuit/pull/11), [#16](https://github.com/IIITManjeet/apna-circuit/pull/16), [#30](https://github.com/IIITManjeet/apna-circuit/pull/30), [#34](https://github.com/IIITManjeet/apna-circuit/pull/34)) |
+| The call on the live site, 29 December, with real Sarvam and a recorded voice as the microphone | A spoken answer got its reply about 2 seconds after the voice stopped. Speaking over the app paused it, and it answered. Two calls on a computer, not on a phone |
+| Sixty-two AI testers, in thirteen rounds, told to break the app and our claims | They found real bugs, and some claims here that were too strong. We fixed the serious ones and corrected the claims ([#42](https://github.com/IIITManjeet/apna-circuit/pull/42), [#9](https://github.com/IIITManjeet/apna-circuit/pull/9), [#10](https://github.com/IIITManjeet/apna-circuit/pull/10), [#11](https://github.com/IIITManjeet/apna-circuit/pull/11), [#16](https://github.com/IIITManjeet/apna-circuit/pull/16), [#30](https://github.com/IIITManjeet/apna-circuit/pull/30), [#34](https://github.com/IIITManjeet/apna-circuit/pull/34)) |
 
 These sets are small, and an AI helped to write them. Real scams may be harder.
 
