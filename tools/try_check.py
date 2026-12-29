@@ -1,30 +1,45 @@
-import sys,json,base64,io,wave,random,math,struct,time
+import sys,base64,os
 sys.path.insert(0,'.')
-from apna_circuit import sarvam as S, talk
-SAY=[("Bank Nifty का call लिया, expiry आज है",["bank nifty","call","expiry"]),("Dhan में stop loss लगाया था, फिर भी loss हुआ",["dhan","stop loss"]),("दो lot का strike 24500 का put बेच दिया",["lot","strike","put"]),("FinNifty में premium गिर गया, अब recover करना है",["finnifty","premium","recover"]),
-("Groww पर square off करना भूल गया",["groww","square off"]),("Upstox में intraday trade किया, 700 का loss",["upstox","intraday","loss"]),("Zerodha से F&O में दो loss हो गए",["zerodha","f&o","loss"]),("Telegram वाले ने OTP और UPI मांगा",["telegram","otp","upi"]),("Sensex का option लिया, SEBI registered नहीं था",["sensex","option","sebi"]),("Angel One और FYERS दोनों में trade किया",["angel one","fyers","trade"])]
-def hear(b,terms,name="a.mp3",lang="unknown"):
-    d={"model":"saaras:v4","mode":"codemix","language_code":lang}
-    if terms:d["keyterms"]=json.dumps(S.TERMS)
-    t=time.time()
-    try:r=S._post("/speech-to-text",files={"file":(name,b,"audio/wav" if name.endswith("wav") else "audio/mpeg")},data=d).get("transcript","")
-    except Exception as e:r="ERR "+str(e)
-    return r,time.time()-t
-got={0:0,1:0};tot=0;tm={0:[],1:[]}
-for who in("shubh","roopa"):
-    for s,w in SAY:
-        a=base64.b64decode(S.speak_b64(s,"hi",S.VOICES[who]));tot+=len(w)
-        out=[]
-        for k in(0,1):
-            r,t=hear(a,k);tm[k].append(t);n=sum(x in r.lower() for x in w);got[k]+=n;out.append((n,r))
-        if out[0][0]!=out[1][0]:print(w,"\n  without:",out[0],"\n  with   :",out[1])
-print("terms right of",tot,":",got,"seconds",{k:round(sum(v)/len(v),2) for k,v in tm.items()})
-def wav(f,sec):
-    b=io.BytesIO();w=wave.open(b,"wb");w.setnchannels(1);w.setsampwidth(2);w.setframerate(16000);w.writeframes(b"".join(struct.pack("<h",int(f(i))) for i in range(int(16000*sec))));w.close();return b.getvalue()
-random.seed(1)
-for n,f,sec in(("silence",lambda i:random.gauss(0,30),2),("noise",lambda i:random.gauss(0,1500),2),("fan",lambda i:3000*math.sin(i*.05)+random.gauss(0,800),3),("knock",lambda i:9000*math.exp(-(i%8000)/600)*math.sin(i*.3),1.5)):
-    print(n,"without",repr(hear(wav(f,sec),0,"n.wav")[0]),"| with",repr(hear(wav(f,sec),1,"n.wav")[0]))
-for lang,last in(("hi",talk.ASK[1]),("hi","Loss वापस लाने का मन है, यह समझ आता है। कल सुबह, खुद से इस वक्त के बारे में क्या कहना चाहेंगे?"),("en",talk.SAY["en"][talk.ASK[1]] if "en" in talk.SAY else ""),("ta",talk.SAY["ta"][talk.AGAIN[1]]),("bn",talk.SAY["bn"][talk.AGAIN[1]])):
-    r=hear(base64.b64decode(S.speak_b64(last,lang)),1)[0];print("echo",lang,talk.is_echo(r,last),r)
-for t in("haan","नहीं","ruk jao","बस एक और trade"):
-    a=base64.b64decode(S.speak_b64(t,"hi"));print("short",t,"->",hear(a,0)[0],"|",hear(a,1)[0])
+from apna_circuit import sarvam as S
+W={"N":"anand_hi_documentary","A":S.VOICE,"M":"roopa_hi_companion","P":"ishita_enhi_companion"}
+# id, who, Devanagari, English subtitle
+L=[
+("n1","N","अमन ने घर पर किसी को नहीं बताया।","Aman has told no one at home."),
+("n2","N","सुबह नौ सौ रुपये गए थे। सोचा, एक और trade में वापस आ जाएंगे। फिर, एक और।","He lost ₹900 in the morning. One more trade would win it back. Then one more."),
+("m1","M","खाना ठंडा हो रहा है।","Dinner is getting cold."),
+("a1","A","हाँ, बस दो मिनट।","Yes, just two minutes."),
+("n3","N","अमन की कहानी हमने बनाई है। ये आंकड़े, नहीं।","We made up Aman's story. Not these numbers."),
+("n4","N","पिछले वित्त वर्ष में, F&O trade करने वाले हर दस में से लगभग नौ लोग, घाटे में रहे।","Last financial year, nearly nine in ten people trading F&O lost money."),
+("n5","N","औसतन, एक लाख सत्रह हज़ार रुपये। किसी की फ़ीस। किसी का किराया।","On average, ₹1.17 lakh each. Someone's fees. Someone's rent."),
+("n6","N","हम नुकसान छुपा लेते हैं। कहते हैं, कल recover कर लेंगे।","We hide our losses. We say, tomorrow I'll win it back."),
+("n7","N","और सबसे ज़्यादा अकेले तब होते हैं, जब किसी की सबसे ज़्यादा ज़रूरत होती है।","And we are most alone just when we need someone most."),
+("n8","N","अब सोचिए, वही सुबह, थोड़ी अलग।","Now imagine that same morning, a little different."),
+("a2","A","अगर दो loss हुए, तो मैं रुक जाऊंगा। ये घर का पैसा है।","If I take two losses, I will stop. This is my family's money."),
+("n9","N","उसने ये किसी app से नहीं, खुद से कहा।","He didn't promise an app. He promised himself."),
+("n10","N","दूसरा loss। और फ़ोन बजता है।","The second loss. And the phone rings."),
+("q1","P","अब क्या बदल गया?","What has changed now?"),
+("a3","A","बस एक और trade...","Just one more trade…"),
+("q2","P","सुबह आपने खुद कहा था, ये घर का पैसा है। कल सुबह, खुद से इस वक्त के बारे में क्या कहना चाहेंगे?","This morning you said: this is my family's money. What would you want to tell yourself tomorrow?"),
+("a4","A","ठीक है। आज के लिए बस।","Okay. That's enough for today."),
+("n11","N","चौथा trade नहीं हुआ। दो हज़ार दो सौ पचास रुपये, घर पर रहे।","The fourth trade never happened. ₹2,250 stayed home."),
+("n12","N","नए हैं? पहले सीखिए, नकली पैसे से।","New to this? Learn first, with pretend money."),
+("n13","N","Tip आई है? पैसे देने से पहले, जाँच लीजिए।","Got a tip? Check it before you pay."),
+("n14","N","पुराने खिलाड़ी हैं? देखिए, loss के बाद की जल्दबाज़ी कितने की पड़ी।","Trading for years? See what rushing after a loss has cost you."),
+("n15","N","और मन भारी हो, तो trading की बात वहीं रुक जाती है। और मदद का number सामने आता है।","And if your heart is heavy, the trading talk stops. A helpline comes up instead."),
+("n16","N","ये कोई tip नहीं देता। ये आपको, आपकी ही बात याद दिलाता है।","It gives no tips. It reminds you of your own words."),
+("n17","N","नए लोगों का सहारा। पुराने लोगों का साथी।","A guide for beginners. A companion for the experienced."),
+("n18","N","अपना सर्किट। आपकी अपनी आवाज़, अगले गलत trade से पहले।","Apna Circuit. Your own voice, before the next bad trade."),
+]
+
+os.makedirs('/tmp/voices',exist_ok=True)
+for i,w,t,e in L:
+    ok=None
+    for extra in ({"model":"bulbul:v4","pace":0.92},{"model":"bulbul:v4"},{"model":"bulbul:v4-flash"}):
+        try:
+            b=S._pick(S._post("/text-to-speech",json={"text":t,"language_code":"hi-IN","speaker":W[w],"output_audio_codec":"mp3",**extra}),"audios",0);ok=extra;break
+        except Exception as x: err=str(x)[:90]
+    if not ok: print(i,"FAILED",err);continue
+    d=base64.b64decode(b);open(f'/tmp/voices/{i}.mp3','wb').write(d)
+    print(i,ok,len(d),S.hear_bytes(d,"a.mp3"))
+import json,glob
+json.dump({os.path.basename(f)[:-4]:base64.b64encode(open(f,'rb').read()).decode() for f in glob.glob('/tmp/voices/*.mp3')},open('/tmp/voices.json','w'))

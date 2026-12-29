@@ -54,10 +54,21 @@ function show(move) {
   box.append(picker(5, t({ e: 'What if you had stopped after', h: 'Agar aap itne loss ke baad ruk jaate' }), () => { show(); $('#sayKept').textContent = headline(got.by[pickN]).join(' '); }));
   if (got.amounts) box.append(chips(got.amounts)); else box.append(table(r));
   if (got.left_out) box.append(el('p', 'src', t({ e: got.left_out === 1 ? '1 trade was left out: held overnight, or not closed in this file.' : `${got.left_out} trades were left out: held overnight, or not closed in this file.`, h: `${got.left_out} trade nahi gine: raat bhar rakhe the, ya is file mein band nahi hue.` })));
+  if (got.hurry?.lost) box.append(rushed(got.hurry));
   const row = el('div', 'ways0'), a = el('a', 'go', t({ e: `Make ${LOSSES(pickN)} my limit for today`, h: `Aaj ki limit ${pickN} loss rakhiye` })); a.href = '/app?real&limit=' + pickN; row.append(a); box.append(row);
   box.append(el('p', 'src', t({ e: 'This looks at the past only, before charges. A trade after the limit can also win, and those are counted here too. It is not advice.', h: 'Yeh sirf beeta hua dekhta hai, charges se pehle. Limit ke baad ka trade jeet bhi sakta hai, aur woh bhi yahan gina hai. Yeh salah nahi hai.' })));
   if (got.work) box.append(work(got.work, { saaras: { e: 'Saaras heard you', h: 'Saaras ne suna' }, llm: { e: 'Sarvam-105B found each result', h: 'Sarvam-105B ne har trade ka result dhoondha' }, mayura: { e: 'Mayura helped with the language', h: 'Mayura ne bhasha samjhi' }, prism: { e: 'Prism looked for signs of distress', h: 'Prism ne mushkil ke nishaan dekhe' } }));
   if (move) { h.focus({ preventScroll: true }); top.scrollIntoView({ block: 'center' }); }
+}
+// What came of the trades started in a hurry after a loss, next to the rest. Only a file has the times for this.
+function rushed(h) {
+  const box = el('div', 'daybox rushed'), n = h.fast; box.append(el('h3', '', t({ e: 'Trades you rushed into after a loss', h: 'Loss ke turant baad liye trade' })));
+  if (!n) { box.append(el('p', '', t({ e: 'None started within 15 minutes of a losing trade. Good.', h: 'Loss ke 15 minute ke andar koi naya trade nahi liya. Accha hai.' }))); return box; }
+  const dl = el('dl', 'two6');
+  for (const [k, v, m] of [[{ e: `${n} started within 15 minutes of a loss`, h: `Loss ke 15 minute ke andar: ${n}` }, h.fast_sum], [{ e: `The other ${h.rest}`, h: `Baaki ${h.rest}` }, h.rest_sum]]) { const d = el('div'); d.append(el('dt', '', t(k)), el('dd', v < 0 ? 'dn' : 'up', (v > 0 ? '+' : '') + money(v))); dl.append(d); }
+  box.append(dl, el('p', '', h.fast_sum < 0 && h.rest && h.fast_sum / n >= h.rest_sum / h.rest ? t({ e: 'The other trades did no better, so rushing was not the main problem in this file.', h: 'Baaki trade bhi behtar nahi rahe, isliye is file mein jaldbaazi asli wajah nahi thi.' }) : h.fast_sum < 0 ? t({ e: `${h.fast_lost} of these ${n} lost money. Waiting 15 minutes after a loss is a rule you can try.`, h: `In ${n} mein se ${h.fast_lost} mein loss hua. Loss ke baad 15 minute rukna, yeh niyam aazma kar dekhiye.` }) : t({ e: 'In this file, rushing did not cost you money.', h: 'Is file mein jaldbaazi se nuksaan nahi hua.' })));
+  if (n < 20) box.append(el('p', 'src', t({ e: 'These are few trades, so this may be chance.', h: 'Trade kam hain, isliye yeh ittefaq bhi ho sakta hai.' })));
+  return box;
 }
 // One day, trade by trade, with the line where the limit fell. Every amount can be corrected.
 function chips(list) {
@@ -86,7 +97,9 @@ drawn.push(FULL ? show : oneDay);
 if (FULL) {
   const SAYS = { 'Ek din ke 40 trade tak likhiye.': 'Write up to 40 trades for one day.', 'Abhi awaaz aur shabd nahi samajh paaye. Rakam aise likhiye: -600 +900 -1200.': 'We could not read words just now. Write the amounts like this: -600 +900 -1200.', 'Yeh file nahi padhi gayi. Zerodha Console ki tradebook CSV daaliye.': 'This file could not be read. Use the tradebook CSV from Zerodha Console.', 'Yeh file bahut badi hai. Ek mahine ki tradebook daaliye.': 'This file is too big. Use one month of trades.', 'Is file mein ek hi din mein khule aur band hue trade nahi mile.': 'This file has no trade that was opened and closed on the same day.', 'Kuch sunai nahi diya. Phir boliye, ya rakam likhiye.': 'We heard nothing. Say it again, or write the amounts.', 'Rakam poore rupaye mein likhiye, 1 se 99,99,999 tak.': 'Write whole rupees, from 1 to 99,99,999.', 'Awaaz samajh nahi aayi. Phir se boliye ya likhiye.': 'We could not read that. Try again, or write the amounts.', 'Recording bahut badi hai.': 'That is too long.', 'Kuch gadbad hui.': 'Something went wrong. Try again.' };
   const buttons = () => ['#go', '#mic', '#pickfile'].map($);
-  window.send = async (body, more = {}) => {
+// Typed words were sent while the microphone was still on: that recording is dropped, so it cannot replace the answer.
+let rec = null, skip = false; const quit = () => { if (rec) { skip = true; rec.stop(); } };
+  window.send = async (body, more = {}) => { if (!body.audio) quit();
     buttons().forEach(b => b.disabled = true); tell(t(body.csv ? { e: 'Reading the file', h: 'File padh rahe hain' } : { e: 'Working it out', h: 'Hisaab laga rahe hain' }));
     try {
       let key = ''; try { key = sessionStorage.sarvamKey || ''; } catch { }
@@ -105,11 +118,11 @@ if (FULL) {
   $('#file').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; if (f.size > 4e6) return refuse(t({ e: SAYS['Yeh file bahut badi hai. Ek mahine ki tradebook daaliye.'], h: 'Yeh file bahut badi hai. Ek mahine ki tradebook daaliye.' }));
     const rows = (await f.text()).replace(/^\uFEFF/, '').split(/\r?\n/).filter(x => x.trim()).map((x, _, all) => all[0].includes(';') && !all[0].includes(',') ? x.replace(/,/g, '.').replace(/;/g, ',') : x), head = cells(rows[0] || '').map(x => x.toLowerCase()), at = NEED.map(x => head.indexOf(x)); if (at.includes(-1)) return refuse(t({ e: SAYS['Yeh file nahi padhi gayi. Zerodha Console ki tradebook CSV daaliye.'], h: 'Yeh file nahi padhi gayi. Zerodha Console ki tradebook CSV daaliye.' }));
     send({ csv: [NEED.join(','), ...rows.slice(1).map(l => { const c = cells(l); return at.map(i => (c[i] || '').replace(/,/g, '')).join(','); })].join('\n') }); };
-  let rec = null, busy = false, heardAll = null; $('#mic').onclick = async () => {
+  let busy = false, heardAll = null; $('#mic').onclick = async () => {
     if (rec) return rec.stop(); if (busy) return; busy = true;
     try {
       const s = await navigator.mediaDevices.getUserMedia({ audio: true }), kind = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg'].find(k => MediaRecorder.isTypeSupported(k)), parts = []; rec = new MediaRecorder(s, kind ? { mimeType: kind, audioBitsPerSecond: 32000 } : {}); rec.ondataavailable = e => parts.push(e.data);
-      const stop = setTimeout(() => rec?.stop(), 25000); rec.onstop = async () => { heardAll?.(); clearTimeout(stop); s.getTracks().forEach(x => x.stop()); const type = rec.mimeType; rec = null; $('#mic').classList.remove('rec'); $('#mic').textContent = t({ e: 'Say them', h: 'Bol kar bataiye' }); const b = new Blob(parts, { type }); if (b.size < 200) return; const u = await new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(b); }); send({ audio: u.split(',')[1], kind: type }); };
+      const stop = setTimeout(() => rec?.stop(), 25000); rec.onstop = async () => { heardAll?.(); clearTimeout(stop); s.getTracks().forEach(x => x.stop()); const type = rec.mimeType; rec = null; $('#mic').classList.remove('rec'); $('#mic').textContent = t({ e: 'Say them', h: 'Bol kar bataiye' }); const b = new Blob(parts, { type }), no = skip; skip = false; if (no || b.size < 200) return; const u = await new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(b); }); send({ audio: u.split(',')[1], kind: type }); };
       rec.start(); heardAll = window.Ears?.mind($('#mic'), s, () => rec?.stop(), 3000); $('#mic').classList.add('rec'); $('#mic').textContent = t({ e: 'Done speaking', h: 'Ho gaya' }); tell(t({ e: 'Listening. For example: 600 lost, then 900 profit, then 1,200 lost.', h: 'Sun rahe hain. Jaise: 600 gaya, phir 900 ka fayda, phir 1,200 gaya.' }));
     } catch (e) { rec = null; tell(e.name === 'NotAllowedError' ? t({ e: 'The microphone is blocked for this site. You can write instead.', h: 'Is site ke liye mic band hai. Aap likh sakte hain.' }) : t({ e: 'No microphone found. You can write instead.', h: 'Mic nahi mila. Aap likh sakte hain.' })); } finally { busy = false; }
   };

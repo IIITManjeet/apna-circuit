@@ -72,11 +72,15 @@ def _same(text: str) -> str:
 def is_echo(said: str, last: str) -> bool:
     """The mic was open while the app spoke. Did it only hear the app? Nearly all of `said` must be in what the app had just said."""
     plain = lambda t: re.sub(r"[^\w\u0900-\u0d7f]+", "", t.lower())
-    a, b = plain(said), plain(last)
-    if len(a) < 6 or not b or is_distress(said):
+    a, b, theirs = plain(said), plain(last), plain(" ".join(re.findall(r"“([^”]*)”", last)))
+    if len(a) < 6 or not b or is_distress(said) or len(said.split()) < 4 and (STOP.fullmatch(said.strip()) or guess(said)["excuse"] != "other"):
         return False
-    same = sum(m.size for m in SequenceMatcher(None, a, b, autojunk=False).get_matching_blocks() if m.size > 2)
-    return same / len(a) > 0.85
+    inside = lambda whole: sum(m.size for m in SequenceMatcher(None, a, whole, autojunk=False).get_matching_blocks() if m.size > 2) / len(a) > 0.85
+    for quote in re.finditer(r"“[^”]*”", last):                 # our sentence that leads up to the quote. The quote itself may come back in another script
+        lead = plain(last[:quote.start()])
+        if any(lead.endswith(a[:k]) for k in range(min(len(a), len(lead)), 11, -1)):
+            return True
+    return inside(b) and not inside(theirs)                    # their own reason, quoted by the app, is theirs to say again
 
 
 def is_unsure(text: str) -> bool:

@@ -94,6 +94,7 @@ class Meter:
 
 METER = Meter()
 ORDERS = Meter(20, 200)                                # test orders sent to the brokers' test servers
+QUIET = Meter(40, 10**6)                                # noises on an open microphone that cost a visitor nothing, in an hour
 DAILY = Meter(160, 10**9, 86400)                      # one address in a day, so that nobody can use up everyone's share
 
 
@@ -528,7 +529,10 @@ def _run(req: dict, who: str) -> dict:
                         raise
                     said = ""
                 if free and v.live() and (not said or free == "over" and talk.is_echo(said, clean(req.get("last"))[:600])):
-                    v.turns -= v.spent                        # nobody said anything: it does not use up a turn
+                    if v.spent and QUIET.allow(who):             # nobody said anything: it does not use up a turn
+                        v.turns -= 1
+                        METER.back(who)
+                        DAILY.back(who)
                     return {"state": v.token(), "view": v.view(), "result": {"again": True}, "new": v.fresh}
         if path == "/api/promise":
             if v.live() and not said:
