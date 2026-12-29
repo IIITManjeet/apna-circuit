@@ -34,9 +34,17 @@ L=[
 ("s2","N","Sarvam एक सौ पाँच B, मतलब समझता है।","Sarvam-105B understands."),
 ("s3","N","Prism, ख़तरा पहचानता है।","Prism spots the danger."),
 ("s4","N","और Bulbul, बोलता है। हर आवाज़ जो आपने अभी सुनी, Bulbul की थी।","And Bulbul speaks. Every voice you just heard was Bulbul."),
+("r0","N","और सात साथी। हर एक का एक काम।","And seven more. Each has one job."),
+("r1","N","Document AI, screenshot पढ़ता है।","Document AI reads a screenshot."),
+("r2","N","मयूरा, मुश्किल भाषा में मदद करता है।","Mayura helps with a hard language."),
+("r3","N","Dictate, गलती को साफ़ note बनाता है।","Dictate turns a mistake into a clean note."),
+("r4","N","Token Factory, पुरानी गलती याद दिलाता है।","Token Factory reminds you of an old mistake."),
+("r5","N","Voice Agents, limit के बाद आपसे बात करते हैं।","Voice Agents talk with you after the limit."),
+("r6","N","Content Studio की voice cloning, जवाब आपकी आवाज़ में देती है।","Content Studio's voice cloning answers in your voice."),
+("r7","N","और Cowork, आपके लिए tip जाँचता है।","And Cowork checks a tip for you."),
 ]
 
-L=[x for x in L if x[0]=='s2']
+L=[x for x in L if x[0][0]=='r']
 
 os.makedirs('/tmp/voices',exist_ok=True)
 for i,w,t,e in L:
