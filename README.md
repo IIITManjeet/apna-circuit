@@ -12,7 +12,7 @@ It is a New Year resolution you can keep: **save more money, by stopping at your
 
 If you never trade, [Check](https://apna-circuit-tau.vercel.app/check) looks for signs of fraud in a "sure profit" message before you pay anyone.
 
-**[Try it live](https://apna-circuit-tau.vercel.app)** (pretend money, no sign-in to start) | **[Watch the 2-minute demo](https://youtu.be/gvij_P6XruE)** | **[Set it up](#run-it-yourself)** | **[Details](docs/DETAILS.md)** | Built solo for the Sarvam Year-End Hackathon
+**[Try it live](https://apna-circuit-tau.vercel.app)** (pretend money, no sign-in to start) | **[Watch the film](https://youtu.be/Z18O18uyixo)** (2½ minutes, English subtitles) | [Short demo](https://youtu.be/gvij_P6XruE) | **[Set it up](#run-it-yourself)** | **[Details](docs/DETAILS.md)** | Built solo for the Sarvam Year-End Hackathon
 
 ![The morning promise, the call, and a checked scam message](assets/screens.jpg)
 
