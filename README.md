@@ -2,7 +2,7 @@
 
 <img src="assets/call.gif" width="300" align="right" alt="You say your limit in the morning. When you reach it, the page rings, and it is you.">
 
-**Track: Save More Money**
+**Status: complete and live** (final version, 29 December 2026) | **Track: Save More Money**
 
 In the morning, you say your limit aloud. When you hit it, the open page rings, and it is you, from that morning. Trading then stays closed for the day.
 
@@ -12,7 +12,28 @@ It is a New Year resolution you can keep: **save more money, by stopping at your
 
 If you never trade, [Check](https://apna-circuit-tau.vercel.app/check) looks for signs of fraud in a "sure profit" message before you pay anyone.
 
-**[Try it live](https://apna-circuit-tau.vercel.app)** (pretend money, no sign-in to start) | **[Watch the film](https://youtu.be/Z18O18uyixo)** (2½ minutes, English subtitles) | [Short demo](https://youtu.be/gvij_P6XruE) | **[Set it up](#run-it-yourself)** | **[Details](docs/DETAILS.md)** | Built solo for the Sarvam Year-End Hackathon
+**[Try it live](https://apna-circuit-tau.vercel.app)** (pretend money, no sign-in to start) | **[Watch the film](https://youtu.be/0st5UJb9px8)** (3 minutes, English subtitles) | [Short demo](https://youtu.be/gvij_P6XruE) | **[Set it up](#run-it-yourself)** | **[Details](docs/DETAILS.md)** | Built solo for the Sarvam Year-End Hackathon
+
+[![Three scenes from the film: Aman says his limit in the morning, the phone rings after two losses, and he has dinner with his family](assets/film.jpg)](https://youtu.be/0st5UJb9px8)
+
+*The film: Aman's story is made up, the loss figures are SEBI's. Every voice in it is Sarvam's Bulbul.*
+
+## What is finished
+
+| | What it does | Open it |
+|---|---|---|
+| **Your promise** | Say your limit and your reason, in Hindi, English or a mix. You see what was understood before you seal it | [Practise](https://apna-circuit-tau.vercel.app/app) |
+| **The call** | At your limit the page rings and plays your own recording. Talk back with no button, even while it is speaking. Then the day is closed | [Practise](https://apna-circuit-tau.vercel.app/app) |
+| **A real day** | Beside any broker: set your broker's own stop first, then say each result in one line | [Real day](https://apna-circuit-tau.vercel.app/app?real) |
+| **Before one more trade** | Tells you what one more loss would take from the thing your money is for, and asks if today's limit is looser than the last | [Real day](https://apna-circuit-tau.vercel.app/app?real) |
+| **A line for tomorrow** | Record one line at the end of the day. Hear it before you set the next limit | [Real day](https://apna-circuit-tau.vercel.app/app?real) |
+| **What would your limit have kept?** | From your own past trades: what came after your limit, and what rushing after a loss cost | [Limit](https://apna-circuit-tau.vercel.app/limit) |
+| **Check before you pay** | Looks for eleven signs of fraud in a message or a screenshot | [Check](https://apna-circuit-tau.vercel.app/check) |
+| **Learn** | 13 short lessons, read aloud, with pretend money | [Learn](https://apna-circuit-tau.vercel.app/learn) |
+| **My mistakes** | Say what went wrong. It reminds you when you repeat it | [Mistakes](https://apna-circuit-tau.vercel.app/notes) |
+| **Help comes first** | If someone sounds like they may hurt themselves, the talk about trading stops and a free helpline is shown | On every call |
+
+What we have not done, and what we cannot claim, is listed [below](#what-it-does-not-do-yet).
 
 ![The morning promise, the call, and a checked scam message](assets/screens.jpg)
 
@@ -25,6 +46,7 @@ If you never trade, [Check](https://apna-circuit-tau.vercel.app/check) looks for
 | Question | Look here |
 |---|---|
 | Does it work? | [Practise](https://apna-circuit-tau.vercel.app/app): four taps to the call, no sign-in and no microphone. [What we tested, and what went wrong](#5-what-we-tested-and-what-we-found) |
+| Does it fit the track? | Saving is also not losing what you have. It stops you at your own limit, checks a "sure profit" message before you pay, and shows in rupees what rushing cost you |
 | Is Sarvam at the heart? | Without Saaras, Sarvam-105B, Prism and Bulbul there is no spoken promise, no understood reason and no spoken reply on the call. Only typing is left. [All eleven products, each with its code](#3-how-sarvam-does-the-work) |
 | Is it useful? | [What would your limit have kept?](https://apna-circuit-tau.vercel.app/limit) answers in rupees, from your own trades. It also says so when stopping would have cost you money |
 | Is it a fresh idea? | The one who stops you is you, from this morning. [Next to a reminder and a broker's lock](#2-what-is-different) |
@@ -93,10 +115,10 @@ Without the first four, you have to type, and the app only matches simple words.
 | **Sarvam Prism** | Before a trade: finds five warning signs in your reason (a tip, winning back a loss, a big size, a rush, feeling certain). Also eleven signs of fraud in a message, and distress on the call | [`before.py`](apna_circuit/before.py) |
 | **Bulbul v4 Flash** | Speaks on the call in four voices, and reads all 13 lessons | [`talk.py`](apna_circuit/talk.py) |
 | **Sarvam Vision** (Document AI) | Reads a screenshot of a message | [`sarvam.py`](apna_circuit/sarvam.py) |
-| **Instant Voice Cloning** | If you agree, the longer replies on the call are in your own voice. It is off until you tick the box | [`sarvam.py`](apna_circuit/sarvam.py) |
+| **Content Studio** (Instant Voice Cloning) | If you agree, the longer replies on the call are in your own voice. It is off until you tick the box | [`sarvam.py`](apna_circuit/sarvam.py) |
 | **Mayura** | A second try when a language is hard to understand: it turns the words into English. Never shown | [`sarvam.py`](apna_circuit/sarvam.py) |
 | **Dictate** | Turns a spoken note about a mistake into clean text to keep. The check for distress still reads the words as they were said | [`sarvam.py`](apna_circuit/sarvam.py) |
-| **EmbeddingGemma** on Token Factory | Finds when you are repeating an old mistake, if you have saved notes. Your notes stay in your browser. It matches by meaning on the notes page, and after a loss when you say you want to win it back. In the morning and before a new trade, old notes are picked by the kind of mistake, without it | [`notes.py`](apna_circuit/notes.py) |
+| **Token Factory** (EmbeddingGemma) | Finds when you are repeating an old mistake, if you have saved notes. Your notes stay in your browser. It matches by meaning on the notes page, and after a loss when you say you want to win it back. In the morning and before a new trade, old notes are picked by the kind of mistake, without it | [`notes.py`](apna_circuit/notes.py) |
 | **Voice Agents** | A live talk of up to 90 seconds after the day has closed, while the urge to trade passes. It knows your promise and your reason, gives no tips and cannot open the lock ([how it is set up](docs/VOICE_AGENT.md)) | [`agent.py`](apna_circuit/agent.py) |
 | **Cowork** | A connector, so an agent that reads your mail can check a tip before you see it. It works in a Cowork chat: on 28 December it found three signs in a made-up scam message ([how](docs/COWORK.md)) | [`connector.py`](apna_circuit/connector.py) |
 
