@@ -31,12 +31,12 @@ L=[
 ("n18","N","अपना सर्किट। आपकी अपनी आवाज़, अगले गलत trade से पहले।","Apna Circuit. Your own voice, before the next bad trade."),
 ("s0","N","और इसके पीछे है, Sarvam.","And behind it is Sarvam."),
 ("s1","N","Saaras सुनता है।","Saaras listens."),
-("s2","N","Sarvam one-oh-five B समझता है।","Sarvam-105B understands."),
+("s2","N","Sarvam एक सौ पाँच B, मतलब समझता है।","Sarvam-105B understands."),
 ("s3","N","Prism, ख़तरा पहचानता है।","Prism spots the danger."),
 ("s4","N","और Bulbul, बोलता है। हर आवाज़ जो आपने अभी सुनी, Bulbul की थी।","And Bulbul speaks. Every voice you just heard was Bulbul."),
 ]
 
-L=[x for x in L if x[0] in('s0','s1','s2','s3','s4')]
+L=[x for x in L if x[0]=='s2']
 
 os.makedirs('/tmp/voices',exist_ok=True)
 for i,w,t,e in L:
