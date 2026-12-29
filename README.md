@@ -12,9 +12,9 @@ It is a New Year resolution you can keep: **save more money, by stopping at your
 
 If you never trade, [Check](https://apna-circuit-tau.vercel.app/check) looks for signs of fraud in a "sure profit" message before you pay anyone.
 
-**[Try it live](https://apna-circuit-tau.vercel.app)** (pretend money, no sign-in to start) | **[Watch the film](https://youtu.be/Z18O18uyixo)** (2½ minutes, English subtitles) | [Short demo](https://youtu.be/gvij_P6XruE) | **[Set it up](#run-it-yourself)** | **[Details](docs/DETAILS.md)** | Built solo for the Sarvam Year-End Hackathon
+**[Try it live](https://apna-circuit-tau.vercel.app)** (pretend money, no sign-in to start) | **[Watch the film](https://youtu.be/0st5UJb9px8)** (3 minutes, English subtitles) | [Short demo](https://youtu.be/gvij_P6XruE) | **[Set it up](#run-it-yourself)** | **[Details](docs/DETAILS.md)** | Built solo for the Sarvam Year-End Hackathon
 
-[![Three scenes from the film: Aman says his limit in the morning, the phone rings after two losses, and he has dinner with his family](assets/film.jpg)](https://youtu.be/Z18O18uyixo)
+[![Three scenes from the film: Aman says his limit in the morning, the phone rings after two losses, and he has dinner with his family](assets/film.jpg)](https://youtu.be/0st5UJb9px8)
 
 *The film: Aman's story is made up, the loss figures are SEBI's. Every voice in it is Sarvam's Bulbul.*
 
